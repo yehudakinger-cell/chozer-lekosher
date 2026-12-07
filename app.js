@@ -1718,14 +1718,15 @@ function updStatus() {
 }
 window.onUpdateChecked = () => { updStatus(); const i = JSON.parse(native('updateInfo') || '{}'); if (!(i.pending > ((window.APP_VER || {}).code || 0)) && !i.error) toast('אין גרסה חדשה'); };
 
-// Once per version: what changed. A fresh install learns the version silently.
+// Once per version: what changed. A fresh install learns the version silently. Compared by code, so going back
+// to an older version (after a failed update) never announces it as new.
 function whatsNew() {
-  const V = window.APP_VER; if (!V || !V.v) return;
-  const KEYV = 'chozer_ver', seen = localStorage.getItem(KEYV);
-  if (seen === V.v) return;
-  if (!S.onboarded) { try { localStorage.setItem(KEYV, V.v); } catch (e) { } return; }
+  const V = window.APP_VER; if (!V || !V.code) return;
+  const KEYV = 'chozer_vcode', seen = parseInt(localStorage.getItem(KEYV), 10) || 0;
+  if (V.code <= seen) return;
+  if (!S.onboarded) { try { localStorage.setItem(KEYV, V.code); } catch (e) { } return; }
   if (modalEl || $('#ov')) return; // something else is on screen; try again next launch
-  try { localStorage.setItem(KEYV, V.v); } catch (e) { }
+  try { localStorage.setItem(KEYV, V.code); } catch (e) { }
   const notes = (V.notes || []).map(n => '<li>' + n + '</li>').join('');
   modal(`<h2>עודכן לגרסה ${V.v}</h2>${notes ? '<ul class="notes">' + notes + '</ul>' : ''}
     <button class="btn primary" id="okv">מעולה</button>`, m => { $('#okv', m).onclick = closeModal; });
@@ -1733,6 +1734,7 @@ function whatsNew() {
 
 // ---------- boot ----------
 render();
+native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
 if (S.onboarded) {
   // results reached before this version (or by logging) still unlock the next phase
   if (eliteCheck()) { save(); setTimeout(() => toast('🎖️ עלית לשלב ' + elitePhase() + ': ' + ELITE[elitePhase() - 1].name, 4000), 800); }

@@ -1,15 +1,16 @@
 {
- "v": "3.41",
- "code": 59,
- "shell": 1,
+ "v": "3.42",
+ "code": 60,
+ "shell": 2,
  "notes": [
   "המטרות כתובות עכשיו בפונט חדש, כמו פתק מהמאמן",
-  "תיקון לעדכון האוטומטי: מעכשיו הוא באמת נכנס",
+  "העדכון האוטומטי עובד, והוא מאובטח: האפליקציה מתקינה רק עדכון חתום",
+  "אם עדכון לא עולה כמו שצריך, האפליקציה חוזרת לבד לגרסה הקודמת",
   "בהגדרות: מצב העדכון וכפתור לבדיקה ידנית"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "9c5a0a70b7bf7d7479e9ef937bc6744662820d49a9583e1afddd3381c60b98c8",
+  "app.js": "8cae02c6893eef2f4fbaa120e75afa02c96627da603f359d9dae0d1126e8af08",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "0d2fe2f1b85e081f562301e4bc4affba5d49bd47d9020b5778e244b812370aee",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
@@ -27,6 +28,6 @@
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
   "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
-  "version.js": "93e9bf3d142c34dc3669bf96be8493721dc6613250de322c2e912a4542ace3f2"
+  "version.js": "5b7ded2c9ffa8bb7210a84a80be150b146cfa5d856a7f0fec8e7ea662f8a57b8"
  }
 }
