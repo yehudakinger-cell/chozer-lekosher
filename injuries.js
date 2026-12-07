@@ -280,7 +280,7 @@ function reportInjury() {
   painPicker({}, p => {
     if (!NOT_INJURY(p)) injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
     C().pains.push(Object.assign({}, p, { d: today(), ex: null })); save();
-    toast(NOT_INJURY(p) ? 'נשמר. זה לא נרשם כפציעה.' : 'נשמר. האימונים מותאמים עד שתסמן "החלמתי".', 3000); render();
+    toast(NOT_INJURY(p) ? 'נשמר. זה לא נרשם כפציעה.' : 'נשמר. האימונים מותאמים עד שתסמן "החלמתי".', 3000); syncReminder(); render();
   });
 }
 function painNow(it) {

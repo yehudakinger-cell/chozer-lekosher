@@ -1,15 +1,18 @@
 {
- "v": "3.43",
- "code": 61,
+ "v": "3.44",
+ "code": 62,
  "shell": 2,
  "notes": [
-  "עדכון בדיקה: אם אתה רואה את ההודעה הזו, העדכון האוטומטי עובד"
+  "פציעה: ימים בלי אימון בזמן פציעה לא נחשבים פספוס, והרצף נשמר",
+  "לא נשאל יותר למה לא התאמנת בזמן פציעה, ורק על אתמול",
+  "סימנת כאב? נשאל רק אם זה אותו כאב, בלי לשאול הכל מחדש",
+  "בזמן פציעה התזכורת שואלת איך מרגישים, במקום לדחוף לאימון"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "8cae02c6893eef2f4fbaa120e75afa02c96627da603f359d9dae0d1126e8af08",
+  "app.js": "7206b33a86447dd81f8878ebfad037593e339814a656e4132cc6ec93a7ddeef9",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "0d2fe2f1b85e081f562301e4bc4affba5d49bd47d9020b5778e244b812370aee",
+  "coach.js": "fd9480edf96614903f817fcc6b8c72677e9d75152a07f5ec0abccfd8cfd8fe4b",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -20,11 +23,11 @@
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "c4a5d726fb63322058fdb52d0c2cfcca39d75af6879a1b18a24b34a302f59c82",
-  "injuries.js": "0b578a035a17734870d041af9ddcf7e90d96c91e56bfb2042686a260c331f397",
+  "injuries.js": "0d7800cd95e45ed78a14868e2d71a9fe6dfd7cce0a3066745e8b958241978f1c",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
   "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
-  "version.js": "7814087d9816bbf25e4eeabcbc2e6ed9260e4885c3556e6b4c1b21d1495bf123"
+  "version.js": "579b5175df4b0537bc0486e86b438b2294ba0a5587f23cb3605e168152ea1981"
  }
 }

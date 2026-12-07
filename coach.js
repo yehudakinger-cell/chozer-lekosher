@@ -33,7 +33,9 @@ function C() {
 const today = () => dk();
 const daysAgo = k => daysBetween(parseDk(k), new Date());
 const plusDays = n => dk(addDays(new Date(), n));
-function excused(k) { return C().excused.includes(k); }
+// A day is excused when marked so, or when an injury was active on it: resting an injury is never a miss.
+function excused(k) { return C().excused.includes(k) || injuredOn(k); }
+function injuredOn(k) { return (C().injuries || []).some(x => x.d <= k && (!x.healed || x.healed > k)); }
 
 // ---------- body map ----------
 // Each area lists the exercises that load it, and whether it is a leg (running) area.
@@ -495,13 +497,9 @@ const SKIP_OPTS = [['tired', '😴 עייף'], ['time', '⏰ לא היה זמן'
 function missedDay() {
   if (!S.onboarded || !S.profile.start) return null;
   const c = C();
-  for (let i = 1; i <= 3; i++) {
-    const d = addDays(new Date(), -i), k = dk(d);
-    if (k < S.profile.start) break;
-    if (!isSched(d) || didOn(k) || (S.anchors || []).includes(k) || excused(k) || c.skips.some(s => s.d === k)) continue;
-    return { d, k };
-  }
-  return null;
+  const d = addDays(new Date(), -1), k = dk(d);
+  if (k < S.profile.start || !isSched(d) || didOn(k) || (S.anchors || []).includes(k) || excused(k) || c.skips.some(s => s.d === k)) return null;
+  return { d, k };
 }
 function askSkipReason() {
   const m = missedDay(), c = C();
@@ -525,7 +523,21 @@ function onSkipReason(k, v) {
   if (v === 'sick' || v === 'pain') {
     if (!c.excused.includes(k)) c.excused.push(k);
     out.push({ t: 'היום ההוא לא נחשב פספוס', why: v === 'sick' ? 'מנוחה כשחולים זו ההחלטה הנכונה. הרצף נשמר. כשחוזרים: יום-יומיים קלים.' : 'מנוחה עם כאב זו ההחלטה הנכונה. הרצף נשמר.' });
-    if (v === 'pain') { painPicker({}, p => { out.push(...recordPain(p, null)); finish(); }, finish); return; }
+    if (v === 'pain') {
+      const fromPicker = () => painPicker({}, p => {
+        out.push(...recordPain(p, null));
+        if (isAcute(p) && !NOT_INJURY(p)) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: k })); out.push({ t: `נרשם כפציעה: ${area(p.area).n}`, why: 'האימונים מותאמים, וימים בלי אימון לא נחשבים פספוס, עד שתסמן "החלמתי" בבית.' }); }
+        finish();
+      }, finish);
+      const last = c.pains.filter(p => daysAgo(p.d) <= 7).slice(-1)[0];
+      if (!last) { fromPicker(); return; }
+      modal(`<h2>אותו כאב?</h2><p>${['היום', 'אתמול', 'שלשום'][daysAgo(last.d)] || 'לפני ' + daysAgo(last.d) + ' ימים'} סימנת: <b>${esc(painName(last))}</b>.</p>
+        <button class="btn primary" id="same">כן, אותו כאב</button><button class="btn" id="other">כאב אחר</button>`, m => {
+        $('#same', m).onclick = () => { closeModal(); finish(); };
+        $('#other', m).onclick = () => { closeModal(); fromPicker(); };
+      });
+      return;
+    }
   } else if (v === 'time' && n >= 2) {
     c.shortUntil = plusDays(14); c.shortWhy = 'חוסר זמן חזר פעמיים החודש';
     out.push({ t: 'לשבועיים: גרסה קצרה של כל אימון', why: 'כשאין זמן, אימון קצר שקורה עדיף על אימון ארוך שלא קורה. מינון קטן שומר על הכוח (Spiering 2021).' });
@@ -772,7 +784,7 @@ function reportInjury() {
     modal(firstAidHtml(p) + '<button class="btn primary mt" id="faOk">הבנתי</button>', m => { $('#faOk', m).onclick = () => { closeModal(); render(); }; });
   });
 }
-function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.healed = today(); save(); toast('מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3500); render(); } }
+function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.healed = today(); save(); syncReminder(); toast('מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3500); render(); } }
 function injuryCard() {
   const act = activeInjuries(), ret = returning();
   return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>

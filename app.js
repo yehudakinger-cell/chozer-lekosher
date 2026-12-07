@@ -290,7 +290,9 @@ function syncReminder() {
   const name = S.profile.name ? S.profile.name + ', ' : '';
   const last = S.sessions.reduce((m, s) => s.date > m ? s.date : m, '');
   const lastAny = (S.anchors || []).reduce((m, a) => a > m ? a : m, last);
-  native('setReminder', JSON.stringify({ on: !!r.on, h: r.h, m: r.m, days, last, lastAny, anchorMsgs: ANCHOR_MSGS.map(m => name + m), msgs: NOTIF_MSGS.map(m => name + m), comeback: COMEBACK_MSGS.map(m => name + m) }));
+  // while injured: no "you missed yesterday", and the daily reminder asks how it feels instead of pushing
+  const inj = activeInjuries()[0], injMsgs = inj && [`איך ה${area(inj.area).n} היום? כואב: מנוחה, וזה בסדר. לא כואב: יש אימון מותאם.`, `עם פציעה מתאמנים רק מה שלא כואב. האימון של היום כבר מותאם.`];
+  native('setReminder', JSON.stringify({ on: !!r.on, h: r.h, m: r.m, days, last, lastAny, anchorMsgs: ANCHOR_MSGS.map(m => name + m), msgs: (injMsgs || NOTIF_MSGS).map(m => name + m), comeback: (injMsgs || COMEBACK_MSGS).map(m => name + m) }));
   // The home-screen widget works out the hour and the day rollover itself; it needs today's facts.
   if (S.onboarded) {
     const ci = chainInfo(), tk = dk();
