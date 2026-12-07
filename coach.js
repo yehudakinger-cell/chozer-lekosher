@@ -33,9 +33,14 @@ function C() {
 const today = () => dk();
 const daysAgo = k => daysBetween(parseDk(k), new Date());
 const plusDays = n => dk(addDays(new Date(), n));
-// A day is excused when marked so, or when an injury was active on it: resting an injury is never a miss.
-function excused(k) { return C().excused.includes(k) || injuredOn(k); }
-function injuredOn(k) { return (C().injuries || []).some(x => x.d <= k && (!x.healed || x.healed > k)); }
+// Injuries and the streak: a streak is earned, never given. With a mild or moderate injury it is kept by doing
+// something that fits the injury (the adapted workout, or the 2-minute anchor without the injured area).
+// Only a serious injury (strong pain or a red flag) freezes it: then resting is the right thing to do.
+function excused(k) { return C().excused.includes(k) || seriousInjuryOn(k); }
+function injuriesOn(k) { return (C().injuries || []).filter(x => x.d <= k && (!x.healed || x.healed > k)); }
+function injuredOn(k) { return injuriesOn(k).length > 0; }
+function seriousInjury(x) { return x.sev >= 3 || painRed(x); }
+function seriousInjuryOn(k) { return injuriesOn(k).some(seriousInjury); }
 
 // ---------- body map ----------
 // Each area lists the exercises that load it, and whether it is a leg (running) area.
@@ -50,7 +55,7 @@ const PAIN_AREAS = [
   { k: 'abs', n: 'בטן / מפשעה', ex: ['split', 'sideleg', 'deadbug', 'curlup', 'squat', 'sideplank'], leg: true },
   { k: 'hip', n: 'ירך / אגן', ex: ['split', 'squat', 'bridge', 'sideleg', 'hipflex'], leg: true },
   { k: 'hamstring', n: 'ירך אחורית', ex: ['split', 'bridge'], leg: true },
-  { k: 'knee', n: 'ברך', ex: ['squat', 'split', 'calf'], leg: true },
+  { k: 'knee', n: 'ברך', ex: ['squat', 'split', 'calf', 'hipflex', 'birddog', 'catcamel'], leg: true } /* + kneeling exercises */,
   { k: 'shin', n: 'שוק (קדמי)', ex: ['calf', 'march'], leg: true },
   { k: 'calf', n: 'שוק אחורית / אכילס', ex: ['calf'], leg: true },
   { k: 'ankle', n: 'קרסול', ex: ['calf', 'split', 'squat', 'shortfoot'], leg: true },
@@ -498,7 +503,7 @@ function missedDay() {
   if (!S.onboarded || !S.profile.start) return null;
   const c = C();
   const d = addDays(new Date(), -1), k = dk(d);
-  if (k < S.profile.start || !isSched(d) || didOn(k) || (S.anchors || []).includes(k) || excused(k) || c.skips.some(s => s.d === k)) return null;
+  if (k < S.profile.start || !isSched(d) || didOn(k) || (S.anchors || []).includes(k) || excused(k) || injuredOn(k) || c.skips.some(s => s.d === k)) return null;
   return { d, k };
 }
 function askSkipReason() {
@@ -526,7 +531,7 @@ function onSkipReason(k, v) {
     if (v === 'pain') {
       const fromPicker = () => painPicker({}, p => {
         out.push(...recordPain(p, null));
-        if (isAcute(p) && !NOT_INJURY(p)) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: k })); out.push({ t: `נרשם כפציעה: ${area(p.area).n}`, why: 'האימונים מותאמים, וימים בלי אימון לא נחשבים פספוס, עד שתסמן "החלמתי" בבית.' }); }
+        if (isAcute(p) && !NOT_INJURY(p)) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: k })); out.push({ t: `נרשם כפציעה: ${area(p.area).n}`, why: 'האימונים מותאמים עד שתסמן "החלמתי" בבית. הרצף נשמר באימון המותאם, או ב-2 דקות עוגן בלי האזור הפצוע.' }); }
         finish();
       }, finish);
       const last = c.pains.filter(p => daysAgo(p.d) <= 7).slice(-1)[0];

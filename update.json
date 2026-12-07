@@ -1,18 +1,17 @@
 {
- "v": "3.44",
- "code": 62,
+ "v": "3.45",
+ "code": 63,
  "shell": 2,
  "notes": [
-  "פציעה: ימים בלי אימון בזמן פציעה לא נחשבים פספוס, והרצף נשמר",
-  "לא נשאל יותר למה לא התאמנת בזמן פציעה, ורק על אתמול",
-  "סימנת כאב? נשאל רק אם זה אותו כאב, בלי לשאול הכל מחדש",
-  "בזמן פציעה התזכורת שואלת איך מרגישים, במקום לדחוף לאימון"
+  "פציעה קלה או בינונית: הרצף נשמר רק עם פעולה, אימון מותאם או 2 דקות עוגן בלי האזור הפצוע",
+  "פציעה חזקה: הרצף מוקפא, לא עולה ולא נשבר, עד שמסמנים החלמתי",
+  "בפציעת ברך: בלי תרגילים על הברכיים"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "7206b33a86447dd81f8878ebfad037593e339814a656e4132cc6ec93a7ddeef9",
+  "app.js": "ea05ac8d70ef1f0b1edf00f2f3e47671c36b99f61c93a6d8251d69b18b1b2ab4",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "fd9480edf96614903f817fcc6b8c72677e9d75152a07f5ec0abccfd8cfd8fe4b",
+  "coach.js": "003dc7d0ffb276017237a08c80cfd60205c929a7854b3ed45c2bb79f66bd3484",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +27,6 @@
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
   "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
-  "version.js": "579b5175df4b0537bc0486e86b438b2294ba0a5587f23cb3605e168152ea1981"
+  "version.js": "e14ce5b4814409015e66b3416387db8b157dbdc559d57c8c351b92c7fcfe3912"
  }
 }

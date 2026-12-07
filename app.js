@@ -135,7 +135,7 @@ function chainInfo() {
   for (let i = 0; i <= n; i++) {
     const d = addDays(start, i), k = dk(d);
     if (didOn(k)) { chain++; consec = 0; }
-    else if (isSched(d) && i < n && !excused(k)) { consec++; if (consec >= 2) chain = 0; }
+    else if (isSched(d) && i < n && !excused(k) && !(injuredOn(k) && (S.anchors || []).includes(k))) { consec++; if (consec >= 2) chain = 0; }
     best = Math.max(best, chain);
   }
   return { chain, consec, best };
@@ -291,7 +291,10 @@ function syncReminder() {
   const last = S.sessions.reduce((m, s) => s.date > m ? s.date : m, '');
   const lastAny = (S.anchors || []).reduce((m, a) => a > m ? a : m, last);
   // while injured: no "you missed yesterday", and the daily reminder asks how it feels instead of pushing
-  const inj = activeInjuries()[0], injMsgs = inj && [`איך ה${area(inj.area).n} היום? כואב: מנוחה, וזה בסדר. לא כואב: יש אימון מותאם.`, `עם פציעה מתאמנים רק מה שלא כואב. האימון של היום כבר מותאם.`];
+  const injs = activeInjuries().filter(x => !NOT_INJURY(x)), inj = injs[0];
+  const injMsgs = inj && (injs.some(seriousInjury)
+    ? [`איך ה${area(inj.area).n} היום? עם פציעה חזקה נחים. הרצף מוקפא ומחכה לך.`]
+    : [`איך ה${area(inj.area).n} היום? האימון כבר מותאם. אין כוח? 2 דקות עוגן שומרות על הרצף.`, `עם פציעה מתאמנים רק מה שלא כואב. גם 2 דקות עוגן נחשבות היום.`]);
   native('setReminder', JSON.stringify({ on: !!r.on, h: r.h, m: r.m, days, last, lastAny, anchorMsgs: ANCHOR_MSGS.map(m => name + m), msgs: (injMsgs || NOTIF_MSGS).map(m => name + m), comeback: (injMsgs || COMEBACK_MSGS).map(m => name + m) }));
   // The home-screen widget works out the hour and the day rollover itself; it needs today's facts.
   if (S.onboarded) {
@@ -502,6 +505,16 @@ function renderHome() {
     : `<div class="banner"><b>פספסת פעם אחת, וזה בסדר לגמרי.</b><br>הכלל היחיד: לא מפספסים פעמיים. היום אפילו 5 דקות שומרות על הרצף.</div>`;
   else if (!doneToday && ci.consec >= 2) banner = `<div class="banner"><b>היו כמה ימים בלי אימון. זה קורה לכולם.</b><br>לא צריך "להשלים". רק לחזור. ${type === '-' ? 'היום יום מנוחה, אז עוגן של 2 דקות, ובאימון הבא מתחיל רצף חדש.' : '5 דקות היום, וזה מתחיל מחדש.'}</div>`;
 
+  const injNow = activeInjuries().filter(x => !NOT_INJURY(x));
+  if (injNow.length && type !== '-' && !doneToday) {
+    const names = [...new Set(injNow.map(x => area(x.area).n))].join(', ');
+    banner = injNow.some(seriousInjury)
+      ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שתחלים.</b><br>הוא לא עולה ולא נשבר. עכשיו המנוחה היא האימון. כשזה משתפר, מסמנים "החלמתי" וחוזרים בהדרגה.</div>`
+      : anchorToday
+        ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
+        : `<div class="banner"><b>🩹 פציעה (${esc(names)}): הרצף נשמר רק עם פעולה.</b><br>האימון של היום כבר מותאם, בלי מה שמעמיס על האזור. אין כוח לזה? 2 דקות עוגן בלי האזור הפצוע מספיקות.<div class="row mt" style="gap:8px"><button class="btn small" id="injAnchor">⚓ 2 דקות עוגן</button></div></div>`;
+  }
+
   let todayCard;
   const testToday = tl <= 0 && type === 'S' && !doneToday;
   if (doneToday && !testToday) {
@@ -561,6 +574,7 @@ function renderHome() {
   </div>`;
   wireSuggest();
   setTimeout(askSkipReason, 500);
+  if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
   if ($('#mini')) $('#mini').onclick = () => preStart('mini');
   if ($('#altS')) $('#altS').onclick = () => preStart('strength');
@@ -750,10 +764,18 @@ function buildMini() {
 }
 function buildAnchor() {
   const T = 'עוגן';
-  return [
+  const out = [
     { ex: 'shortfoot', sec: T, reps: 5, sets: 1, rest: 0 },
     { ex: 'hipflex', sec: T, secs: 30, sets: 1, sides: true, rest: 0 }
   ].concat((S.health || {}).back ? [{ ex: 'catcamel', sec: T, reps: 6, sets: 1, rest: 0 }] : []);
+  const blocked = new Set(activeInjuries().filter(x => !NOT_INJURY(x)).flatMap(x => area(x.area).ex));
+  if (!blocked.size) return out;
+  const ok = out.filter(x => !blocked.has(x.ex));
+  for (const alt of ['catcamel', 'deadbug', 'birddog', 'hipflex', 'shortfoot']) {
+    if (ok.length >= 2) break;
+    if (EX[alt] && !blocked.has(alt) && !ok.some(x => x.ex === alt)) ok.push(alt === 'hipflex' ? { ex: alt, sec: T, secs: 30, sets: 1, sides: true, rest: 0 } : { ex: alt, sec: T, reps: 6, sets: 1, rest: 0 });
+  }
+  return ok;
 }
 function buildTest() {
   return [
