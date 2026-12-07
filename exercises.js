@@ -1,0 +1,556 @@
+// Exercise library: text, coaching cues and animation keyframes.
+// Animation coordinates: viewBox 0 0 200 200, figure faces right.
+// Most poses are written on a floor at y=150 and shifted down by `oy` (40) so the floor sits at y=190.
+// Pose keys: h = hip [x,y], t = torso angle (0 down, 90 right, 180 up), hd = extra head tilt,
+// hn/hf = near/far hand target, fn/ff = near/far ankle target, fa/ffa = near/far foot angle,
+// kb = knee bend side, eb = elbow bend side. d = ms to reach the frame, w = ms to hold it.
+
+const STAND = { h: [100, 81], t: 180, hn: [104, 84], hf: [96, 84], fn: [104, 148], ff: [96, 148], kb: -1, eb: 1 };
+const P = (base, extra) => Object.assign({}, base, extra);
+// standing seen from the front (flat 3D view): sw spreads the shoulders and hips across the picture
+const STAND_F = { h: [100, 81], t: 180, sw: 15, hn: [70, 84], hf: [130, 84], fn: [91, 148], ff: [109, 148], kb: -1, eb: 1 };
+
+const PULL_TOP = { h: [88, 73.5], t: 182, hd: 0, hn: [108, 20], hf: [107, 20], fn: [74, 121.5], ff: [72, 119.5], fa: 3, kb: -1, eb: 1 };
+const PULL_BOT = P(PULL_TOP, { h: [100, 120], t: 180, fn: [86, 168], ff: [84, 166] });
+
+const BRIDGE_DOWN = { h: [105, 140], t: 270, hd: 0, hn: [109, 147], hf: [109, 147], fn: [135, 147], ff: [133, 147], kb: -1, eb: 1 };
+const BRIDGE_UP = P(BRIDGE_DOWN, { h: [103, 124.5], t: 288.5, hd: -18.5 });
+
+const SPLIT_UP = { h: [100, 88], t: 180, hn: [102, 92], hf: [98, 92], fn: [130, 148], ff: [70, 138], fa: 90, ffa: -10, kb: -1, eb: 1 };
+const SPLIT_DOWN = P(SPLIT_UP, { h: [97.5, 109.5], hn: [100, 114], hf: [97, 114], ff: [68, 142], ffa: -55 });
+
+const CALF_DOWN = { h: [100, 81], t: 178, hn: [140, 40], hf: [140, 44], fn: [100, 148], ff: [98, 148], fa: 90, kb: -1, eb: 1 };
+const CALF_UP = P(CALF_DOWN, { h: [100, 71], fn: [100, 138], ff: [98, 138], fa: 37 });
+
+const PUSH_TOP = { h: [95.2, 113.8], t: 111.5, hn: [140, 148], hf: [140, 148], fn: [34, 138], ff: [34, 138], fa: 0, kb: -1, eb: 1 };
+const PUSH_BOT = P(PUSH_TOP, { h: [99.9, 135.2], t: 92.5 });
+
+// Pike push-up: hips high (inverted V), head goes down between the hands. Shoulder strength.
+const PIKE_TOP = { h: [67, 78], t: 45, hd: -40, hn: [138, 148], hf: [135, 148], fn: [52, 142], ff: [50, 142], fa: 50, kb: -1, eb: 1 };
+const PIKE_BOT = P(PIKE_TOP, { h: [95, 92], t: 50, hd: -10 });
+// Side-lying hip abduction, seen from the front: lying on the side, top leg lifts. Glute medius.
+const SIDE_DOWN = { h: [110, 134], t: 270, hd: 0, sw: 13, hn: [84, 146], hz: [16, 0], hf: [10, 147], fn: [176.5, 126.2], ff: [176, 146], fa: 180, kb: -1, eb: -1 };
+// The straight top leg moves along an arc around the top hip (target just past leg length), so the knee never bends.
+const sideAt = deg => { const r = deg * Math.PI / 180; return P(SIDE_DOWN, { fn: [110 + 66.5 * Math.cos(r), 126.2 - 66.5 * Math.sin(r)] }); };
+const SIDE_UP = sideAt(30);
+
+const Y_DOWN = { h: [88, 140], t: 90, hd: 0, hn: [182.6, 146], hf: [182.6, 146], hz: [22, -22], fn: [22, 145], ff: [22, 145], fa: -70, kb: 1, eb: -1 };
+const Y_UP = P(Y_DOWN, { hn: [182.4, 132], hf: [182.4, 132] });
+
+const DB_START = { h: [110, 140], t: 270, hn: [62, 88], hf: [62, 88], fn: [143, 107], ff: [143, 107], fa: 180, kb: -1, eb: 1 };
+
+const HF_BASE = { h: [100, 112], t: 180, hn: [106, 110], hf: [104, 110], fn: [135, 148], ff: [60, 146], fa: 90, ffa: 280, kb: -1, eb: 1 };
+const HF_STRETCH = P(HF_BASE, { h: [104, 114], t: 182, hn: [110, 16], hf: [112, 112] });
+
+const SQ_DOWN = { h: [79, 113.6], t: 142.4, hd: 20, hn: [159.5, 75.6], hf: [157, 77], fn: [98.7, 148], ff: [100, 148], fa: 90, kb: -1, eb: 1 };
+// the same pose moved dx along the floor (feet included, so nothing slides)
+const SX = (p, dx) => { const o = Object.assign({}, p); ['h', 'hn', 'hf', 'fn', 'ff'].forEach(k => { if (o[k]) o[k] = [o[k][0] + dx, o[k][1]]; }); return o; };
+
+// Arm circles seen from the front (flat 3D view): arms straight out to the sides at shoulder height, the hands
+// drawing circles in depth (hz) around that line. Forward circles first, then backward.
+function circlePoints() {
+  const out = [], r = 20, Lx = Math.sqrt(51.5 * 51.5 - r * r), n = 16;
+  for (const dir of [1, 1, -1, -1]) {
+    for (let i = 0; i < n; i++) {
+      const a = dir * i / n * 2 * Math.PI, y = 33 - r * Math.cos(a), z = Math.round(r * Math.sin(a) * 10) / 10;
+      out.push(P(STAND_F, { hn: [85 - Lx, y], hf: [115 + Lx, y], hz: [z, z], d: 150, label: dir > 0 ? 'סיבובים גדולים קדימה' : 'ועכשיו אחורה' }));
+    }
+  }
+  return out;
+}
+
+// Walking and running built from the joint angles of real gait, sampled over one stride (sagittal plane, after
+// Winter 1991 for walking and Novacheck 1998 for running). Hip and shoulder angles are flexion from the body's
+// down axis, knee and elbow flexion from straight, ankle dorsiflexion from neutral. The figure moves on the spot as
+// on a treadmill: the hip stays over the same point and the foot on the ground goes back under it. Each arm
+// swings opposite its own leg. The hip height keeps the lowest foot on the floor; running has two short flights.
+function curve(pts) {  // periodic Catmull-Rom through [percent of stride, value]; the first and last values match
+  return ph => {
+    const x = (((ph % 1) + 1) % 1) * 100, n = pts.length - 1;
+    let i = 0; while (i < n - 1 && pts[i + 1][0] <= x) i++;
+    const p1 = pts[i], p2 = pts[i + 1], p0 = i > 0 ? pts[i - 1] : pts[n - 1], p3 = i + 2 <= n ? pts[i + 2] : pts[1];
+    const k = (x - p1[0]) / (p2[0] - p1[0]), k2 = k * k, k3 = k2 * k;
+    return .5 * (2 * p1[1] + (p2[1] - p0[1]) * k + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * k2 + (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * k3);
+  };
+}
+const COS = (a, ph0, ph) => a * Math.cos(2 * Math.PI * (ph - ph0));
+const GAIT = {
+  walk: { t: 178, hd: 2, ms: 1080,
+    hip: curve([[0, 25], [10, 23], [20, 15], [30, 7], [40, 0], [50, -8], [56, -10], [62, -4], [68, 8], [75, 18], [82, 25], [88, 27], [94, 26], [100, 25]]),
+    knee: curve([[0, 3], [6, 12], [14, 18], [24, 12], [34, 6], [42, 5], [50, 10], [56, 22], [62, 40], [70, 58], [76, 60], [83, 45], [90, 20], [96, 6], [100, 3]]),
+    ank: curve([[0, 0], [6, -6], [12, -2], [22, 5], [34, 9], [44, 10], [52, 2], [58, -10], [63, -16], [68, -10], [76, -2], [86, 1], [100, 0]]),
+    sh: ph => 3 - COS(16, 0, ph), el: ph => 20 + COS(8, .5, ph) },
+  run: { t: 172, hd: 8, ms: 720, flight: [[.38, .5], [.88, 1]],
+    hip: curve([[0, 32], [10, 22], [20, 12], [30, 1], [38, -8], [46, -6], [55, 7], [65, 24], [75, 38], [85, 44], [93, 40], [100, 32]]),
+    knee: curve([[0, 22], [9, 36], [17, 40], [27, 30], [38, 16], [48, 42], [58, 78], [67, 98], [75, 98], [83, 74], [90, 45], [96, 28], [100, 22]]),
+    ank: curve([[0, 2], [9, 14], [18, 17], [28, 6], [38, -18], [48, -12], [58, -4], [70, 4], [85, 3], [100, 2]]),
+    sh: ph => 8 - COS(30, .88, ph), el: ph => 82 + COS(14, .38, ph) }
+};
+function gait(kind, o) {
+  o = o || {};
+  const G = GAIT[kind], n = o.n || 20, t = o.t || G.t, sh = o.sh || G.sh, el = o.el || G.el;
+  const dv = a => { const r = a * Math.PI / 180; return [Math.sin(r), Math.cos(r)]; };
+  const R = v => Math.round(v * 10) / 10;
+  const leg = ph => {
+    const a1 = t - 180 + G.hip(ph), a2 = a1 - Math.max(0, G.knee(ph)), v1 = dv(a1), v2 = dv(a2);
+    const ank = [(v1[0] + v2[0]) * 33, (v1[1] + v2[1]) * 33], fa = a2 + 90 + G.ank(ph), tv = dv(fa);
+    return { ank, fa, low: Math.max(ank[1], ank[1] + tv[1] * 11) };
+  };
+  const touch = ph => 148 - Math.max(leg(ph).low, leg(ph + .5).low);  // hip y with the lowest foot on the floor
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const ph = i / n, N = leg(ph), F = leg(ph + .5);
+    let y = touch(ph);
+    for (const [a, b] of G.flight || []) if (ph > a && ph < b) {
+      const k = (ph - a) / (b - a);
+      y = Math.min(y, touch(a) + (touch(b) - touch(a)) * k - 12 * k * (1 - k));
+    }
+    const hip = [100, y], td = dv(t), S = [hip[0] + td[0] * 48, hip[1] + td[1] * 48];
+    const hand = p => { const a1 = t - 180 + sh(p), a2 = a1 + el(p), v1 = dv(a1), v2 = dv(a2); return [R(S[0] + v1[0] * 27 + v2[0] * 25), R(S[1] + v1[1] * 27 + v2[1] * 25)]; };
+    out.push({ h: [R(hip[0]), R(hip[1])], t, hd: G.hd, hn: hand(ph + .5), hf: hand(ph), fn: [R(hip[0] + N.ank[0]), R(hip[1] + N.ank[1])], ff: [R(hip[0] + F.ank[0]), R(hip[1] + F.ank[1])],
+      fa: R(N.fa), ffa: R(F.fa), kb: -1, eb: 1, d: Math.round(G.ms * (o.slow || 1) / n), label: o.label });
+  }
+  return out;
+}
+// carrying a bag in each hand: arms hang straight, they barely swing
+const CARRY_ARMS = { sh: ph => 2 - COS(4, 0, ph), el: () => 6 };
+
+const EX = {
+  march: {
+    name: 'הליכה במקום עם ברכיים גבוהות', type: 'time', tag: 'חימום',
+    why: 'מחמם את הגוף, מעלה דופק ומכין את הירכיים והאגן.',
+    cues: ['ברך עולה לגובה המותן', 'יד נגדית זזה קדימה', 'גב זקוף, נושמים רגיל'],
+    mistakes: ['לרכון קדימה', 'לעצור נשימה'],
+    easier: 'הליכה רגילה במקום.', harder: 'ריצה קלה במקום.',
+    yt: 'high knees march warm up',
+    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { fn: [116, 112], fa: 60, hn: [80, 78], hf: [120, 72], d: 420, label: 'ברך ימין למעלה' }), P(STAND, { d: 300, label: 'ברך ימין למעלה' }),
+      P(STAND, { ff: [116, 112], ffa: 60, hn: [120, 72], hf: [80, 78], d: 420, label: 'ברך שמאל למעלה' }), P(STAND, { d: 300, label: 'ברך שמאל למעלה' })] }
+  },
+  armcircle: {
+    name: 'סיבובי ידיים', type: 'time', tag: 'חימום',
+    why: 'מחמם את מפרק הכתף לפני מתח ושכיבות סמיכה.',
+    cues: ['סיבובים גדולים ואיטיים', 'חצי זמן קדימה, חצי אחורה', 'בטן מעט מכווצת'],
+    mistakes: ['סיבובים קטנים ומהירים', 'להרים כתפיים לאוזניים'],
+    easier: 'סיבובים קטנים יותר.', harder: 'להחזיק בקבוק מים קטן בכל יד.',
+    yt: 'arm circles shoulder warm up',
+    anim: { oy: 40, props: ['floor'], frames: circlePoints() }
+  },
+  squat: {
+    name: 'סקוואט (כפיפת ברכיים)', type: 'reps', tag: 'חימום',
+    why: 'מחמם ירכיים וישבן, ומלמד תנועה נכונה של הברכיים.',
+    cues: ['רגליים ברוחב כתפיים', 'ישבן אחורה כמו לשבת על כיסא', 'ברכיים לכיוון האצבעות, לא פנימה', 'עקבים על הרצפה'],
+    mistakes: ['ברכיים קורסות פנימה (נפוץ עם פלטפוס)', 'עקבים מתרוממים', 'גב מתעגל'],
+    easier: 'סקוואט עד כיסא: מתיישבים ונעמדים.', harder: 'להאט: 3 שניות למטה.',
+    yt: 'bodyweight squat proper form beginners',
+    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { h: [99.4, 81], hn: [103.4, 84], hf: [95.4, 84], fn: [98.7, 148], ff: [100, 148], d: 900, w: 200, label: 'עמידה זקופה' }), P(SQ_DOWN, { d: 1200, w: 200, label: 'ישבן אחורה, ברכיים לכיוון האצבעות' })] }
+  },
+  hang: {
+    name: 'תלייה על מוט', type: 'time', tag: 'חימום',
+    why: 'מחזק אחיזה, מכין כתפיים ומשחרר את הגב.',
+    cues: ['אחיזה ברוחב כתפיים', 'כתפיים מעט למטה (לא תלויות "באוזניים")', 'רגליים רפויות'],
+    mistakes: ['להתנדנד', 'להחזיק אם שורש כף היד כואב'],
+    easier: 'רגליים נוגעות קלות בכיסא.', harder: 'תלייה ביד אחת לסירוגין (בעתיד).',
+    yt: 'dead hang how to',
+    anim: { oy: 0, props: ['bar'], frames: [P(PULL_BOT, { d: 1500, label: 'תלייה רגועה' }), P(PULL_BOT, { h: [101, 120], d: 1500, label: 'נושמים' })] }
+  },
+  bridge: {
+    name: 'גשר עכוז', type: 'reps', tag: 'ירכיים ואגן',
+    why: 'מחזק את שרירי הישבן ומאזן את האגן (pelvic tilt). הבסיס לריצה ולרגליים חזקות.',
+    cues: ['גב על הרצפה, ברכיים כפופות, כפות רגליים ברוחב אגן', 'דוחפים דרך העקבים', 'מכווצים ישבן חזק למעלה – מחזיקים 2 שניות', 'צלעות למטה, לא מקשתים את הגב'],
+    mistakes: ['לקשת את הגב התחתון במקום להרים עם הישבן', 'ברכיים נפתחות לצדדים', 'לעלות מהר בלי עצירה'],
+    easier: 'טווח קטן יותר, בלי עצירה.', harder: 'גשר על רגל אחת.',
+    yt: 'glute bridge proper form',
+    anim: { oy: 40, props: ['floor'], frames: [P(BRIDGE_DOWN, { d: 1200, w: 400, label: 'גב על הרצפה' }), P(BRIDGE_UP, { d: 1000, w: 2000, label: 'דחיפה בעקבים + כיווץ ישבן (2 שניות)' })] }
+  },
+  split: {
+    name: 'לאנג׳ סטטי (Split squat)', type: 'reps', perSide: true, tag: 'רגליים',
+    why: 'מחזק כל רגל בנפרד – ירך, ישבן ויציבות ברך. מעולה לפלטפוס וליציבות בריצה.',
+    cues: ['צעד גדול, הרגליים לא על אותו קו (כמו על פסי רכבת)', 'יורדים ישר למטה', 'ברך קדמית מעל הקרסול ולא קורסת פנימה', 'גב זקוף'],
+    mistakes: ['ברך קדמית נופלת פנימה', 'צעד קצר מדי', 'לרכון קדימה'],
+    easier: 'להחזיק קיר או כיסא לשיווי משקל, טווח קטן.', harder: 'רגל אחורית על ספה (בולגרי).',
+    yt: 'split squat proper form',
+    anim: { oy: 40, props: ['floor'], frames: [P(SPLIT_UP, { d: 1000, w: 300, label: 'עמידת צעד' }), P(SPLIT_DOWN, { d: 1400, w: 300, label: 'יורדים ישר למטה, ברך אחורית כמעט נוגעת' })] }
+  },
+  shortfoot: {
+    name: 'קיצור כף רגל (Short foot)', type: 'reps', perSide: true, tag: 'כפות רגליים',
+    why: 'מחזק את השרירים הקטנים שמחזיקים את קשת כף הרגל. התרגיל עם הראיות הכי טובות לפלטפוס.',
+    cues: ['יושבים, כף רגל יחפה על הרצפה', 'מקרבים את כרית כף הרגל לעקב – הקשת עולה', 'האצבעות נשארות שטוחות ורפויות (לא מקפלים)', 'מחזיקים 5 שניות, משחררים'],
+    mistakes: ['לקפל את האצבעות', 'לגלגל את כף הרגל החוצה', 'לעצור נשימה'],
+    easier: 'לעזור עם היד בהתחלה.', harder: 'בעמידה, ואחר כך על רגל אחת.',
+    yt: 'short foot exercise flat feet',
+    anim: { custom: 'foot', frames: [{ arch: 6, toe: 166, d: 1000, w: 600, label: 'כף רגל רפויה' }, { arch: 24, toe: 154, d: 900, w: 4000, label: 'מקצרים: הקשת עולה, אצבעות שטוחות (5 שניות)' }] }
+  },
+  calf: {
+    name: 'הרמות עקב', type: 'reps', tag: 'כפות רגליים',
+    why: 'מחזק שוקיים ואת קשת כף הרגל. חשוב לריצה בלי כאבים.',
+    cues: ['יד על קיר לשיווי משקל', 'עולים גבוה על הבהונות – משקל על האצבע הגדולה', 'שנייה למעלה', 'יורדים לאט (3 שניות)'],
+    mistakes: ['כף רגל מתגלגלת החוצה', 'קפיצות מהירות'],
+    easier: 'טווח קטן יותר.', harder: 'על מדרגה, או על רגל אחת.',
+    yt: 'calf raises proper form slow',
+    anim: { oy: 40, props: ['floor', 'wall'], frames: [P(CALF_DOWN, { d: 2500, w: 300, label: 'יורדים לאט (3 שניות)' }), P(CALF_UP, { d: 900, w: 1000, label: 'עולים גבוה על הבהונות' })] }
+  },
+  balance: {
+    name: 'עמידה על רגל אחת', type: 'time', tag: 'קרסול',
+    why: 'אחרי נקע בקרסול, 6 שבועות של תרגילי שיווי משקל מורידים נקע חוזר בכמעט חצי (Hupperets 2009). מאמן את החיישנים בקרסול.',
+    cues: ['עומדים על הרגל שנפגעה, ברך רכה', 'יד ליד קיר, לא נשענים', 'מחזיקים 30 שניות, ואז הרגל השנייה', 'קל? עיניים עצומות, או על כרית'],
+    mistakes: ['לנעול את הברך', 'להישען על הקיר כל הזמן'],
+    easier: 'אצבע אחת על הקיר.', harder: 'עיניים עצומות, ואחר כך על כרית או מגבת מגולגלת.',
+    yt: 'single leg balance ankle sprain rehab',
+    anim: { oy: 40, props: ['floor', 'wall'], frames: [P(CALF_DOWN, { d: 900, w: 2500, label: 'רגל אחת, 30 שניות' }), P(CALF_DOWN, { ff: [112, 120], ffa: 35, d: 900, w: 2500, label: 'ברך רכה, לא נשענים' })] }
+  },
+  negative: {
+    name: 'מתח שלילי (ירידה איטית)', type: 'reps', tag: 'גב וידיים',
+    why: 'הדרך הכי טובה לבנות כוח מתח. השרירים חזקים יותר בירידה – אז מתאמנים שם.',
+    cues: ['קופצים (או עולים מכיסא) עד שהסנטר מעל המוט', 'יורדים לאט במשך 5 שניות – סופרים בקול', 'עד ידיים כמעט ישרות', 'יורדים לרצפה וחוזרים'],
+    mistakes: ['ליפול מהר בסוף הירידה', 'להתנדנד', 'לקפוץ למעלה מהר מדי ולהיפצע'],
+    easier: 'ירידה של 3 שניות.', harder: 'ירידה של 8 שניות.',
+    yt: 'negative pull ups how to',
+    anim: { oy: 0, props: ['bar'], frames: [P(PULL_TOP, { d: 700, w: 600, label: 'סנטר מעל המוט' }), P(PULL_BOT, { d: 5000, w: 500, label: 'ירידה איטית – 5 שניות' })] }
+  },
+  pullup: {
+    name: 'מתח', type: 'reps', tag: 'גב וידיים',
+    why: 'המטרה הגדולה. מחזק גב, כתפיים וידיים.',
+    cues: ['מתחילים מתלייה מלאה, כתפיים למטה', 'מושכים את החזה למוט, מרפקים למטה', 'סנטר מעל המוט', 'יורדים בשליטה עד ידיים ישרות'],
+    mistakes: ['חצי טווח', 'לבעוט ברגליים', 'לעשות עד כישלון מוחלט בכל סט'],
+    easier: 'מתח שלילי במקום.', harder: 'הוסף חזרה אחת לסט הראשון.',
+    yt: 'strict pull up proper form',
+    anim: { oy: 0, props: ['bar'], frames: [P(PULL_BOT, { d: 1400, w: 400, label: 'יורדים בשליטה עד ידיים ישרות' }), P(PULL_TOP, { d: 1100, w: 300, label: 'מושכים – חזה למוט' })] }
+  },
+  pushup: {
+    name: 'שכיבות סמיכה', type: 'reps', tag: 'חזה וכתפיים',
+    why: 'מחזק חזה, כתפיים וידיים, וגם את הבטן (קרש בתנועה).',
+    cues: ['ידיים קצת רחבות מהכתפיים', 'גוף ישר כמו קרש – מכווצים ישבן ובטן', 'מרפקים ב-45° מהגוף, לא לצדדים', 'יורדים עד שהחזה קרוב לרצפה'],
+    mistakes: ['אגן צונח (גב מקושת)', 'ישבן באוויר', 'חצי טווח', 'מרפקים פתוחים ל-90°'],
+    easier: 'ידיים על ספסל/מיטה. כואב בשורש כף היד? שכיבות על אגרופים.', harder: 'ירידה של 3 שניות.',
+    yt: 'perfect push up form beginners',
+    anim: { oy: 40, props: ['floor'], frames: [P(PUSH_TOP, { d: 900, w: 300, label: 'דוחפים את הרצפה – גוף ישר' }), P(PUSH_BOT, { d: 1500, w: 200, label: 'יורדים עד שהחזה קרוב לרצפה' })] }
+  },
+  yraise: {
+    name: 'הרמת Y על הבטן', type: 'reps', tag: 'כתפיים ויציבה',
+    why: 'מחזק את השרירים שמייצבים את הכתף ומיישרים את היציבה. מגן על הכתפיים במתח.',
+    cues: ['שוכבים על הבטן, ידיים באלכסון קדימה (צורת Y)', 'אגודלים למעלה', 'מרימים ידיים מהרצפה ומחזיקים 2 שניות', 'מצח קרוב לרצפה, צוואר ארוך'],
+    mistakes: ['להרים את הראש גבוה', 'להרים כתפיים לאוזניים', 'תנועה מהירה'],
+    easier: 'ידיים בצורת T (לצדדים).', harder: 'להחזיק בקבוקי מים קטנים.',
+    yt: 'prone Y raise shoulder exercise',
+    anim: { oy: 40, props: ['floor'], frames: [P(Y_DOWN, { d: 1200, w: 300, label: 'ידיים על הרצפה בצורת Y' }), P(Y_UP, { d: 900, w: 2000, label: 'מרימים, אגודלים למעלה – 2 שניות' })] }
+  },
+  deadbug: {
+    name: 'דד באג (Dead bug)', type: 'reps', perSide: true, tag: 'בטן ואגן',
+    why: 'מלמד את הבטן להחזיק את האגן במקום. מעולה ל-pelvic tilt ולגב תחתון.',
+    cues: ['שוכבים על הגב, ידיים לתקרה, ברכיים ב-90°', 'מצמידים את הגב התחתון לרצפה', 'מרחיקים יד ורגל נגדיות לאט', 'נושפים בזמן ההרחקה וחוזרים'],
+    mistakes: ['הגב מתרומם מהרצפה', 'תנועה מהירה', 'עצירת נשימה'],
+    easier: 'להזיז רק רגל, בלי יד.', harder: 'להחזיק 2 שניות בהרחקה.',
+    yt: 'dead bug exercise proper form',
+    anim: { oy: 40, props: ['floor'], frames: [
+      P(DB_START, { d: 1300, w: 500, label: 'ידיים לתקרה, ברכיים ב-90°' }),
+      P(DB_START, { hn: [12, 134], ff: [176, 134], d: 1700, w: 600, label: 'יד ורגל נגדיות מתרחקות – גב צמוד' }),
+      P(DB_START, { d: 1300, w: 500, label: 'חוזרים' }),
+      P(DB_START, { hf: [12, 134], fn: [176, 134], d: 1700, w: 600, label: 'עכשיו הצד השני' })] }
+  },
+  hipflex: {
+    name: 'מתיחת כופף ירך', type: 'time', perSide: true, tag: 'שחרור',
+    why: 'משחרר את שריר כופף הירך שמושך את האגן קדימה (pelvic tilt קדמי) – בעיקר אחרי ישיבה ארוכה.',
+    cues: ['ברך אחת על הרצפה (על כרית), רגל שנייה קדימה', 'מכווצים את הישבן של הרגל האחורית', 'דוחפים אגן מעט קדימה – לא מקשתים גב', 'אפשר להרים יד מעל הראש'],
+    mistakes: ['לקשת את הגב במקום לדחוף אגן', 'ברך קדמית עוברת הרבה את האצבעות'],
+    easier: 'טווח קטן יותר.', harder: 'יד מעל הראש ונטייה קלה הצידה.',
+    yt: 'half kneeling hip flexor stretch',
+    anim: { oy: 40, props: ['floor'], frames: [P(HF_BASE, { d: 1400, w: 600, label: 'ברך אחורית על הרצפה' }), P(HF_STRETCH, { d: 1600, w: 3000, label: 'ישבן מכווץ, אגן קדימה – מרגישים מתיחה בירך' })] }
+  },
+  pike: {
+    name: 'שכיבות סמיכה בפייק (כתפיים)', type: 'reps', tag: 'כתפיים',
+    why: 'מחזק את הכתפיים מלמעלה, כמו לחיצה מעל הראש. משלים את שכיבות הסמיכה ואת המתח, ובונה כתפיים חזקות ויציבות.',
+    cues: ['מתחילים מעמידת V הפוכה: ישבן גבוה, ידיים ורגליים על הרצפה', 'מורידים את הראש לאט לרצפה, בין הידיים', 'מרפקים פונים אחורה, לא לצדדים', 'דוחפים חזרה למעלה עד ידיים ישרות'],
+    mistakes: ['הישבן יורד והתרגיל הופך לשכיבת סמיכה רגילה', 'מרפקים פתוחים לצדדים', 'נחיתה על הראש'],
+    easier: 'טווח קטן יותר, או רגליים קרובות יותר לידיים.', harder: 'רגליים על כיסא (ישבן גבוה יותר).',
+    yt: 'pike push up beginner form',
+    anim: { oy: 40, props: ['floor'], frames: [P(PIKE_TOP, { d: 900, w: 300, label: 'V הפוכה: ישבן גבוה, ידיים ישרות' }), P(PIKE_BOT, { d: 1500, w: 200, label: 'הראש יורד בין הידיים' })] }
+  },
+  sideleg: {
+    name: 'הרמת רגל בשכיבה על הצד', type: 'reps', perSide: true, tag: 'ירכיים וברכיים',
+    why: 'מחזק את שריר הישבן הצדדי (gluteus medius), שמונע מהברכיים לקרוס פנימה. חשוב במיוחד עם פלטפוס, ולריצה בלי כאבי ברכיים.',
+    cues: ['שוכבים על הצד, גוף בקו ישר מהראש ועד הרגליים', 'מרימים את הרגל העליונה לאט, בערך 30 מעלות', 'העקב מוביל, והאצבעות פונות קדימה ולא למעלה', 'יורדים לאט, בלי להניח את הרגל לגמרי'],
+    mistakes: ['לסובב את הרגל כך שהאצבעות פונות לתקרה', 'לגלגל את האגן אחורה', 'להניף מהר עם תנופה'],
+    easier: 'טווח קטן יותר, או ברך תחתונה כפופה לייצוב.', harder: 'להחזיק 2 שניות למעלה, או גומייה סביב הברכיים.',
+    yt: 'side lying hip abduction form',
+    anim: { oy: 40, props: ['floor'], frames: [P(SIDE_DOWN, { d: 650, w: 300, label: 'שוכבים על הצד, גוף ישר' }), P(sideAt(15), { d: 500, label: 'רגל עליונה למעלה, עקב מוביל' }), P(SIDE_UP, { d: 500, w: 900, label: 'רגל עליונה למעלה, עקב מוביל' }), P(sideAt(15), { d: 650, label: 'יורדים לאט' })] }
+  },
+  run: {
+    name: 'ריצה קלה', type: 'time', tag: 'ריצה',
+    why: 'בונה סיבולת לב-ריאה בהדרגה.',
+    cues: ['קצב שיחה – אפשר לדבר במשפטים', 'צעדים קצרים ומהירים', 'נוחתים מתחת לגוף, לא על העקב רחוק קדימה', 'ידיים רפויות'],
+    mistakes: ['לרוץ מהר מדי בהתחלה', 'צעדים ארוכים'],
+    easier: 'יותר הליכה, פחות ריצה.', harder: 'עוד מקטע ריצה.',
+    yt: 'beginner running form tips',
+    anim: { oy: 40, props: ['floor'], lin: true, frames: gait('run', { label: 'צעדים קצרים, נוחתים מתחת לגוף' }) }
+  },
+  walk: {
+    name: 'הליכה מהירה', type: 'time', tag: 'ריצה',
+    why: 'התאוששות פעילה בין מקטעי ריצה.',
+    cues: ['הליכה מהירה, לא טיול', 'נושמים עמוק'],
+    mistakes: ['לעצור לגמרי'],
+    easier: 'הליכה רגילה.', harder: 'הליכה בעלייה.',
+    yt: 'brisk walking form',
+    anim: { oy: 40, props: ['floor'], lin: true, frames: gait('walk', { label: 'הליכה מהירה, ידיים מתנדנדות' }) }
+  }
+};
+
+// ---- back, shoulder and wrist care (v2.0) ----
+// Quadruped (on hands and knees): hands under shoulders, knees under hips.
+const QUAD = { h: [76, 113], t: 109, hd: -15, hn: [121, 148], hf: [121, 148], fn: [43, 146], ff: [43, 146], fa: 280, kb: -1, eb: 1 };
+// Side plank on the forearm, seen from the front (head on the left). The top hand rests on the top of the hip,
+// elbow bent and pointing at the ceiling, a little in front of the body so it stays in sight.
+const SP_UP = { h: [111.5, 120.1], t: 254.2, hd: 0, sw: 13, hn: [107, 105.6], hz: [5, 0], hf: [61.8, 147], rf: 0, fn: [177.1, 130.6], ff: [172.9, 145.6], fa: 180, kb: -1, eb: -1 };
+const SP_DOWN = P(SP_UP, { h: [115, 135], t: 238, hn: [114.7, 119.9] });
+// McGill curl-up: on the back, one knee bent, hands under the lower back.
+const CU_DOWN = { h: [105, 140], t: 270, hd: 0, hn: [108.6, 146], hf: [108.6, 146], fn: [170, 146], ff: [135, 147], fa: 180, ffa: 90, kb: -1, eb: 1 };
+const CU_UP = P(CU_DOWN, { t: 262, hd: -8 });
+// Side-lying external rotation, seen from the front: elbow at the side, forearm turns up.
+const ER_DOWN = P(SIDE_DOWN, { hn: [89, 116], rn: -70, hz: [0, 0], fn: [176.5, 126.2] });
+const ER_UP = P(ER_DOWN, { rn: 80 });
+const SEAT = { h: [96, 115], t: 130, hd: -20, hn: [142, 106], hf: [140, 107], fn: [131, 148], ff: [129, 148], fa: 90, kb: -1, eb: 1 };
+// Inverted row under a sturdy table (no pull-up bar): heels on the floor, body straight, chest to the table edge.
+const ROW_BOT = { h: [87.1, 129.6], t: 255.6, hd: 0, hn: [70.5, 76], hf: [70.5, 76], fn: [151.1, 146], ff: [151.1, 146], fa: 170.6, kb: -1, eb: 1 };
+const ROW_TOP = P(ROW_BOT, { h: [95.8, 109.9], t: 236.9, fa: 152 });
+
+Object.assign(EX, {
+  catcamel: {
+    name: 'חתול-גמל', type: 'reps', tag: 'גב תחתון',
+    why: 'מניע את עמוד השדרה בעדינות ומשחרר נוקשות בגב התחתון לפני אימון. McGill ממליץ עליו לפני תרגילי הליבה.',
+    cues: ['על ארבע: ידיים מתחת לכתפיים, ברכיים מתחת לאגן', 'מעגלים את הגב למעלה לאט, הראש יורד', 'אחר כך מורידים את הבטן וגב קצת שקוע, הראש עולה', 'תנועה רכה, בלי לדחוף לקצה'],
+    mistakes: ['לדחוף לטווח שכואב', 'תנועה מהירה'],
+    easier: 'טווח קטן יותר.', harder: 'אין צורך: זה חימום, לא תרגיל כוח.',
+    yt: 'cat camel mcgill',
+    anim: { oy: 40, props: ['floor'], frames: [P(QUAD, { h: [76, 112], sp: 7, hd: -45, d: 1600, w: 500, label: 'מעגלים גב למעלה, ראש למטה' }), P(QUAD, { h: [76, 114], sp: -5, hd: 25, d: 1600, w: 500, label: 'בטן למטה, ראש למעלה' })] }
+  },
+  birddog: {
+    name: 'ציפור-כלב (Bird dog)', type: 'reps', perSide: true, tag: 'גב תחתון',
+    why: 'חלק מ-"שלושת הגדולים" של McGill לגב. מחזק את הגב והישבן בלי עומס על עמוד השדרה, ומלמד לייצב את האגן.',
+    cues: ['על ארבע, גב ישר וטבעי', 'מושיטים יד אחת קדימה ורגל נגדית אחורה', 'העקב נדחף אחורה, לא למעלה', 'מחזיקים 8-10 שניות, מחליפים צד'],
+    mistakes: ['להרים את הרגל גבוה מדי ולקשת את הגב', 'האגן מסתובב לצד', 'לעצור נשימה'],
+    easier: 'רק רגל, בלי יד.', harder: 'לצייר ריבוע קטן ביד וברגל בזמן ההחזקה.',
+    yt: 'bird dog exercise mcgill',
+    anim: { oy: 40, props: ['floor'], frames: [P(QUAD, { d: 1000, w: 500, label: 'על ארבע, גב ישר' }), P(QUAD, { hn: [170, 92], ff: [11, 108], ffa: 260, d: 1400, w: 2500, label: 'יד קדימה, רגל נגדית אחורה: מחזיקים' }), P(QUAD, { d: 1200, w: 400, label: 'חוזרים לאט' })] }
+  },
+  sideplank: {
+    name: 'פלאנק צד על המרפק', type: 'time', perSide: true, tag: 'גב תחתון',
+    why: 'מחזק את שרירי הצד של הבטן והגב, שמחזיקים את עמוד השדרה ואת האגן יציבים. על המרפק, אז שורש כף היד לא עובד.',
+    cues: ['שוכבים על הצד, מרפק מתחת לכתף', 'מרימים אגן עד קו ישר מהראש לרגליים', 'יד עליונה על המותן', 'נושמים רגיל'],
+    mistakes: ['אגן נופל למטה', 'הכתף "שוקעת" לתוך האוזן', 'להחזיק עד שכואב בגב'],
+    easier: 'ברכיים כפופות על הרצפה.', harder: 'רגליים ישרות, ואחר כך להרים רגל עליונה.',
+    yt: 'side plank mcgill beginner',
+    anim: { oy: 40, props: ['floor'], frames: [P(SP_DOWN, { d: 900, w: 400, label: 'מרפק מתחת לכתף' }), P(SP_UP, { d: 1100, w: 3000, label: 'אגן למעלה, גוף ישר: מחזיקים' })] }
+  },
+  curlup: {
+    name: 'כפיפה של McGill (Curl-up)', type: 'reps', tag: 'גב תחתון',
+    why: 'מחזק את שרירי הבטן הקדמיים בלי לכופף את הגב התחתון. חלופה לכפיפות בטן, שעדיפה כשהגב רגיש.',
+    cues: ['על הגב, רגל אחת כפופה ואחת ישרה', 'ידיים מתחת לגב התחתון, שומרים על הקשת הטבעית', 'מרימים ראש וכתפיים כמה סנטימטרים בלבד, סנטר לא נצמד לחזה', 'מחזיקים 8 שניות, יורדים'],
+    mistakes: ['להרים גבוה (זו כבר כפיפת בטן)', 'למשוך בצוואר', 'להצמיד את הגב לרצפה'],
+    easier: 'החזקה של 5 שניות.', harder: 'להרים גם מרפקים מהרצפה.',
+    yt: 'mcgill curl up',
+    anim: { oy: 40, props: ['floor'], frames: [P(CU_DOWN, { d: 900, w: 500, label: 'ידיים מתחת לגב התחתון' }), P(CU_UP, { d: 900, w: 3000, label: 'ראש וכתפיים עולים מעט: 8 שניות' })] }
+  },
+  scappull: {
+    name: 'מתח שכמות (Scap pull)', type: 'reps', tag: 'כתפיים ויציבה',
+    why: 'מלמד את הכתף "להינעל" במקום לפני מתח. מחזק את השרירים שמייצבים את השכמה, ומחליף תלייה רפויה שמעמיסה על מפרק כתף לא יציב.',
+    cues: ['תלויים עם ידיים ישרות', 'מורידים את הכתפיים מהאוזניים: הגוף עולה 2-3 ס"מ', 'הידיים נשארות ישרות', 'מחזיקים שנייה וחוזרים לאט'],
+    mistakes: ['לכופף מרפקים', 'לצנוח לתלייה רפויה בין החזרות'],
+    easier: 'רגליים נוגעות קלות בכיסא.', harder: 'להחזיק 3 שניות למעלה.',
+    yt: 'scapular pull ups',
+    anim: { oy: 0, props: ['bar'], frames: [P(PULL_BOT, { d: 1200, w: 300, label: 'תלייה, ידיים ישרות' }), P(PULL_BOT, { h: [100, 116], fn: [86, 164], ff: [84, 162], d: 800, w: 1000, label: 'כתפיים למטה: הגוף עולה מעט' })] }
+  },
+  pushplus: {
+    name: 'שכיבת סמיכה פלוס (Push-up plus)', type: 'reps', tag: 'כתפיים ויציבה',
+    why: 'מחזק את השריר שמצמיד את השכמה לגוף (serratus). שריר חלש כאן הוא סיבה נפוצה לכתף לא יציבה ולכאב בכתף.',
+    cues: ['עמידת שכיבת סמיכה (או על הברכיים), ידיים ישרות', 'מורידים את החזה רק מעט בין הכתפיים', 'דוחפים את הרצפה רחוק: הגב העליון מתעגל מעט', 'הידיים לא מתכופפות'],
+    mistakes: ['לכופף מרפקים', 'אגן צונח'],
+    easier: 'על הקיר בעמידה, או על הברכיים.', harder: 'החזקה של 2 שניות בדחיפה.',
+    yt: 'push up plus serratus',
+    anim: { oy: 40, props: ['floor'], frames: [P(PUSH_TOP, { h: [96, 117], t: 109.5, hd: 8, d: 900, w: 300, label: 'החזה יורד מעט בין הכתפיים' }), P(PUSH_TOP, { d: 900, w: 700, label: 'דוחפים את הרצפה רחוק' })] }
+  },
+  extrot: {
+    name: 'סיבוב חיצוני בשכיבה על הצד', type: 'reps', perSide: true, tag: 'כתפיים ויציבה',
+    why: 'מחזק את השרוול המסובב (rotator cuff), השרירים הקטנים שמחזיקים את ראש הזרוע במקום. הבסיס לכתף יציבה.',
+    cues: ['שוכבים על הצד, מגבת מגולגלת בין המרפק לגוף', 'מרפק צמוד לגוף ב-90°', 'מסובבים את האמה למעלה לאט, בלי להזיז את המרפק', 'יורדים ב-3 שניות'],
+    mistakes: ['המרפק מתרחק מהגוף', 'לגלגל את הגוף אחורה', 'משקל כבד מדי'],
+    easier: 'בלי משקל.', harder: 'בקבוק מים של חצי ליטר, ואחר כך ליטר.',
+    yt: 'side lying external rotation',
+    anim: { oy: 40, props: ['floor'], frames: [P(ER_DOWN, { d: 900, w: 300, label: 'מרפק צמוד, אמה למטה' }), P(ER_UP, { d: 1400, w: 600, label: 'מסובבים למעלה, המרפק לא זז' }), P(ER_DOWN, { d: 2200, w: 200, label: 'יורדים לאט' })] }
+  },
+  wristprep: {
+    name: 'חימום שורש כף יד', type: 'time', tag: 'שורש כף יד',
+    why: 'מכין את שורש כף היד לעומס של שכיבות סמיכה ופלאנק, ובונה טווח תנועה בהדרגה אחרי הנקע.',
+    cues: ['על ארבע, אצבעות פרושות', 'מתנדנדים לאט קדימה ואחורה', 'מסובבים את הידיים בעדינות', 'עוצרים לפני כאב, רק מתיחה נעימה'],
+    mistakes: ['לדחוף לכאב', 'תנועות מהירות'],
+    easier: 'בעמידה, ידיים על שולחן.', harder: 'גם על גב כף היד (בעדינות).',
+    yt: 'wrist warm up push ups',
+    anim: { oy: 40, props: ['floor'], frames: [P(QUAD, { h: [84, 113], d: 1300, w: 300, label: 'מתנדנדים קדימה מעל הידיים' }), P(QUAD, { h: [68, 113], d: 1300, w: 300, label: 'ואחורה' })] }
+  },
+  wristext: {
+    name: 'חיזוק שורש כף יד עם בקבוק', type: 'reps', perSide: true, tag: 'שורש כף יד',
+    why: 'מחזק את השרירים סביב שורש כף היד, שנחלשים אחרי נקע. שורש חזק = שכיבות סמיכה ומתח בלי כאב.',
+    cues: ['יושבים, אמה על הירך, כף היד בחוץ', 'בקבוק מים בכף היד, כף פונה למטה', 'מרימים את כף היד לאט ויורדים ב-3 שניות', 'רק כף היד זזה'],
+    mistakes: ['להזיז את כל היד', 'בקבוק כבד מדי', 'להמשיך עם כאב חד'],
+    easier: 'בלי בקבוק.', harder: 'בקבוק של ליטר, או גם כף פונה למעלה.',
+    yt: 'wrist extension exercise water bottle',
+    anim: { oy: 40, props: ['floor', 'bench'], frames: [P(SEAT, { hw: 55, d: 900, w: 300, label: 'מרימים את כף היד' }), P(SEAT, { hw: -40, d: 1600, w: 200, label: 'יורדים לאט (3 שניות)' })] }
+  },
+  tablerow: {
+    name: 'חתירה מתחת לשולחן (בלי מוט)', type: 'reps', tag: 'גב וידיים',
+    why: 'מחליף את המתח כשאין מוט. עובד על אותם שרירי גב וזרועות, ובונה בסיס למתח. צריך שולחן כבד ויציב (שולחן אוכל), לא שולחן קל או מתקפל.',
+    cues: ['שוכבים מתחת לשולחן, אוחזים בקצה ברוחב כתפיים', 'עקבים על הרצפה, גוף ישר כמו קרש', 'מושכים את החזה לשולחן, מרפקים צמודים לגוף', 'יורדים לאט, 3 שניות, עד ידיים ישרות'],
+    mistakes: ['שולחן שזז או מתהפך: לבדוק לפני!', 'אגן צונח', 'משיכה בכתפיים לאוזניים'],
+    easier: 'ברכיים כפופות, כפות רגליים קרובות.', harder: 'רגליים ישרות, ואחר כך רגליים על כיסא.',
+    yt: 'inverted row under table at home',
+    anim: { oy: 40, props: ['floor', 'tableL'], frames: [P(ROW_BOT, { d: 1600, w: 300, label: 'ידיים ישרות, גוף ישר' }), P(ROW_TOP, { d: 1000, w: 500, label: 'חזה לשולחן, מרפקים צמודים' })] }
+  },
+  carry: {
+    name: 'הליכת חקלאי / נשיאת תיק', type: 'time', tag: 'כושר קרבי',
+    why: 'נשיאת משקל היא חלק מכל גיבוש (אלונקות, שק חול, תיק). מחזקת אחיזה, כתפיים יציבות וליבה, בלי לקפוץ ובלי עומס על שורש כף היד.',
+    cues: ['שני תיקים או בקבוקים גדולים, אחד בכל יד (או תיק כבד על הגב)', 'גב זקוף, כתפיים למטה ואחורה', 'צעדים קצרים ושקטים', 'נושמים רגיל'],
+    mistakes: ['לרכון לצד', 'כתפיים לאוזניים', 'משקל שמשנה את ההליכה'],
+    easier: 'משקל קל יותר, זמן קצר.', harder: 'יותר משקל, או תיק על הגב בעלייה.',
+    yt: 'farmers carry how to',
+    anim: { oy: 40, props: ['floor'], gear: ['bags'], lin: true, frames: gait('walk', Object.assign({ t: 180, slow: 1.12, label: 'גב זקוף, כתפיים למטה' }, CARRY_ARMS)) }
+  }
+});
+
+// ---------- selection-prep additions (gibbush): dips, Nordic, jumps, crawling, loaded march ----------
+const DIP_TOP = { h: [100, 112], t: 180, hn: [104, 116], hf: [104, 116], fn: [70, 150], ff: [68, 148], fa: -20, kb: -1, eb: 1 };
+const DIP_BOT = P(DIP_TOP, { h: [108, 133.5], t: 150, fn: [78, 171.5], ff: [76, 169.5] });
+const NORD_UP = { h: [100, 110], t: 180, hd: 0, hn: [108, 104], hf: [106, 104], fn: [67, 145.5], ff: [67, 145.5], fa: 280, kb: -1, eb: 1 };
+const NORD_DOWN = P(NORD_UP, { h: [127, 124.1], t: 125, hn: [176, 146], hf: [173, 146] });
+const BEAR = P(QUAD, { h: [80, 110], t: 105.7, hn: [127, 148], hf: [124, 148], fn: [47, 138], ff: [50, 138], fa: 10, kb: -1 });
+// Broad jump: load (hips back, arms back), take off with the whole body extended on a forward diagonal and the
+// arms swung up, knees come forward in the air, the feet touch down ahead of the hips and the legs absorb into a squat.
+const JUMP_LOAD = SX(P(SQ_DOWN, { hn: [59, 89], hf: [61, 89] }), -45);
+const JUMP_OFF = { fp: 1, h: [90.6, 82.5], t: 145, hd: 0, hn: [159.9, 13.9], hf: [157, 15.5], fn: [57.6, 139.6], ff: [58.9, 139.6], fa: 40, kb: -1, eb: 1 };
+const JUMP_AIR = { h: [100, 70], t: 160, hd: 0, hn: [166.6, 16], hf: [163.6, 18], fn: [108.8, 119.8], ff: [106.8, 118.8], fa: 60, kb: -1, eb: 1 };
+const JUMP_TOUCH = { h: [110, 88], t: 165, hd: 0, hn: [170.3, 59], hf: [167.3, 61], fn: [134.7, 148], ff: [136, 148], fa: 90, kb: -1, eb: 1 };
+const JUMP_LAND = SX(P(SQ_DOWN, { hn: [156, 80], hf: [152, 82] }), 36);
+// Walking back to the start in continuous steps: each step lifts one foot (hips over the other) and puts it down
+// behind; the lifted foot hangs a little pointed. Six steps from the landing spot back to the take-off spot.
+function walkBack() {
+  const out = [], hand = (x, y) => ({ hn: [x + 4, y + 3], hf: [x - 4, y + 3] });
+  let n = 134.7, f = 136;
+  const fr = (h, fn, ff, x) => out.push(P(STAND, Object.assign({ h, fn, ff, d: 300, lin: true, label: 'חוזרים להתחלה' }, hand(h[0], h[1]), x)));
+  fr([135.4, 81], [n, 148], [f, 148], { lin: false, d: 600, w: 200 });
+  for (const [foot, to] of [['n', 118.5], ['f', 102.3], ['n', 86.1], ['f', 69.9], ['n', 53.7], ['f', 55]]) {
+    const st = foot === 'n' ? f : n, from = foot === 'n' ? n : f, mid = (from + to) / 2;
+    const lift = [mid, 136], ground = [st, 148];
+    fr([st + (mid - st) * .25, 82], foot === 'n' ? lift : ground, foot === 'n' ? ground : lift, foot === 'n' ? { fa: 62, ffa: 90 } : { ffa: 62 });
+    if (foot === 'n') n = to; else f = to;
+    const gap = Math.abs(n - f) / 2;
+    fr([(n + f) / 2, Math.round((148 - Math.sqrt(65.5 * 65.5 - gap * gap)) * 10) / 10], [n, 148], [f, 148]);
+  }
+  out[out.length - 1].lin = false; out[out.length - 1].w = 200;
+  return out;
+}
+Object.assign(EX, {
+  dips: {
+    name: 'מקבילים (דיפס)', type: 'reps', tag: 'חזה וידיים',
+    why: 'דוחף את כל משקל הגוף: חזה, כתפיים ויד אחורית. משלים את המתח, ונחשב אחד התרגילים הטובים לכוח דחיפה בלי ציוד. בבית: שתי פינות שיש בזווית 90°, יציבות ולא רטובות.',
+    cues: ['ידיים ישרות, כתפיים למטה ורחוק מהאוזניים', 'יורדים לאט, 2-3 שניות, גוף מעט נוטה קדימה', 'עד שהכתף קצת מתחת למרפק, לא עמוק יותר', 'דוחפים חזרה עד ידיים ישרות'],
+    mistakes: ['ירידה עמוקה מדי שמושכת את הכתף קדימה', 'כתפיים עולות לאוזניים', 'קפיצות ונדנודים', 'שיש לא יציב או רטוב'],
+    easier: 'ירידה איטית בלבד (שלילי), או רגליים נוגעות ברצפה לעזרה.', harder: 'תיק עם משקל על הגב.',
+    yt: 'parallel bar dips proper form beginner',
+    anim: { oy: 0, props: ['dip'], frames: [P(DIP_TOP, { d: 900, w: 300, label: 'ידיים ישרות, כתפיים למטה' }), P(DIP_BOT, { d: 1600, w: 200, label: 'יורדים לאט עד כתף מעט מתחת למרפק' })] }
+  },
+  nordic: {
+    name: 'נורדי (Nordic hamstring)', type: 'reps', tag: 'מניעת פציעות',
+    why: 'מחזק את הירך האחורית בירידה. מטא-אנליזה של 8,459 ספורטאים (van Dyk, 2019): תוכניות עם נורדי חתכו בערך בחצי את קרעי הירך האחורית, הפציעה הנפוצה בספרינטים ובגיבוש.',
+    cues: ['על הברכיים על משהו רך, עקבים נעולים מתחת לספה או ע"י חבר', 'גוף ישר מהברך לראש, ישבן מכווץ', 'נופלים קדימה הכי לאט שאפשר', 'תופסים את הרצפה בידיים ודוחפים חזרה למעלה'],
+    mistakes: ['להתכופף באגן במקום להישאר ישר', 'ליפול מהר בלי לבלום', 'לעשות הרבה חזרות מההתחלה (כאבי שריר חזקים)'],
+    easier: 'ירידה של חצי דרך בלבד.', harder: 'לרדת יותר לאט, או להחזיק באמצע הדרך.',
+    yt: 'nordic hamstring curl beginner at home',
+    anim: { oy: 40, props: ['floor'], frames: [P(NORD_UP, { d: 900, w: 500, label: 'גוף ישר מהברך לראש' }), P(NORD_DOWN, { d: 2800, w: 300, label: 'יורדים הכי לאט שאפשר' }), P(NORD_UP, { d: 1200, w: 300, label: 'דוחפים בידיים וחוזרים' })] }
+  },
+  broadjump: {
+    name: 'קפיצת רוחק', type: 'reps', tag: 'כוח מתפרץ',
+    why: 'פליומטריקה: מלמדת את השרירים לייצר כוח מהר. מטא-אנליזות על נוער (Ramírez-Campillo ואחרים) מראות שיפור בספרינט ובקפיצה. מעט חזרות באיכות מלאה, בתחילת האימון כשרעננים.',
+    cues: ['רגליים ברוחב אגן, ידיים לאחור', 'מניפים ידיים קדימה וקופצים רחוק', 'נוחתים רך על שתי הרגליים, ברכיים כפופות מעל האצבעות', 'עומדים, חוזרים בהליכה, ורק אז הקפיצה הבאה'],
+    mistakes: ['נחיתה עם ברכיים קורסות פנימה', 'נחיתה על רגליים ישרות', 'קפיצות ברצף כשעייפים'],
+    easier: 'קפיצה במקום (קפיצת סקוואט) עם נחיתה רכה.', harder: 'שלוש קפיצות ברצף.',
+    yt: 'broad jump technique landing',
+    anim: { oy: 40, props: ['floor'], frames: [P(JUMP_LOAD, { d: 800, w: 250, label: 'ידיים לאחור, כורעים' }), P(JUMP_OFF, { d: 260, label: 'מניפים ידיים וקופצים' }), P(JUMP_AIR, { d: 200, lin: true, label: 'מניפים ידיים וקופצים' }),
+      P(JUMP_TOUCH, { d: 200, lin: true, label: 'נוחתים רך, ברכיים מעל האצבעות' }), P(JUMP_LAND, { d: 320, w: 900, label: 'נוחתים רך, ברכיים מעל האצבעות' })].concat(walkBack()) }
+  },
+  bearcrawl: {
+    name: 'זחילת דוב', type: 'time', tag: 'כושר קרבי',
+    why: 'זחילות הן חלק קבוע בגיבוש. זחילת דוב בונה כתפיים יציבות, ליבה וסיבולת בתנוחה שבה משקל הגוף על הידיים, כמו בזחילות בשטח.',
+    cues: ['על ארבע, ברכיים 2-3 ס"מ מעל הרצפה', 'גב ישר, אגן נמוך', 'יד ורגל נגדיות זזות יחד, צעדים קטנים', 'קדימה, ואז אחורה'],
+    mistakes: ['ישבן גבוה באוויר', 'ברכיים נוגעות ברצפה', 'צעדים גדולים מדי'],
+    easier: 'במקום: מרימים ברכיים ומחזיקים.', harder: 'מהר יותר, או לגרור תיק.',
+    yt: 'bear crawl proper form',
+    anim: { oy: 40, props: ['floor'], frames: [P(BEAR, { d: 500, w: 100, label: 'ברכיים מעל הרצפה, גב ישר' }), P(BEAR, { h: [86, 110], hn: [139, 148], ff: [60, 138], d: 500, w: 100, label: 'יד ורגל נגדיות קדימה' }), P(BEAR, { h: [92, 110], hf: [136, 148], fn: [59, 138], d: 500, w: 100, label: 'צעדים קטנים' })] }
+  },
+  ruck: {
+    name: 'מסע עם תיק', type: 'time', tag: 'כושר קרבי',
+    why: 'הליכה מהירה עם תיק היא מהמנבאים החזקים להצלחה בגיבוש ובקורסי עילית (Farina, 2019; סקירה שיטתית, 2025). ההתקדמות זהירה: פעם בשבוע לכל היותר, ומעלים או משקל או זמן, לא את שניהם יחד (Orr, 2010; Knapik, 2012).',
+    cues: ['תיק צמוד לגב וגבוה, רצועות מהודקות', 'הליכה מהירה, בלי לרוץ', 'צעדים קצרים, גב זקוף', 'נעליים נוחות וגרביים טובות, כדי למנוע שלפוחיות'],
+    mistakes: ['תיק נמוך שמושך אחורה', 'להעלות משקל וזמן באותו שבוע', 'לרוץ עם משקל', 'משקל כבד מדי מההתחלה'],
+    easier: 'פחות משקל או פחות זמן.', harder: 'עליות, חול, או קילו אחד נוסף.',
+    yt: 'how to ruck march beginner',
+    anim: { oy: 40, props: ['floor'], gear: ['pack'], lin: true, frames: gait('walk', { t: 174, slow: 1.05, label: 'תיק צמוד וגבוה, הליכה מהירה' }) }
+  }
+});
+
+// Weighted versions for after the elite standard: a separate key keeps their logs apart from the bodyweight sets.
+EX.wpullup = Object.assign({}, EX.pullup, { name: 'מתח עם משקל', tag: 'כוח מקסימלי',
+  why: 'אחרי 15 מתח, עוד חזרות בונות בעיקר סיבולת. כדי להמשיך להתחזק מוסיפים משקל (תיק על הגב או חגורה) ועובדים ב-5 חזרות כבדות.',
+  easier: 'פחות משקל.', harder: 'קילו אחד נוסף.', yt: 'weighted pull ups backpack' });
+EX.wpullup.anim = Object.assign({}, EX.pullup.anim, { gear: ['pack'] });
+EX.wdips = Object.assign({}, EX.dips, { name: 'מקבילים עם משקל', tag: 'כוח מקסימלי',
+  why: 'אחרי 15 מקבילים מוסיפים משקל (תיק על הגב) ועובדים ב-6 חזרות כבדות, כדי להמשיך להתחזק.',
+  easier: 'פחות משקל.', harder: 'קילו אחד נוסף.', yt: 'weighted dips backpack' });
+EX.wdips.anim = Object.assign({}, EX.dips.anim, { gear: ['pack'] });
+const LIBRARY_ORDER = ['wpullup', 'wdips', 'dips', 'nordic', 'broadjump', 'bearcrawl', 'ruck', 'bridge', 'split', 'sideleg', 'shortfoot', 'calf', 'negative', 'pullup', 'tablerow', 'scappull', 'pushup', 'pushplus', 'pike', 'yraise', 'extrot', 'birddog', 'sideplank', 'curlup', 'catcamel', 'deadbug', 'wristprep', 'wristext', 'carry', 'hipflex', 'squat', 'march', 'armcircle', 'hang', 'run', 'walk'];
+
+const RUN_PLAN = [
+  { run: 60, walk: 90, reps: 8 },
+  { run: 90, walk: 90, reps: 7 },
+  { run: 120, walk: 90, reps: 6 },
+  { run: 180, walk: 90, reps: 5 },
+  { run: 240, walk: 90, reps: 4 },
+  { run: 300, walk: 90, reps: 4 },
+  { run: 480, walk: 120, reps: 3 },
+  { run: 600, walk: 120, reps: 2 },
+  { run: 720, walk: 120, reps: 2 },
+  { run: 1200, walk: 0, reps: 1 }
+];
+
+const TIPS = [
+  'פספוס אחד לא משנה כלום. במחקר על בניית הרגלים (Lally, 2010) פספוס בודד לא פגע בהרגל. מה שהורס זו המחשבה "כבר הרסתי, אז מה זה משנה".',
+  'כוח שהיה לך חוזר מהר יותר מכוח חדש. הגוף זוכר – היית ב-15 מתח, ותחזור.',
+  'תשווה את עצמך רק לעצמך של לפני שבועיים. לא לחברים.',
+  'תכנון מדויק של "מתי ואיפה" מגדיל משמעותית את הסיכוי שתתאמן בפועל.',
+  'תבטיח לעצמך רק 2 דקות. כמעט תמיד ממשיכים אחרי שמתחילים.',
+  '{SLEEP}',
+  '{PROTEIN}',
+  'כאב חד או כאב במפרק = עוצרים. שריפה ועייפות בשריר = תקין.',
+  'כל אימון הוא הצבעה לאדם שאתה רוצה להיות. אתה לא צריך את כל הקולות, רק את הרוב.',
+  'הרגל נבנה בממוצע ב-66 יום. החודשיים הראשונים הם הקשים – אחר כך זה אוטומטי.',
+  'בריצה: קצב שיחה. אם אי אפשר לדבר במשפטים – האט. זה לא חולשה, זה שיטה.',
+  'פלטפוס: נעלי ריצה עם תמיכה טובה + קיצור כף רגל קבוע.',
+  'גשר עכוז ודד באג עוזרים לאגן לשבת במקום הנכון.',
+  'יום קשה? גרסת 5 הדקות שומרת על הרצף. 5 דקות > 0 דקות.',
+  'מוטיבציה מגיעה אחרי הפעולה, לא לפניה. מתחילים – והחשק בא.',
+  'גב תחתון: הליכה מהירה עם ידיים מתנדנדות היא אחד הדברים הכי טובים לגב. לא רק תרגילים.',
+  'כפיפות בטן לא הוכחו כמזיקות לגב בריא (Childs, 2009), אבל גם לא ניבאו הצלחה בגיבוש. כאן עושים McGill curl-up ופלאנק צד.',
+  'כתף לא יציבה מתחזקת מבפנים החוצה: קודם שכמות ושרוול מסובב, אחר כך עומס כבד מעל הראש.',
+  'שורש כף היד כואב בשכיבות? על אגרופים או על ידיות, שורש כף היד נשאר ישר.',
+  'לגיבוש לא מספיק לרוץ מהר. צריך לרוץ מהר אחרי שכבר עייפים. לכן יש אינטרוולים וריצות ארוכות.',
+  'רוב הריצות צריכות להיות קלות (קצב שיחה). המהירות נבנית ב-1-2 ריצות איכות בשבוע, לא בכל ריצה.'
+];
+
+const MILESTONES = [
+  { n: 1, t: 'מתח ראשון אחרי ההפסקה' },
+  { n: 3, t: 'חזרת לנקודת ההתחלה' },
+  { n: 5, t: 'שליש מהדרך ל-15' },
+  { n: 8, t: 'יותר מחצי הדרך ל-15' },
+  { n: 10, t: 'דו-ספרתי' },
+  { n: 12, t: 'כמעט שם' },
+  { n: 15, t: 'חזרת לשיא שלך' },
+  { n: 20, t: 'שיא חדש לגמרי' },
+  { n: 25, t: 'רמה של מעטים' },
+  { n: 30, t: 'היעד הגדול: 30' }
+];

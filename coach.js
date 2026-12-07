@@ -1,0 +1,799 @@
+'use strict';
+// ---------- adaptive coaching engine (offline rules) ----------
+// The app adapts to the user the way a coach would, but it stays an app: no character, no chat.
+// It asks short questions (check-in, per-exercise feedback, why a day was skipped, what helped),
+// spots patterns, changes today's workout / exercises / progression rate on its own, and explains
+// each change in one line at the moment it happens. It never moves training days or times by itself.
+//
+// Evidence behind the rules (short names are quoted in the explanations):
+// - Autoregulation: adjusting volume to daily readiness works as well or better than fixed plans
+//   (Greig et al. 2020, Sports Med; Helms et al. 2016, RIR-based RPE).
+// - Sleep loss mainly hurts repeated/submaximal efforts and high-intensity work
+//   (Knowles et al. 2018; Fullagar et al. 2015).
+// - Psychological stress slows recovery of strength (Stults-Kolehmainen et al. 2014).
+// - Training with muscle soreness (DOMS) is fine at reduced load (Cheung et al. 2003).
+// - Pain monitoring "traffic light": up to ~3/10 that settles by the next day is acceptable,
+//   more means modify; sharp joint pain, numbness, swelling, chest pain or night pain = stop and get checked
+//   (Thomeé 1997; Silbernagel et al. 2007).
+// - Illness "neck check": symptoms only above the neck -> light training; fever or below the neck -> rest
+//   (Eichner 1993; ACSM guidance).
+// - Minimum dose: strength is maintained with very low volume for weeks (Spiering et al. 2021).
+// - Exercise variation does not hurt gains and can help enjoyment (Baz-Valle et al. 2019; Kassiano 2022).
+// - A planned lighter week (deload) restores performance after accumulated fatigue (Bell et al. 2023).
+// - Missing a single day does not undo habit formation; what matters is not letting misses pile up (Lally et al. 2010).
+// - Running load: sudden jumps in running raise injury risk; lower-leg pain -> reduce impact (Gabbett 2016).
+
+function C() {
+  if (!S.coach) S.coach = {};
+  const c = S.coach;
+  for (const k of ['checkins', 'skips', 'pains', 'helped', 'feel', 'excused', 'drops', 'log']) if (!Array.isArray(c[k])) c[k] = [];
+  for (const k of ['fb', 'swaps', 'fast', 'hold']) if (!c[k] || typeof c[k] !== 'object') c[k] = {};
+  return c;
+}
+const today = () => dk();
+const daysAgo = k => daysBetween(parseDk(k), new Date());
+const plusDays = n => dk(addDays(new Date(), n));
+function excused(k) { return C().excused.includes(k); }
+
+// ---------- body map ----------
+// Each area lists the exercises that load it, and whether it is a leg (running) area.
+const PAIN_AREAS = [
+  { k: 'neck', n: 'צוואר', ex: ['pullup', 'negative', 'carry', 'yraise', 'curlup', 'hang'] },
+  { k: 'shoulder', n: 'כתף', ex: ['pullup', 'negative', 'hang', 'pushup', 'pike', 'pushplus', 'extrot', 'yraise', 'carry', 'armcircle', 'scappull', 'tablerow', 'sideplank'], health: 'shoulder' },
+  { k: 'elbow', n: 'מרפק', ex: ['pullup', 'negative', 'hang', 'pushup', 'pike', 'tablerow', 'carry'] },
+  { k: 'wrist', n: 'שורש כף יד', ex: ['pushup', 'pike', 'pushplus', 'wristext', 'wristprep', 'carry', 'sideplank', 'birddog'], health: 'wrist' },
+  { k: 'upperback', n: 'גב עליון', ex: ['tablerow', 'pullup', 'negative', 'yraise', 'carry'] },
+  { k: 'lowback', n: 'גב תחתון', ex: ['split', 'bridge', 'deadbug', 'birddog', 'curlup', 'catcamel', 'carry', 'squat', 'sideplank'], health: 'back', leg: true },
+  { k: 'chest', n: 'חזה', ex: ['pushup', 'pike', 'pushplus'], red: true },
+  { k: 'abs', n: 'בטן / מפשעה', ex: ['split', 'sideleg', 'deadbug', 'curlup', 'squat', 'sideplank'], leg: true },
+  { k: 'hip', n: 'ירך / אגן', ex: ['split', 'squat', 'bridge', 'sideleg', 'hipflex'], leg: true },
+  { k: 'hamstring', n: 'ירך אחורית', ex: ['split', 'bridge'], leg: true },
+  { k: 'knee', n: 'ברך', ex: ['squat', 'split', 'calf'], leg: true },
+  { k: 'shin', n: 'שוק (קדמי)', ex: ['calf', 'march'], leg: true },
+  { k: 'calf', n: 'שוק אחורית / אכילס', ex: ['calf'], leg: true },
+  { k: 'ankle', n: 'קרסול', ex: ['calf', 'split', 'squat', 'shortfoot'], leg: true },
+  { k: 'foot', n: 'כף רגל', ex: ['calf', 'shortfoot', 'march'], health: 'feet', leg: true },
+];
+const PAIN_TYPES = [
+  { k: 'sore', n: 'שרירים תפוסים (כמו אחרי אימון)' },
+  { k: 'dull', n: 'עמום' },
+  { k: 'sharp', n: 'חד / דוקר' },
+  { k: 'burn', n: 'שורף' },
+  { k: 'numb', n: 'נימול / עקצוץ', red: true },
+  { k: 'swell', n: 'נפיחות', red: true },
+  { k: 'click', n: 'נקישה עם כאב' },
+];
+const PAIN_SEV = [{ k: 1, n: 'קל (1-3)' }, { k: 2, n: 'בינוני (4-6)' }, { k: 3, n: 'חזק (7-10)' }];
+const PAIN_WHEN = [{ k: 'move', n: 'רק בתנועה מסוימת' }, { k: 'always', n: 'כל הזמן' }, { k: 'night', n: 'גם במנוחה / בלילה', red: true }];
+const area = k => PAIN_AREAS.find(a => a.k === k) || PAIN_AREAS[0];
+const painName = p => p.label || `${area(p.area).n} · ${(PAIN_TYPES.find(t => t.k === p.type) || {}).n || ''}`;
+// Red flags: stop training that body part / the whole session and get it checked.
+function painRed(p) {
+  return area(p.area).red || (PAIN_TYPES.find(t => t.k === p.type) || {}).red || p.when === 'night';
+}
+
+// Alternatives for swaps: same job, different load. The first one that does not load a painful area wins.
+const ALT = {
+  pullup: ['negative', 'tablerow', 'scappull'], negative: ['tablerow', 'scappull'], tablerow: ['scappull', 'yraise'], scappull: ['yraise'],
+  pushup: ['pushplus', 'pike'], pike: ['pushup', 'pushplus'], pushplus: ['extrot', 'yraise'],
+  split: ['bridge', 'sideleg', 'squat'], squat: ['bridge', 'sideleg'], bridge: ['sideleg', 'deadbug'], sideleg: ['bridge', 'deadbug'],
+  deadbug: ['birddog', 'curlup', 'sideplank'], birddog: ['deadbug', 'curlup'], curlup: ['deadbug', 'birddog'], sideplank: ['deadbug', 'birddog'],
+  calf: ['shortfoot', 'bridge'], shortfoot: ['calf'], yraise: ['extrot', 'pushplus'], extrot: ['yraise'], carry: ['sideplank', 'deadbug'], wristext: ['wristprep'],
+};
+const TIMED = { balance: 30, sideplank: 30, hang: 20, carry: 40, wristprep: 40, hipflex: 30, march: 60, armcircle: 30 };
+const DEF_REPS = { negative: 3, tablerow: 8, scappull: 6, pushplus: 10, pike: 5, extrot: 10, yraise: 12, split: 8, squat: 12, bridge: 12, sideleg: 12, deadbug: 8, birddog: 6, curlup: 5, calf: 12, shortfoot: 8, wristext: 12 };
+// Variations used instead of a swap when an exercise is boring but has no good alternative.
+const VARIATION = {
+  pushup: ['גרסה: 3 שניות ירידה בכל חזרה', 'גרסה: עצירה של שנייה למטה', 'גרסה: ידיים צרות (יהלום רחב)'],
+  pullup: ['גרסה: עצירה של שנייה למעלה', 'גרסה: 3 שניות ירידה', 'גרסה: אחיזה הפוכה (chin-up)'],
+  split: ['גרסה: 3 שניות ירידה', 'גרסה: עצירה למטה', 'גרסה: רגל אחורית על כיסא נמוך'],
+  bridge: ['גרסה: על רגל אחת', 'גרסה: עצירה של 3 שניות למעלה'],
+};
+function altItem(it, to) {
+  const o = { ex: to, sec: it.sec, sets: it.sets, rest: it.rest || 30, swapped: it.ex };
+  if (TIMED[to]) { o.secs = TIMED[to]; if (to === 'sideplank') o.sides = true; }
+  else o.reps = tgt(to, DEF_REPS[to] || it.reps || 8);
+  return o;
+}
+const BAR_EX = ['pullup', 'negative', 'hang', 'scappull'];
+function pickAlt(ex, blocked, inUse) {
+  return (ALT[ex] || []).find(a => EX[a] && !blocked.has(a) && !inUse.has(a) && (hasBar() || !BAR_EX.includes(a)));
+}
+
+// ---------- check-in ----------
+const CI_ROWS = [
+  { k: 'sleep', n: 'שינה', o: [['bad', '☹️ גרועה'], ['ok', '😐 בסדר'], ['good', '😊 טובה']] },
+  { k: 'energy', n: 'אנרגיה', o: [['low', '🪫 נמוכה'], ['ok', '🔋 רגילה'], ['high', '⚡ גבוהה']] },
+  { k: 'mind', n: 'ראש', o: [['calm', '😌 רגוע'], ['stress', '😣 לחוץ / מבחנים']] },
+  { k: 'body', n: 'גוף', o: [['ok', '💚 מרגיש טוב'], ['sore', '🦵 שרירים תפוסים'], ['pain', '🩹 כאב'], ['sick', '🤒 חולה']] },
+];
+// Defaults are the "normal day" answers, so a normal day costs zero taps. A pain logged in the last
+// two days is carried in, because it usually still matters today.
+function defaultCI() {
+  const ci = { sleep: 'ok', energy: 'ok', mind: 'calm', body: 'ok', pains: [], sick: null };
+  const healedAt = a => ((C().injuries || []).filter(x => x.healed && x.area === a).map(x => x.healed).sort().pop() || '');
+  const recent = C().pains.filter(p => daysAgo(p.d) <= 2 && p.sev >= 2 && p.d > healedAt(p.area));
+  const act = (C().injuries || []).filter(x => !x.healed);
+  if (act.length) { ci.body = 'pain'; ci.pains = act.map(x => ({ area: x.area, type: x.type, sev: x.sev, when: x.when, d: x.d, site: x.site, mech: x.mech, label: x.label, side: x.side })); ci.carried = true; }
+  else if (recent.length) { ci.body = 'pain'; ci.pains = [recent[recent.length - 1]]; ci.carried = true; }
+  const t = C().checkins.find(x => x.d === today());
+  if (t) Object.assign(ci, JSON.parse(JSON.stringify(t)), { carried: false });
+  return ci;
+}
+function checkinHtml(ci) {
+  return `<div class="ci">${CI_ROWS.map(r => `<div class="cirow"><span class="cin">${r.n}</span><div class="cio">${r.o.map(([v, t]) =>
+    `<button class="chip ${ci[r.k] === v ? 'on' : ''}" data-ci="${r.k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
+    ${ci.body === 'pain' && ci.pains.length ? `<p class="small" style="margin:2px 0 0">🩹 ${esc(painName(ci.pains[0]))} · ${PAIN_SEV[ci.pains[0].sev - 1].n}${ci.pains.length > 1 ? ` ועוד ${ci.pains.length - 1}` : ''}${ci.carried ? ((C().injuries || []).some(x => !x.healed) ? ' (פציעה פעילה. החלמת? מסמנים במסך הבית)' : ' (מאתמול, לחץ על "כאב" לעדכון)') : ''}</p>` : ''}
+    ${ci.body === 'sick' && ci.sick ? `<p class="small" style="margin:2px 0 0">🤒 ${ci.sick === 'above' ? 'רק מעל הצוואר (נזלת, גרון)' : 'חום / גוף כואב / שיעול / בטן'}</p>` : ''}</div>`;
+}
+// Readiness load: each point removes volume. Returns the reasons too, for the explanation.
+function readiness(ci) {
+  const why = [];
+  if (ci.sleep === 'bad') why.push('שינה גרועה');
+  if (ci.energy === 'low') why.push('אנרגיה נמוכה');
+  if (ci.mind === 'stress') why.push('לחץ');
+  if (ci.body === 'sore') why.push('שרירים תפוסים');
+  let r = why.length;
+  if (ci.body === 'sick' && ci.sick === 'above') { r += 2; why.push('צינון'); }
+  return { r, why, great: ci.sleep === 'good' && ci.energy === 'high' && ci.body === 'ok' && ci.mind === 'calm' };
+}
+function blockReason(ci) {
+  if (ci.pains.some(p => p.site === 'head')) return { t: 'מכה בראש: אין אימונים עד שאין תסמינים', why: 'חשד לזעזוע מוח: מנוחה מכל ספורט עד שאין כאב ראש, סחרחורת או רגישות לאור, וחזרה רק באישור רופא. כשעובר מסמנים "החלמתי" ומתחילים בהדרגה. היום לא נחשב פספוס.', excuse: true, hard: true };
+  if (ci.pains.some(p => p.mech === 'weak')) return { t: 'חולשה פתאומית: היום לא מתאמנים, ונבדקים', why: 'חולשה היא לא כאב אימון רגיל. רופא בהקדם. היום לא נחשב פספוס.', excuse: true, hard: true };
+  if (ci.body === 'sick' && ci.sick === 'below') return { t: 'היום לא מתאמנים. חום או תסמינים מתחת לצוואר = מנוחה מלאה', why: 'אימון עם חום מאריך את המחלה ומסוכן ללב ("בדיקת הצוואר", ACSM). היום לא נחשב פספוס.', excuse: true };
+  const red = ci.pains.find(painRed);
+  if (red) return {
+    t: area(red.area).k === 'chest' ? 'כאב בחזה: לא מתאמנים, ופונים לרופא' : `${area(red.area).n}: ${red.when === 'night' ? 'כאב גם במנוחה ובלילה' : (PAIN_TYPES.find(x => x.k === red.type) || {}).n}`,
+    why: area(red.area).k === 'chest' ? 'כאב בחזה צריך בדיקה לפני כל מאמץ. אם יש גם קוצר נשימה או סחרחורת: מיד לרופא.' : 'זה סימן אדום, לא כאב רגיל של אימון. היום מנוחה, ואם זה לא עובר תוך 2-3 ימים: רופא או פיזיותרפיסט. היום לא נחשב פספוס.', excuse: true
+  };
+  return null;
+}
+
+// ---------- adapting a strength session ----------
+function adaptStrength(items, ci, kind) {
+  const c = C(), ch = [];
+  let out = items.map(x => Object.assign({}, x));
+  const isMain = x => x.sec === 'עיקרי' || x.sec === '5 דקות';
+  // persistent swaps from feedback (pain or boredom), until their end date
+  Object.entries(c.swaps).forEach(([ex, s]) => { if (s.until && s.until < today()) delete c.swaps[ex]; });
+  const inUse = new Set(out.map(x => x.ex));
+  out = out.map(x => {
+    const s = c.swaps[x.ex];
+    if (!s) return x;
+    if (s.to && EX[s.to] && !inUse.has(s.to)) { inUse.add(s.to); ch.push({ t: `${EX[x.ex].name} ← ${EX[s.to].name}`, why: s.why }); return altItem(x, s.to); }
+    if (s.variation) return Object.assign(x, { note: [s.variation, x.note].filter(Boolean).join(' · ') });
+    return x;
+  });
+  // today's pain: remove or swap what loads the area
+  if (ci && ci.body === 'pain') ci.pains.forEach(p => {
+    const a = area(p.area), blocked = new Set(a.ex);
+    // One side hurt: single-leg exercises stay for the healthy leg (cross-education keeps some strength in the injured one; Manca 2017).
+    const oneSide = p.side === 'R' || p.side === 'L';
+    if (oneSide) {
+      const good = p.side === 'R' ? 'שמאל' : 'ימין', uni = a.leg ? UNI_LEG : UNI_ARM, limb = a.leg ? 'רגל' : 'יד';
+      uni.forEach(e => blocked.delete(e));
+      out.forEach(x => { if (uni.includes(x.ex) && a.ex.includes(x.ex)) { x.sides = false; x.note = [`רק ${limb} ${good} (הבריאה)`, x.note].filter(Boolean).join(' · '); } });
+      if (out.some(x => uni.includes(x.ex) && a.ex.includes(x.ex))) ch.push({ t: `${a.n}: תרגילים של צד אחד רק עם ${limb} ${good}`, why: `אימון ה${limb} הבריאה שומר חלק מהכוח גם בצד הפצוע (cross-education, Manca 2017).` });
+    }
+    if (p.sev === 1 && (p.type === 'dull' || p.type === 'sore')) {
+      out.forEach(x => { if (blocked.has(x.ex)) x.note = ['כאב קל באזור: עד 3 מתוך 10 ולא מחמיר = ממשיכים. מחמיר = עוצרים את התרגיל.', x.note].filter(Boolean).join(' · '); });
+      ch.push({ t: `${a.n}: ממשיכים בזהירות`, why: 'כאב קל ועמום שלא מחמיר במהלך האימון ועובר עד מחר הוא בסדר (מודל הרמזור).' });
+      return;
+    }
+    const used = new Set(out.map(x => x.ex)), removed = [], swapped = [];
+    out = out.map(x => {
+      if (!blocked.has(x.ex)) return x;
+      const to = p.sev < 3 ? pickAlt(x.ex, blocked, used) : null;
+      if (to) { used.add(to); swapped.push(`${EX[x.ex].name} ← ${EX[to].name}`); return altItem(x, to); }
+      removed.push(EX[x.ex].name); return null;
+    }).filter(Boolean);
+    if (swapped.length || removed.length) ch.push({
+      t: `${a.n}: ${[swapped.join(', '), removed.length ? 'בלי ' + removed.join(', ') : ''].filter(Boolean).join(' · ')}`,
+      why: p.sev === 3 ? 'כאב חזק: האזור הזה נח היום לגמרי. מאמנים רק את מה שלא כואב.' : 'כאב בינוני או חד: לא מעמיסים על האזור הזה היום, ומחליפים בתרגיל שלא נוגע בו.'
+    });
+  });
+  // balance work after an ankle or knee sprain: from day 3 to 6 weeks after, even after "healed" (Hupperets 2009)
+  const sp = injuries().filter(x => x.mech === 'sprain' && (x.area === 'ankle' || x.area === 'knee' || x.area === 'foot') && daysAgo(x.d) >= 3 && daysAgo(x.d) < 42);
+  if (sp.length && kind !== 'mini' && !out.some(x => x.ex === 'balance')) {
+    const sd = sp[0].side === 'R' || sp[0].side === 'L';
+    out.push(Object.assign({ ex: 'balance', sec: 'עיקרי', secs: 30, sets: 3, sides: !sd, rest: 15 }, sd ? { note: `על רגל ${sp[0].side === 'R' ? 'ימין' : 'שמאל'} (שנפגעה)` } : {}));
+    ch.push({ t: 'נוסף: עמידה על רגל אחת', why: `אחרי נקע, 6 שבועות של שיווי משקל מורידים נקע חוזר בכמעט חצי. עוד ${Math.ceil((42 - daysAgo(sp[0].d)) / 7)} שבועות.` });
+  }
+  if (!out.some(isMain)) out.push({ ex: 'deadbug', sec: 'עיקרי', reps: 6, sets: 2, rest: 30 }, { ex: 'hipflex', sec: 'שחרור', secs: 30, sets: 1, sides: true, rest: 5 });
+  if (kind === 'mini') return { items: out, ch };
+  // short mode (no time / exams): keep the main work, trim the rest
+  const shortOn = c.shortUntil && c.shortUntil >= today();
+  if (shortOn) {
+    let w = 0;
+    out = out.filter(x => x.sec === 'חימום' ? w++ < 2 : x.sec !== 'ליבה (McGill)' || x.ex === 'curlup');
+    out.forEach(x => { if (isMain(x)) x.sets = Math.min(x.sets, 2); });
+    ch.push({ t: 'גרסה קצרה: עיקר האימון בלבד, עד 2 סטים', why: `${c.shortWhy || 'תקופה עמוסה'}. אימון קצר שומר על הכוח לאורך שבועות (Spiering 2021). עד ${c.shortUntil.split('-').reverse().slice(0, 2).join('/')}.` });
+  }
+  // return after an injury: the area's exercises at half the sets in week 1, one set less in week 2, no all-out sets
+  returning().forEach(x => {
+    const wk1 = daysAgo(x.healed) < 7, a = area(x.area), set = new Set(a.ex);
+    let hit = false;
+    out.forEach(it => { if (set.has(it.ex) && it.sets) { it.sets = wk1 ? Math.max(1, Math.ceil(it.sets / 2)) : Math.max(1, it.sets - 1); it.amrap = false; hit = true; } });
+    if (hit) ch.push({ t: `${a.n}: חזרה הדרגתית (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: 'אחרי פציעה העומס חוזר בהדרגה: חצי מהסטים בשבוע הראשון, סט אחד פחות בשני. כאב חוזר? מדווחים שוב.' });
+  });
+  // planned deload: one lighter week after about 7 weeks of steady work, even without a slump, so years of
+  // training never pile up fatigue (Bell 2023: planned deloads keep long-term progress going).
+  const lastLight = c.deloadUntil || (S.profile && S.profile.start);
+  if (kind === 'strength' && lastLight && daysAgo(lastLight) >= (age() != null && age() >= 40 ? 35 : 49) && S.sessions.filter(s => s.type === 'strength' && s.date > lastLight).length >= 12) {
+    c.deloadUntil = plusDays(7); c.deloadWhy = (age() != null && age() >= 40 ? '5' : '7') + ' שבועות של עבודה רצופה. שבוע קל מתוכנן מנקה עייפות מצטברת, ואחריו ממשיכים לעלות (Bell 2023).';
+  }
+  // deload: a lighter week after a slump or plateau
+  if (c.deloadUntil && c.deloadUntil >= today()) {
+    out.forEach(x => { if (isMain(x)) x.sets = Math.max(1, x.sets - 1); });
+    ch.push({ t: 'שבוע קל: סט אחד פחות בכל תרגיל', why: c.deloadWhy || 'עייפות מצטברת. שבוע קל מחזיר את הביצועים ואז ממשיכים לעלות (Bell 2023).' });
+  }
+  // readiness
+  const rd = readiness(ci || {});
+  if (rd.r >= 3) {
+    out = out.filter(x => x.sec !== 'ליבה (McGill)');
+    out.forEach(x => { if (isMain(x)) x.sets = 1; });
+    ch.push({ t: 'מינימום: סט אחד לכל תרגיל', why: `${rd.why.join(' + ')}. היום המטרה היא לשמור על ההרגל, לא לשבור שיא. גם מינון קטן שומר על הכוח.` });
+  } else if (rd.r === 2) {
+    out.forEach(x => { if (isMain(x)) x.sets = Math.max(1, x.sets - 1); });
+    ch.push({ t: 'סט אחד פחות בכל תרגיל', why: `${rd.why.join(' + ')}. פחות סטים באותה איכות עדיף על הרבה סטים גרועים (Greig 2020).` });
+  } else if (rd.r === 1) {
+    out.forEach(x => { if (isMain(x) && !['pullup', 'pushup', 'negative', 'tablerow'].includes(x.ex)) x.sets = Math.max(1, x.sets - 1); });
+    ch.push({ t: 'פחות סטים בתרגילי העזר. מתח ושכיבות כרגיל', why: `${rd.why[0]}. ${rd.why[0] === 'שינה גרועה' ? 'חוסר שינה פוגע בעיקר בכמה סטים טובים אפשר לעשות (Knowles 2018).' : rd.why[0] === 'לחץ' ? 'לחץ מאט את ההתאוששות של השרירים (Stults-Kolehmainen 2014).' : rd.why[0] === 'שרירים תפוסים' ? 'מותר להתאמן עם שרירים תפוסים, רק בעומס נמוך יותר.' : 'שומרים על העיקר ומורידים את השאר.'}` });
+  }
+  // the all-out last set only on a normal-or-better day
+  if (rd.r >= 2 || (c.deloadUntil && c.deloadUntil >= today()) || (ci && (ci.body === 'pain' || ci.body === 'sick'))) out.forEach(x => { x.amrap = false; });
+  if (rd.r < 3 && rd.great) {
+    const helped = topHelped();
+    ch.push({ t: 'יום טוב: אם הסט האחרון קל, הוסף חזרה', why: `שינה טובה ואנרגיה גבוהה = יום לנסות יותר.${helped ? ` בעבר מה שעזר לך: ${helped}.` : ''}` });
+  }
+  return { items: out, ch, noProg: rd.r >= 2 };
+}
+function topHelped() {
+  const cnt = {};
+  C().helped.forEach(h => { cnt[h.v] = (cnt[h.v] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= 1 ? HELP_OPTS.find(o => o[0] === top[0])[1] : '';
+}
+
+// ---------- adapting a run ----------
+function adaptRun(rb, ci) {
+  const ch = [];
+  if (!rb || !rb.phases) return { rb, ch };
+  const o = Object.assign({}, rb, { phases: rb.phases.map(p => Object.assign({}, p)) });
+  const legPain = (ci.pains || []).filter(p => area(p.area).leg);
+  if (rb.type === 'ruck' && (ci.pains || []).length) {
+    o.phases.forEach(p => { if (p.n && p.n.startsWith('מסע')) p.n = 'הליכה מהירה בלי תיק'; });
+    ch.push({ t: 'מסע בלי תיק היום', why: 'יש כאב: הליכה כן, משקל על הגוף לא, עד שזה עובר.' });
+  }
+  const back = returning().filter(x => area(x.area).leg);
+  if (back.length) {
+    const wk1 = back.some(x => daysAgo(x.healed) < 7), f = wk1 ? 0.6 : 0.8;
+    o.phases.forEach(p => { if (p.k === 'run' && p.s) p.s = Math.round(p.s * f / 30) * 30; if (wk1 && p.k === 'fast') { Object.assign(p, { k: 'run', s: p.s || 90, n: 'ריצה קלה (במקום מהיר)' }); delete p.m; } });
+    o.noTT = true; o.tt = undefined; o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p);
+    ch.push({ t: `חזרה הדרגתית לריצה (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: `אחרי פציעה ברגל: ${Math.round(f * 100)}% מזמן הריצה${wk1 ? ', בלי קטעים מהירים' : ''}, ובלי מבחנים עד שהשבועיים נגמרים.` });
+  }
+  const worst = legPain.reduce((m, p) => Math.max(m, p.sev), 0);
+  if (worst >= 3) return { rb: o, ch: [{ t: 'כאב חזק ברגל: לא רצים היום', why: 'ריצה היא אלפי נחיתות על הרגל. היום עדיף אימון כוח לפלג גוף עליון או מנוחה.' }], block: true };
+  const rd = readiness(ci);
+  const fresh = legPain.filter(p => freshInj(p));
+  const bone = legPain.filter(p => boneRisk(p));
+  const toWalk = worst === 2 || legPain.some(p => p.type === 'sharp') || fresh.length > 0 || bone.length > 0;
+  if (bone.length) ch.push({ t: 'חשד לשבר מאמץ: בלי ריצה עד שנבדקים', why: 'כאב בנקודה על העצם מעומס ריצה יכול להיות שבר מאמץ, גם כשהוא חלש. ממשיכים לרוץ עליו והוא מחמיר. הליכה שלא כואבת כן, ורופא בהקדם.' });
+  if (fresh.length) ch.push({ t: 'פציעה טרייה ברגל: שבוע בלי ריצה', why: 'בשבוע הראשון אחרי נקע, קרע, נפילה או נפיחות הרקמה עוד מחלימה. הליכה כן, ריצה לא. אחרי שבוע, אם הולכים בלי כאב, חוזרים לריצה קלה.' });
+  if (toWalk) {
+    o.phases = o.phases.map(p => p.k === 'walk' ? p : { k: 'walk', s: Math.round((p.s || (p.m ? p.m / 2.8 : 300)) * 0.8), n: 'הליכה מהירה במקום ריצה' });
+    o.noTT = true; o.tt = undefined;
+    ch.push({ t: 'הליכה מהירה במקום ריצה', why: `כאב ב${legPain.map(p => area(p.area).n).join(', ')}: פחות מכות על הרגל, אותה שגרה. כשהכאב יורד, חוזרים בהדרגה (Gabbett 2016).` });
+  } else if (legPain.length) {
+    ch.push({ t: 'ריצה קלה בלבד, עוצרים אם הכאב עולה', why: 'כאב קל ועמום עד 3 מתוך 10 שלא מחמיר במהלך הריצה זה בסדר (מודל הרמזור).' });
+    o.phases.forEach(p => { if (p.k === 'fast') Object.assign(p, { k: 'run', n: 'ריצה קלה (במקום מהיר)' }); delete p.m; });
+  }
+  if (!toWalk && rb.type === 'tt' && rd.r >= 1) {
+    o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p); o.noTT = true; o.tt = undefined;
+    ch.push({ t: 'המבחן נדחה: ריצה קלה במקום', why: `${rd.why.join(' + ')}: מבחן היום לא ישקף את הכושר האמיתי שלך. נעשה אותו ביום רענן.` });
+  } else if (!toWalk && rd.r >= 2) {
+    const hadFast = o.phases.some(p => p.k === 'fast');
+    o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה (במקום מהיר)' }); delete p.m; } if (p.k === 'run' && p.s > 600) p.s = Math.round(p.s * 0.7); });
+    // walk-run plans have only short pieces: drop about 30% of the repeats instead (warm-up and cool-down stay)
+    if (o.phases.length > 4 && !o.phases.some(p => p.k === 'run' && p.s > 420)) {
+      const mid = o.phases.slice(1, -1);
+      let keep = mid.slice(0, Math.max(1, Math.round(mid.length * 0.7)));
+      if (keep.length > 1 && keep[keep.length - 1].k === 'walk') keep = keep.slice(0, -1);
+      const runs = keep.filter(p => p.k === 'run').length;
+      keep.forEach(p => { if (p.of) p.of = runs; });
+      o.phases = [o.phases[0], ...keep, o.phases[o.phases.length - 1]];
+    }
+    ch.push({ t: hadFast ? 'בלי קטעים מהירים, וקצר ב-30%' : 'ריצה קצרה ב-30%', why: `${rd.why.join(' + ')}: עייפות פוגעת בעיקר באימונים עצימים (Fullagar 2015). ריצה קלה שומרת על הבסיס.` });
+  } else if (rd.r === 1) {
+    ch.push({ t: 'אותה ריצה, אבל אם הקצב כבד, מאטים', why: `${rd.why[0]}. הקצב היום יכול להיות איטי מהרגיל, וזה בסדר.` });
+  }
+  if (ci.body === 'sick' && ci.sick === 'above' && !toWalk) {
+    o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } });
+  }
+  return { rb: o, ch, noProg: rd.r >= 2 || toWalk };
+}
+
+// ---------- pain picker ----------
+function painPicker(pre, onDone, onCancel) {
+  const p = Object.assign({ area: null, type: 'dull', sev: 1, when: 'move' }, pre || {});
+  const row = (k, list) => `<div class="cio wrapit">${list.map(o => `<button class="chip ${p[k] === o.k ? 'on' : ''}" data-pk="${k}" data-v="${o.k}">${o.n}</button>`).join('')}</div>`;
+  const draw = () => modal(`<h2>איפה כואב?</h2>${row('area', PAIN_AREAS)}
+    <h3 class="mt">איך זה מרגיש?</h3>${row('type', PAIN_TYPES)}
+    <h3 class="mt">כמה חזק?</h3>${row('sev', PAIN_SEV)}
+    <h3 class="mt">מתי?</h3>${row('when', PAIN_WHEN)}
+    ${p.area && painRed(p) ? '<div class="banner">⚠️ זה סימן אדום. היום לא מתאמנים על האזור הזה, וכדאי להיבדק.</div>' : ''}
+    <button class="btn primary mt" id="pOk" ${p.area ? '' : 'disabled style="opacity:.5"'}>שמור</button><button class="btn ghost" id="pNo">ביטול</button>`, m => {
+    $$('[data-pk]', m).forEach(b => b.onclick = () => { const k = b.dataset.pk; p[k] = k === 'sev' ? +b.dataset.v : b.dataset.v; draw(); });
+    $('#pOk', m).onclick = () => { if (!p.area) return; closeModal(); p.d = today(); onDone(p); };
+    $('#pNo', m).onclick = () => { closeModal(); if (onCancel) onCancel(); };
+  });
+  draw();
+}
+function recordPain(p, ex) {
+  const c = C(), rec = Object.assign({}, p, { d: today(), ex: ex || null });
+  c.pains.push(rec);
+  const a = area(p.area), ch = [];
+  const again = c.pains.filter(x => x.area === p.area && daysAgo(x.d) <= 21).length;
+  if (ex) {
+    const used = new Set(), to = pickAlt(ex, new Set(a.ex), used);
+    const until = plusDays(again >= 2 ? 28 : 7);
+    if (to) { c.swaps[ex] = { to, why: `כאב ב${a.n} ב${EX[ex].name}. מוחלף עד ${until.split('-').reverse().slice(0, 2).join('/')}.`, until }; ch.push({ t: `${EX[ex].name} ← ${EX[to].name} (${again >= 2 ? '4 שבועות' : 'שבוע'})`, why: `כאב ב${a.n} בתרגיל הזה. מחליפים בתרגיל שלא מעמיס על האזור, ונחזור בהדרגה.` }); }
+  }
+  if (again >= 2) {
+    if (a.health && S.health && !S.health[a.health]) { S.health[a.health] = true; ch.push({ t: `הופעלה הגנה על ${a.n} בתוכנית`, why: 'כאב חוזר באותו מקום: התוכנית מוסיפה תרגילי חיזוק והערות בטיחות לאזור הזה.' }); }
+    ch.push({ t: `${a.n}: כאב בפעם ה-${again} תוך 3 שבועות`, why: 'כאב שחוזר כדאי לבדוק אצל פיזיותרפיסט. בינתיים מתאמנים רק בלי כאב.' });
+  }
+  return ch;
+}
+
+// ---------- per-exercise feedback after a workout ----------
+const FB_OPTS = [['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']];
+function fbExercises(items) { return [...new Set(items.filter(x => (x.sec === 'עיקרי' || x.sec === '5 דקות') && !(W && W.skipped[x.ex])).map(x => x.ex))]; }
+function exFeedbackHtml(items) {
+  const list = fbExercises(items);
+  if (!list.length) return '';
+  return `<div class="card fbcard" style="text-align:start"><h3>כל תרגיל: איך היה?</h3><p class="small" style="margin:-4px 0 8px">"בדיוק" כבר מסומן. משנים רק את מה שחריג.</p>
+    ${list.map(ex => `<div class="fbrow"><div class="fbn">${esc(EX[ex].name)}</div><div class="cio">${FB_OPTS.map(([v, t]) => `<button class="chip ${v === 'ok' ? 'on' : ''}" data-fb="${ex}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+function wireExFeedback(root) {
+  W.fb = W.fb || {};
+  $$('[data-fb]', root).forEach(b => b.onclick = () => {
+    const ex = b.dataset.fb, v = b.dataset.v;
+    const set = () => { W.fb[ex] = Object.assign(W.fb[ex] || {}, { v }); $$(`[data-fb="${ex}"]`, root).forEach(x => x.classList.toggle('on', x === b)); };
+    if (v === 'pain') {
+      const guess = PAIN_AREAS.find(a => a.ex.includes(ex));
+      painPicker({ area: guess ? guess.k : null }, p => { set(); W.fb[ex].pain = p; }, null);
+    } else set();
+  });
+}
+// Turns the feedback into plan changes. Returns the change lines.
+function processExFeedback(fb) {
+  const c = C(), ch = [];
+  Object.entries(fb || {}).forEach(([ex, f]) => {
+    const h = (c.fb[ex] = c.fb[ex] || []);
+    h.push({ d: today(), v: f.v });
+    if (h.length > 12) h.splice(0, h.length - 12);
+    const last = n => h.slice(-n).map(x => x.v);
+    const name = EX[ex].name;
+    if (f.v === 'easy') {
+      delete c.hold[ex];
+      if (h.length >= 2 && last(2).every(v => v === 'easy') && !c.fast[ex]) { c.fast[ex] = true; ch.push({ t: `${name}: היעד יעלה ב-2 במקום 1`, why: 'קל מדי פעמיים ברצף: יש לך הרבה חזרות ברזרבה, אז עולים מהר יותר (Helms 2016).' }); }
+    } else if (f.v === 'hard') {
+      delete c.fast[ex];
+      const hard = last(4).filter(v => v === 'hard').length;
+      if (hard >= 3 && S.prog[ex] && S.prog[ex].t > 1) {
+        const nt = Math.max(1, Math.round(S.prog[ex].t * 0.9)); S.prog[ex] = { t: nt }; c.hold[ex] = plusDays(10);
+        ch.push({ t: `${name}: היעד ירד ל-${nt}`, why: 'קשה מדי 3 פעמים: מורידים 10% ובונים שוב בטכניקה נקייה. ככה עוקפים תקיעה.' });
+      } else if (h.length >= 2 && last(2).every(v => v === 'hard')) {
+        c.hold[ex] = plusDays(10);
+        ch.push({ t: `${name}: היעד לא עולה עד שזה ירגיש "בדיוק"`, why: 'קשה מדי פעמיים ברצף: מחזיקים את אותו יעד עד שהגוף מסתגל.' });
+      }
+    } else if (f.v === 'pain' && f.pain) {
+      ch.push(...recordPain(f.pain, ex));
+    } else if (f.v === 'bored') {
+      if (last(3).filter(v => v === 'bored').length >= 2) {
+        const to = pickAlt(ex, new Set(), new Set(W ? W.items.map(x => x.ex) : []));
+        if (VARIATION[ex]) {
+          const v = VARIATION[ex][(h.length) % VARIATION[ex].length];
+          c.swaps[ex] = { variation: v, until: plusDays(21) };
+          ch.push({ t: `${name}: ${v}`, why: 'משעמם פעמיים: מגוונים. שינוי גרסה לא פוגע בהתקדמות ויכול להפוך את האימון למהנה יותר (Baz-Valle 2019).' });
+        } else if (to) {
+          c.swaps[ex] = { to, why: 'גיוון במקום תרגיל משעמם.', until: plusDays(21) };
+          ch.push({ t: `${name} ← ${EX[to].name} ל-3 שבועות`, why: 'משעמם פעמיים: מחליפים בתרגיל שעושה עבודה דומה. גיוון לא פוגע בהתקדמות (Baz-Valle 2019).' });
+        }
+      }
+    }
+  });
+  return ch;
+}
+// Progression step for an exercise: 2 when it was "too easy" twice, 0 while held.
+function progStep(ex) {
+  const c = C();
+  if (c.hold[ex] && c.hold[ex] >= today()) return 0;
+  if (c.deloadUntil && c.deloadUntil >= today()) return 0;
+  return c.fast[ex] ? 2 : 1;
+}
+
+// ---------- performance patterns (asked right after a strength workout) ----------
+function repsOf(s, ex) { return s.log && s.log[ex] ? s.log[ex].reduce((a, b) => a + b, 0) : 0; }
+function perfPattern(log) {
+  const prev = S.sessions.filter(s => s.type === 'strength' && s.log);
+  const res = { drop: [], jump: [] };
+  ['pullup', 'pushup', 'negative', 'tablerow', 'split'].forEach(ex => {
+    const now = (log[ex] || []).reduce((a, b) => a + b, 0);
+    const hist = prev.filter(s => repsOf(s, ex) > 0).slice(-3).map(s => repsOf(s, ex));
+    if (!now || hist.length < 2) return;
+    const avg = (hist[hist.length - 1] + hist[hist.length - 2]) / 2;
+    const lastDropped = hist.length >= 3 && hist[2] < hist[1] * 0.9;
+    if (now < avg * 0.85 && lastDropped) res.drop.push(ex);
+    else if (now >= avg * 1.2 && now - avg >= 3) res.jump.push(ex);
+  });
+  return res;
+}
+const DROP_OPTS = [['sleep', 'ישנתי פחות'], ['stress', 'לחץ / מבחנים'], ['food', 'אכלתי פחות'], ['sick', 'הייתי חולה'], ['pain', 'כאב'], ['load', 'עוד ספורט / עומס'], ['none', 'לא יודע']];
+const HELP_OPTS = [['sleep', 'שינה טובה'], ['food', 'אכלתי טוב'], ['rest', 'יותר מנוחה'], ['mood', 'מצב רוח טוב'], ['time', 'שעה אחרת ביום'], ['none', 'לא יודע']];
+function askChips(title, sub, opts, onPick) {
+  modal(`<h2>${title}</h2><p>${sub}</p><div class="cio wrapit">${opts.map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join('')}</div>
+    <button class="btn ghost mt" id="skipQ">דלג</button>`, m => {
+    $$('[data-v]', m).forEach(b => b.onclick = () => { closeModal(); onPick(b.dataset.v); });
+    $('#skipQ', m).onclick = () => { closeModal(); onPick(null); };
+  });
+}
+// After a strength workout: maybe one pattern question, maybe the "does it feel easier" question.
+// pat comes from perfPattern(log), computed before this session is saved.
+function coachAfterStrength(log, pat, done) {
+  const c = C(), ch = [];
+  // one question per workout at most: a pattern question replaces the "feels easier?" one
+  const next = () => done(ch);
+  if (pat.drop.length) {
+    const names = pat.drop.map(e => EX[e].name).join(', ');
+    askChips('משהו השתנה?', `${names}: ירידה בשני אימונים ברצף. מה הכי מתאים?`, DROP_OPTS, v => {
+      c.drops.push({ d: today(), ex: pat.drop, v });
+      if (v === 'pain') { painPicker({}, p => { ch.push(...recordPain(p, pat.drop[0])); next(); }, next); return; }
+      if (v === 'sleep' || v === 'stress' || v === 'sick' || v === 'food') {
+        pat.drop.forEach(e => { c.hold[e] = plusDays(7); });
+        ch.push({ t: `${names}: היעד קפוא לשבוע`, why: { sleep: 'שינה קצרה פוגעת בביצועים. היעד יחכה עד שהשינה תחזור, ואז ממשיכים.', stress: 'לחץ מאט התאוששות (Stults-Kolehmainen 2014). לא מעלים יעד בשבוע עמוס.', sick: 'אחרי מחלה הכוח חוזר תוך כשבוע. לא מעלים יעד עד אז.', food: 'בלי מספיק אוכל הגוף לא מתאושש. ארוחה עם חלבון אחרי אימון עוזרת.' }[v] });
+      } else {
+        c.deloadUntil = plusDays(7); c.deloadWhy = 'ירידה בשני אימונים ברצף בלי סיבה ברורה = עייפות מצטברת. שבוע קל מחזיר את הביצועים (Bell 2023).';
+        ch.push({ t: 'השבוע הבא: שבוע קל (סט אחד פחות)', why: c.deloadWhy });
+      }
+      next();
+    });
+  } else if (pat.jump.length) {
+    const names = pat.jump.map(e => EX[e].name).join(', ');
+    askChips('קפיצה! 🚀', `${names}: הרבה יותר מבפעמים הקודמות. מה עזר?`, HELP_OPTS, v => {
+      if (v) c.helped.push({ d: today(), v, ex: pat.jump });
+      if (v && v !== 'none') ch.push({ t: `נשמר: ${HELP_OPTS.find(o => o[0] === v)[1]} עוזר לך`, why: 'בימים שבהם זה קורה שוב, האפליקציה תזכיר לך לנסות יותר.' });
+      next();
+    });
+  } else feelQuestion(log, ch, () => done(ch));
+}
+// Every ~2 weeks: does it feel easier? Numbers then vs now, so progress is felt, not only counted.
+function feelQuestion(log, ch, done) {
+  const c = C();
+  if (c.lastFeel && daysAgo(c.lastFeel) < 14) { done(); return; }
+  const prev = S.sessions.filter(s => s.type === 'strength' && s.log && daysAgo(s.date) >= 12 && daysAgo(s.date) <= 24);
+  const ex = ['pushup', 'pullup', 'negative', 'tablerow', 'split'].find(e => (log[e] || []).length && prev.some(s => repsOf(s, e)));
+  if (!ex) { done(); return; }
+  const then = prev.filter(s => repsOf(s, ex)).slice(-1)[0], a = then.log[ex], b = log[ex];
+  const fmtSets = arr => arr.join(' + ');
+  c.lastFeel = today();
+  askChips(`${EX[ex].name}: מרגיש יותר קל?`, `לפני ${daysAgo(then.date)} ימים: <b>${fmtSets(a)}</b> חזרות. היום: <b>${fmtSets(b)}</b>.`,
+    [['much', 'הרבה יותר קל'], ['bit', 'קצת'], ['same', 'אותו דבר'], ['harder', 'יותר קשה']], v => {
+      if (!v) { done(); return; }
+      c.feel.push({ d: today(), ex, v, then: a.reduce((x, y) => x + y, 0), now: b.reduce((x, y) => x + y, 0) });
+      const up = b.reduce((x, y) => x + y, 0) > a.reduce((x, y) => x + y, 0);
+      if (v === 'harder' && up) ch.push({ t: 'מרגיש קשה, אבל עשית יותר', why: 'זה מרגיש קשה כי היעד עלה. ככה בדיוק נראית התקדמות: אותו מאמץ, יותר חזרות.' });
+      else if ((v === 'much' || v === 'bit') && up) ch.push({ t: 'גם מרגיש וגם נמדד: התקדמת', why: `${EX[ex].name}: יותר חזרות והן מרגישות קלות יותר. הגוף הסתגל.` });
+      else if (v === 'same' && !up) ch.push({ t: `${EX[ex].name}: אין שינוי בשבועיים`, why: 'אם זה ימשיך, האפליקציה תבדוק למה (שינה, דילוגים, עומס) ותשנה את התוכנית.' });
+      done();
+    });
+}
+
+// ---------- skipped days ----------
+const SKIP_OPTS = [['tired', '😴 עייף'], ['time', '⏰ לא היה זמן'], ['motiv', '😑 לא היה חשק'], ['pain', '🩹 כאב'], ['sick', '🤒 חולה'], ['forgot', '🤷 שכחתי'], ['exams', '📚 מבחנים / לימודים'], ['social', '👥 אירוע / חברים / משפחה'], ['weather', '🌧️ מזג אוויר'], ['other', '💬 אחר']];
+function missedDay() {
+  if (!S.onboarded || !S.profile.start) return null;
+  const c = C();
+  for (let i = 1; i <= 3; i++) {
+    const d = addDays(new Date(), -i), k = dk(d);
+    if (k < S.profile.start) break;
+    if (!isSched(d) || didOn(k) || (S.anchors || []).includes(k) || excused(k) || c.skips.some(s => s.d === k)) continue;
+    return { d, k };
+  }
+  return null;
+}
+function askSkipReason() {
+  const m = missedDay(), c = C();
+  if (!m || c.askedSkip === today() || $('#ov') || modalEl) return;
+  c.askedSkip = today(); save();
+  const when = daysAgo(m.k) === 1 ? 'אתמול' : `ביום ${DAYNAMES[m.d.getDay()]}`;
+  modal(`<h2>מה קרה ${when}?</h2><p>היה יום ${TYPE_NAME[schedFor(m.d)[m.d.getDay()]]}. התשובה עוזרת להתאים את התוכנית אליך.</p>
+    <div class="cio wrapit">${SKIP_OPTS.map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join('')}</div>
+    <button class="btn ghost mt" id="did">בעצם התאמנתי: לרשום</button><button class="btn ghost" id="sk">דלג</button>`, md => {
+    $('#sk', md).onclick = closeModal;
+    $('#did', md).onclick = () => { closeModal(); logOtherWorkout(); };
+    $$('[data-v]', md).forEach(b => b.onclick = () => { closeModal(); onSkipReason(m.k, b.dataset.v); });
+  });
+}
+function onSkipReason(k, v) {
+  const c = C();
+  c.skips.push({ d: k, v });
+  const n = c.skips.filter(s => s.v === v && daysAgo(s.d) <= 30).length;
+  const out = [];
+  const finish = () => { save(); syncReminder(); render(); if (out.length) showChanges(out); };
+  if (v === 'sick' || v === 'pain') {
+    if (!c.excused.includes(k)) c.excused.push(k);
+    out.push({ t: 'היום ההוא לא נחשב פספוס', why: v === 'sick' ? 'מנוחה כשחולים זו ההחלטה הנכונה. הרצף נשמר. כשחוזרים: יום-יומיים קלים.' : 'מנוחה עם כאב זו ההחלטה הנכונה. הרצף נשמר.' });
+    if (v === 'pain') { painPicker({}, p => { out.push(...recordPain(p, null)); finish(); }, finish); return; }
+  } else if (v === 'time' && n >= 2) {
+    c.shortUntil = plusDays(14); c.shortWhy = 'חוסר זמן חזר פעמיים החודש';
+    out.push({ t: 'לשבועיים: גרסה קצרה של כל אימון', why: 'כשאין זמן, אימון קצר שקורה עדיף על אימון ארוך שלא קורה. מינון קטן שומר על הכוח (Spiering 2021).' });
+  } else if (v === 'exams') {
+    c.shortUntil = plusDays(10); c.shortWhy = 'תקופת מבחנים';
+    out.push({ t: 'תקופת מבחנים: אימונים קצרים ל-10 ימים', why: 'אימון קצר גם משפר ריכוז וזיכרון, ושומר על הכוח בלי לקחת זמן מהלימודים.' });
+  } else if (v === 'motiv') {
+    out.push(n >= 2
+      ? { t: 'בפעם הבאה: רק 2 דקות', why: 'זו הפעם השנייה החודש. חשק לא מגיע לפני האימון, הוא מגיע באמצע. מתחילים 2 דקות ואז מחליטים. רוב הפעמים ממשיכים.' }
+      : { t: 'קורה. העיקר: לא פעמיים ברצף', why: 'פספוס אחד לא פוגע בבניית ההרגל (Lally 2010). השני כבר כן.' });
+  } else if (v === 'tired' && n >= 2) {
+    c.deloadUntil = plusDays(7); c.deloadWhy = 'עייפות חזרה פעמיים החודש. שבוע קל, ובינתיים כדאי לבדוק את שעת השינה.';
+    out.push({ t: 'שבוע קל: סט אחד פחות', why: c.deloadWhy });
+  } else if (v === 'forgot' && n >= 2) {
+    c.suggest = { k: 'reminder', d: today() };
+    out.push({ t: 'שכחת פעמיים: כדאי להזיז את התזכורת', why: 'תזכורת עובדת כשהיא מגיעה בדיוק כשאפשר להתחיל. יש הצעה בבית.' });
+  } else if (v === 'weather') {
+    out.push({ t: 'בפעם הבאה שיורד גשם: אימון כוח בבית', why: 'זה נחשב בדיוק כמו ריצה לרצף. ההחלפה נמצאת ב"עוד אפשרויות".' });
+  }
+  // the same weekday keeps getting skipped -> suggest (never force) a schedule change
+  const wd = parseDk(k).getDay(), sameDay = c.skips.filter(s => daysAgo(s.d) <= 28 && parseDk(s.d).getDay() === wd && s.v !== 'sick').length;
+  if (sameDay >= 2) { c.suggest = { k: 'day', wd, d: today() }; out.push({ t: `יום ${DAYNAMES[wd]} חוזר על עצמו`, why: 'פספסת אותו יום פעמיים בחודש. יש הצעה בבית להחליף אותו.' }); }
+  finish();
+}
+function suggestBanner() {
+  const s = C().suggest;
+  if (!s || daysAgo(s.d) > 10) return '';
+  const nR = S.profile.sched.filter(x => x === 'R').length;
+  if (s.k === 'runs') return nR >= 3 ? '' : `<div class="banner"><b>הצעה לריצה מהירה יותר:</b> 3 ריצות בשבוע במקום ${nR}. תוכניות ריצה בנויות על 3, וככה עולים שלבים כמעט פי 1.5 מהר יותר. אפשר על יום מנוחה, ריצה קלה ליד יום כוח זה בסדר.<div class="row mt" style="gap:8px"><button class="btn small" data-sug="set">לשנות ימים</button><button class="btn small ghost" data-sug="no">לא עכשיו</button></div></div>`;
+  return s.k === 'reminder'
+    ? `<div class="banner"><b>הצעה:</b> שכחת כמה פעמים. להזיז את התזכורת לשעה שבה אתה באמת יכול להתחיל?<div class="row mt" style="gap:8px"><button class="btn small" data-sug="set">להגדרות</button><button class="btn small ghost" data-sug="no">לא עכשיו</button></div></div>`
+    : `<div class="banner"><b>הצעה:</b> ביום ${DAYNAMES[s.wd]} אתה מדלג הרבה. אולי להחליף אותו ביום אחר?<div class="row mt" style="gap:8px"><button class="btn small" data-sug="set">לשנות ימים</button><button class="btn small ghost" data-sug="no">לא עכשיו</button></div></div>`;
+}
+function wireSuggest() {
+  $$('[data-sug]').forEach(b => b.onclick = () => { delete C().suggest; save(); if (b.dataset.sug === 'set') setTab('settings'); else render(); });
+}
+
+// ---------- explaining changes ----------
+function changesHtml(ch, title) {
+  if (!ch || !ch.length) return '';
+  return `<div class="card coachc" style="text-align:start"><h3>${title || '📋 התוכנית השתנתה'}</h3><ul class="chg">${ch.map(x => `<li><b>${esc(x.t)}</b><span>${esc(x.why)}</span></li>`).join('')}</ul></div>`;
+}
+function showChanges(ch) {
+  modal(`${changesHtml(ch, '📋 עדכון לתוכנית')}<button class="btn primary mt" id="okc">הבנתי</button>`, m => $('#okc', m).onclick = closeModal);
+}
+
+// ---------- progress that means something to you ----------
+const GOAL_OPTS = [['pull', '💪 יותר מתח'], ['push', '🙌 יותר שכיבות'], ['run', '🏃 לרוץ מהר / רחוק יותר'], ['look', '🪞 להיראות חזק יותר'], ['nopain', '🩹 פחות כאבים'], ['energy', '⚡ יותר אנרגיה']];
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+function trend(points) { // least squares: value per day
+  if (points.length < 2) return null;
+  const n = points.length, mx = points.reduce((a, p) => a + p[0], 0) / n, my = points.reduce((a, p) => a + p[1], 0) / n;
+  const sxx = points.reduce((a, p) => a + (p[0] - mx) ** 2, 0); if (!sxx) return null;
+  const slope = points.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / sxx;
+  return { slope, at: x => my + slope * (x - mx) };
+}
+function forecast(points, target) {
+  const tr = trend(points);
+  if (!tr || tr.slope <= 0.005) return null;
+  const now = daysBetween(startDate(), new Date());
+  const day = now + (target - tr.at(now)) / tr.slope;
+  if (day - now > 365) return null;
+  const d = addDays(startDate(), Math.max(now, Math.round(day)));
+  return `${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`;
+}
+function goalLines() {
+  const c = C(), out = [], t0 = startDate();
+  const tests = S.tests.filter(t => !t.initial);
+  const pts = key => tests.filter(t => !(key === 'pull' && t.noBar)).map(t => [daysBetween(t0, parseDk(t.date)), t[key]]);
+  (c.goals || []).forEach(g => {
+    if (g === 'pull') {
+      const best = testedPull(), next = (MILESTONES.find(m => m.n > best) || { n: best + 2 }).n, f = forecast(pts('pull'), next);
+      out.push({ t: `מתח: ${best} עכשיו`, s: f ? `בקצב הזה: ${next} מתח בערך ב${f}` : tests.length < 2 ? 'התחזית תופיע אחרי 2 מבדקים' : `היעד הבא: ${next}` });
+    } else if (g === 'push') {
+      const best = bestPush(), next = Math.ceil((best + 1) / 5) * 5, f = forecast(pts('push'), next);
+      out.push({ t: `שכיבות: ${best} עכשיו`, s: f ? `בקצב הזה: ${next} בערך ב${f}` : `היעד הבא: ${next}` });
+    } else if (g === 'run') {
+      const runs = S.sessions.filter(s => s.gps && s.gps.dist > 1000), a = runs.slice(-4), b = runs.slice(-8, -4);
+      const avg = arr => arr.reduce((x, s) => x + s.gps.pace, 0) / arr.length;
+      out.push(a.length && b.length ? { t: `קצב ממוצע: ${fmtPace(avg(a))} /ק״מ`, s: avg(a) < avg(b) ? `מהיר ב-${Math.round(avg(b) - avg(a))} שניות מ-4 הריצות שלפני` : 'עוד לא מהיר יותר. ריצות קלות בונות בסיס שמשתלם אחר כך.' } : { t: 'ריצה', s: 'אחרי 8 ריצות עם GPS תראה כאן השוואה של קצב' });
+    } else if (g === 'look') {
+      const n4 = S.sessions.filter(s => daysAgo(s.date) <= 28 && s.type !== 'run').length;
+      out.push({ t: `${n4} אימוני כוח ב-4 שבועות`, s: 'שינוי שרואים במראה לוקח 8-12 שבועות של אימון עקבי. העקביות היא המדד.' });
+    } else if (g === 'nopain') {
+      const a = c.pains.filter(p => daysAgo(p.d) <= 30).length, b = c.pains.filter(p => daysAgo(p.d) > 30 && daysAgo(p.d) <= 60).length;
+      out.push({ t: `${a} דיווחי כאב בחודש האחרון`, s: b ? (a < b ? `פחות מהחודש שלפני (${b})` : a > b ? `יותר מהחודש שלפני (${b}). התוכנית מגינה על האזורים האלה.` : 'כמו בחודש שלפני') : 'ההשוואה תופיע בחודש הבא' });
+    } else if (g === 'energy') {
+      const val = x => x.energy === 'high' ? 2 : x.energy === 'ok' ? 1 : 0;
+      const a = c.checkins.filter(x => daysAgo(x.d) <= 14), b = c.checkins.filter(x => daysAgo(x.d) > 14 && daysAgo(x.d) <= 28);
+      const av = arr => arr.reduce((s, x) => s + val(x), 0) / arr.length;
+      out.push(a.length && b.length ? { t: 'אנרגיה (מהצ\'ק-אין)', s: av(a) > av(b) + .15 ? 'עולה לעומת השבועיים שלפני ⬆' : av(a) < av(b) - .15 ? 'יורדת לעומת השבועיים שלפני. שווה לבדוק שינה.' : 'יציבה' } : { t: 'אנרגיה', s: 'נמדדת מהצ\'ק-אין לפני אימון. ההשוואה תופיע אחרי שבועיים.' });
+    }
+  });
+  const fl = c.feel.slice(-1)[0];
+  if (fl) out.push({ t: `איך זה מרגיש: ${EX[fl.ex].name}`, s: `${fl.v === 'much' ? 'הרבה יותר קל' : fl.v === 'bit' ? 'קצת יותר קל' : fl.v === 'same' ? 'אותו דבר' : 'יותר קשה'} (${fl.then} ← ${fl.now} חזרות)` });
+  return out;
+}
+// Stuck: no new pull-up or push-up best over the last 3 tests spanning 4+ weeks.
+function stuckInfo() {
+  const tests = S.tests.filter(t => !t.initial).slice(-3);
+  if (tests.length < 3 || daysBetween(parseDk(tests[0].date), parseDk(tests[2].date)) < 28) return null;
+  const k = hasBar() ? 'pull' : 'push';
+  const before = S.tests.filter(t => !t.initial && t.date < tests[0].date).reduce((m, t) => Math.max(m, t[k] || 0), 0);
+  if (Math.max(...tests.map(t => t[k] || 0)) > Math.max(before, tests[0][k] || 0)) return null;
+  const c = C(), causes = [];
+  const ci = c.checkins.filter(x => daysAgo(x.d) <= 28);
+  if (ci.length >= 3 && ci.filter(x => x.sleep === 'bad').length / ci.length >= .34) causes.push('שינה גרועה ביותר משליש מהאימונים');
+  const sk = c.skips.filter(s => daysAgo(s.d) <= 28).length; if (sk >= 3) causes.push(`${sk} דילוגים בחודש`);
+  const hard = Object.values(c.fb).flat().filter(f => daysAgo(f.d) <= 28 && f.v === 'hard').length; if (hard >= 4) causes.push('הרבה "קשה מדי": יעדים גבוהים מדי');
+  const pn = c.pains.filter(p => daysAgo(p.d) <= 28 && ['shoulder', 'elbow', 'wrist'].includes(p.area)).length; if (pn) causes.push('כאבים בפלג גוף עליון');
+  if (!causes.length) causes.push('עייפות מצטברת (אין סיבה בולטת אחרת)');
+  return { k: k === 'pull' ? 'מתח' : 'שכיבות', causes };
+}
+function progressCoachCard() {
+  const c = C();
+  if (!c.goals) return `<div class="card coachc"><h3>מה ירגיש לך התקדמות?</h3><p class="small">בוחרים כמה שרוצים. מסך ההתקדמות יתחיל במה שחשוב לך.</p>
+    <div class="cio wrapit">${GOAL_OPTS.map(([v, t]) => `<button class="chip" data-goal="${v}">${t}</button>`).join('')}</div><button class="btn primary mt" id="goalSave" disabled style="opacity:.5">שמור</button></div>`;
+  const st = stuckInfo();
+  if (st && !(c.deloadUntil && daysAgo(c.deloadUntil) < 21) && !c.stuckAt) {
+    c.stuckAt = today(); c.deloadUntil = plusDays(7);
+    c.deloadWhy = `${st.k}: 3 מבדקים בלי שיא. שבוע קל ואז ממשיכים לעלות (Bell 2023).`; save();
+  }
+  return `<div class="card coachc"><div class="row sp"><h3>מה שחשוב לך</h3><button class="small muted" id="goalEdit">שינוי</button></div>
+    <ul class="chg">${goalLines().map(x => `<li><b>${esc(x.t)}</b><span>${esc(x.s)}</span></li>`).join('')}</ul>
+    ${st ? `<div class="hr"></div><h3>למה ${st.k} תקוע?</h3><ul class="chg">${st.causes.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul><p class="small">מה משתנה: שבוע קל (סט אחד פחות), ואחריו היעדים ממשיכים לעלות. אחרי עומס מצטבר, ירידה זמנית בעומס מחזירה את הביצועים.</p>` : ''}</div>`;
+}
+function wireProgressCoach() {
+  const c = C(), sel = new Set(c.goals || []);
+  $$('[data-goal]').forEach(b => b.onclick = () => { const v = b.dataset.goal; sel.has(v) ? sel.delete(v) : sel.add(v); b.classList.toggle('on', sel.has(v)); const s = $('#goalSave'); s.disabled = !sel.size; s.style.opacity = sel.size ? 1 : .5; });
+  if ($('#goalSave')) $('#goalSave').onclick = () => {
+    c.goals = [...sel];
+    if (sel.has('run') && S.profile.sched.filter(x => x === 'R').length < 3) c.suggest = { k: 'runs', d: today() };
+    save(); render();
+  };
+  if ($('#goalEdit')) $('#goalEdit').onclick = () => { c.goals = null; save(); render(); };
+}
+
+// ---------- check-in wiring (inside the pre-start sheet) ----------
+function wireCheckin(m, kind, ci) {
+  $$('[data-ci]', m).forEach(b => b.onclick = () => {
+    const k = b.dataset.ci, v = b.dataset.v;
+    if (k === 'body' && v === 'pain') {
+      closeModal();
+      painPicker(ci.pains[0] || {}, p => { Object.assign(ci, { body: 'pain', pains: [p], carried: false, sick: null }); preStart(kind, ci); }, () => preStart(kind, ci));
+      return;
+    }
+    if (k === 'body' && v === 'sick') {
+      closeModal();
+      askChips('איפה התסמינים?', 'הכלל המקובל ("בדיקת הצוואר"): רק מעל הצוואר = אפשר להתאמן קל. מתחת לצוואר או חום = מנוחה.',
+        [['above', '👃 רק מעל הצוואר (נזלת, גרון, עיטוש)'], ['below', '🤒 חום / גוף כואב / שיעול / בטן']],
+        s => { if (s) Object.assign(ci, { body: 'sick', sick: s, pains: [], carried: false }); preStart(kind, ci); });
+      return;
+    }
+    ci[k] = v;
+    if (k === 'body') Object.assign(ci, { pains: [], sick: null, carried: false });
+    $('#ciw', m).innerHTML = checkinHtml(ci);
+    wireCheckin(m, kind, ci);
+  });
+}
+// Saves the check-in, applies the rules and explains what changed before the first exercise.
+function coachStart(kind, ci, rb) {
+  const c = C(), k = today();
+  const rec = JSON.parse(JSON.stringify(ci)); rec.d = k; rec.carried = undefined;
+  c.checkins = c.checkins.filter(x => x.d !== k).concat([rec]).slice(-120);
+  if (!ci.carried) ci.pains.forEach(p => { if (!c.pains.some(q => q.d === k && q.area === p.area)) c.pains.push(Object.assign({}, p, { d: k, ex: null })); });
+  if (c.pains.length > 200) c.pains.splice(0, c.pains.length - 200);
+  save();
+  const bl = blockReason(ci);
+  if (bl) {
+    if (bl.excuse && !c.excused.includes(k)) c.excused.push(k);
+    save(); syncReminder();
+    const canPartial = ci.body !== 'sick' && !bl.hard && !ci.pains.some(p => area(p.area).red);
+    modal(`<h2>🛑 ${esc(bl.t)}</h2><p>${esc(bl.why)}</p><button class="btn primary" id="okb">הבנתי, מנוחה היום</button>
+      ${canPartial ? '<button class="btn ghost" id="anyway">רק תרגילים שלא נוגעים באזור</button>' : ''}`, m => {
+      $('#okb', m).onclick = () => { closeModal(); render(); };
+      if ($('#anyway', m)) $('#anyway', m).onclick = () => {
+        closeModal();
+        ci.pains = ci.pains.map(p => painRed(p) ? Object.assign({}, p, { sev: 3, type: 'dull', when: 'move' }) : p);
+        c.excused = c.excused.filter(x => x !== k); save();
+        proceed();
+      };
+    });
+    return;
+  }
+  proceed();
+  function proceed() {
+    const isRun = kind === 'run';
+    const r = isRun ? adaptRun(rb, ci) : adaptStrength(kind === 'mini' ? buildMini() : buildStrength(), ci, kind);
+    if (isRun && r.block) {
+      const rs = adaptStrength(buildStrength(), ci, 'strength');
+      modal(`${changesHtml(r.ch, '🎯 התאמנו להיום')}<button class="btn primary mt" id="str">💪 אימון כוח במקום (בלי רגליים)</button><button class="btn ghost" id="rest">מנוחה היום</button>`, m => {
+        $('#str', m).onclick = () => { closeModal(); startWorkout('strength', rs.items, true); };
+        $('#rest', m).onclick = () => { closeModal(); if (!c.excused.includes(k)) c.excused.push(k); save(); syncReminder(); render(); };
+      });
+      return;
+    }
+    const go = () => isRun ? startGpsFlow(Object.assign({}, r.rb, { noProg: !!r.noProg, fallback: () => startRun(r.rb) })) : startWorkout(kind, r.items, r.noProg);
+    if (!r.ch.length) { go(); return; }
+    modal(`${changesHtml(r.ch, '🎯 התאמנו להיום')}<button class="btn primary mt" id="go2">▶ מתחילים</button>`, m => {
+      $('#go2', m).onclick = () => { closeModal(); go(); };
+    });
+  }
+}
+
+// ---------- injuries: map for newer exercises, injury log, mid-workout pain, return to training, first aid ----------
+// Newer exercises join the body map, so a pain in an area also removes or swaps them.
+[['shoulder', ['dips', 'wdips', 'wpullup', 'bearcrawl', 'ruck']], ['elbow', ['dips', 'wdips', 'wpullup']], ['wrist', ['dips', 'wdips', 'bearcrawl']],
+ ['chest', ['dips', 'wdips']], ['upperback', ['wpullup', 'ruck']], ['neck', ['wpullup', 'ruck']], ['lowback', ['ruck', 'broadjump', 'nordic']],
+ ['hip', ['broadjump', 'ruck']], ['hamstring', ['nordic', 'broadjump']], ['knee', ['broadjump', 'ruck', 'nordic', 'bearcrawl']],
+ ['shin', ['broadjump', 'ruck']], ['calf', ['broadjump', 'ruck']], ['ankle', ['broadjump', 'ruck', 'bearcrawl']], ['foot', ['broadjump', 'ruck']]
+].forEach(([k, ex]) => { const a = area(k); ex.forEach(e => { if (!a.ex.includes(e)) a.ex.push(e); }); });
+Object.assign(ALT, { dips: ['pushup', 'pushplus'], wdips: ['dips', 'pushup', 'pushplus'], wpullup: ['pullup', 'negative', 'tablerow'], nordic: ['bridge', 'sideleg'], broadjump: ['squat', 'bridge'], bearcrawl: ['deadbug', 'birddog'] });
+Object.assign(TIMED, { bearcrawl: 30 });
+Object.assign(DEF_REPS, { dips: 5, nordic: 3, broadjump: 3 });
+
+// Injury log: an injury stays active (and comes into every check-in) until you mark it healed.
+function injuries() { const c = C(); return c.injuries = c.injuries || []; }
+function activeInjuries() { return injuries().filter(x => !x.healed); }
+// Return to training: 14 days after "healed", the area's exercises come back gradually
+// (graded return to load; Ardern et al. 2016 return-to-sport consensus).
+function returning() { return injuries().filter(x => x.healed && daysAgo(x.healed) < 14); }
+
+// First aid for a fresh injury: PEACE & LOVE (Dubois & Esculier 2020, BJSM), and when to get checked now.
+function firstAidHtml(p) {
+  return `<h2>פציעה טרייה: מה עושים</h2>
+    <div class="banner">ללכת לרופא או למוקד עוד היום אם: אי אפשר לדרוך ולעשות 4 צעדים, יש עיוות או נפיחות גדולה ומהירה, נימול, מכה בראש, או כאב בחזה.</div>
+    <h3 class="mt">יומיים-שלושה ראשונים</h3><ul class="cues">
+      <li><b>מגינים:</b> לא מעמיסים על האזור 1-3 ימים. תנועה שלא כואבת זה בסדר.</li>
+      <li><b>מרימים:</b> את האזור מעל גובה הלב כשאפשר.</li>
+      <li><b>לוחצים:</b> תחבושת אלסטית לא הדוקה מדי נגד נפיחות.</li>
+      <li><b>בלי משככי דלקת ביומיים הראשונים</b> אם אפשר: הדלקת היא חלק מהריפוי. (על תרופות מחליטים עם רופא או הורה.)</li></ul>
+    <h3 class="mt">אחרי זה</h3><ul class="cues">
+      <li><b>עומס הדרגתי:</b> חוזרים לזוז ולהעמיס לפי הכאב. מה שלא מחמיר מותר.</li>
+      <li><b>תנועה אירובית בלי כאב</b> (הליכה, אופניים) מזרימה דם ועוזרת לריפוי.</li>
+      <li><b>אופטימיות:</b> רוב הפציעות האלה עוברות לגמרי.</li></ul>
+    <p class="small">האפליקציה תוריד מהאימונים כל תרגיל שמעמיס על ${esc(area(p.area).n)} עד שתסמן "החלמתי", ואז תחזיר אותם בהדרגה במשך שבועיים. (PEACE & LOVE, Dubois ו-Esculier, 2020)</p>`;
+}
+function isAcute(p) { return p.sev >= 2 || p.type === 'sharp' || p.type === 'swell' || painRed(p); }
+// Report from anywhere (home screen): saved as an active injury.
+function reportInjury() {
+  painPicker({}, p => {
+    injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
+    C().pains.push(Object.assign({}, p, { d: today(), ex: null })); save();
+    modal(firstAidHtml(p) + '<button class="btn primary mt" id="faOk">הבנתי</button>', m => { $('#faOk', m).onclick = () => { closeModal(); render(); }; });
+  });
+}
+function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.healed = today(); save(); toast('מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3500); render(); } }
+function injuryCard() {
+  const act = activeInjuries(), ret = returning();
+  return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>
+    ${act.length ? `<ul class="chg">${act.map(x => `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><button class="btn small mt" onclick="healInjury(${x.id})">החלמתי</button></li>`).join('')}</ul>` : ''}
+    ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(area(x.area).n)} (עוד ${14 - daysAgo(x.healed)} ימים)`).join(', ')}.</p>` : ''}
+    ${!act.length && !ret.length ? '<p class="small">נפצעת באימון, בכדורגל או סתם ביום-יום? מדווחים כאן, והתוכנית מתאימה את עצמה עד שתחלים.</p>' : ''}</div>`;
+}
+// Mid-workout: "it hurts" on the current exercise.
+function painNow(it) {
+  painPicker({}, p => {
+    recordPain(p, it.ex);
+    if (isAcute(p)) injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
+    save();
+    const blocked = new Set(area(p.area).ex.concat([it.ex]));
+    const cur = W.steps[W.i].ii;
+    W.skipped[it.ex] = true;
+    W.steps = W.steps.filter((s, idx) => idx < W.i || !(blocked.has(s.it.ex) || s.ii === cur));
+    W.hist = [];
+    stopTimer();
+    const next = () => { if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); };
+    modal((isAcute(p) ? firstAidHtml(p) : '<h2>כאב קל: עוצרים את התרגיל</h2><p>כאב קל ועמום שלא מחמיר זה בסדר, אבל היום לא ממשיכים בתרגיל הזה.</p>') +
+      `<p class="small mt">יצאו מהאימון של היום התרגילים שמעמיסים על ${esc(area(p.area).n)}.</p><button class="btn primary mt" id="pnOk">ממשיכים</button>`, m => { $('#pnOk', m).onclick = () => { closeModal(); next(); }; });
+  });
+}
