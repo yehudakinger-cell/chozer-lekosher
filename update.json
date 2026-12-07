@@ -1,14 +1,13 @@
 {
- "v": "3.39",
- "code": 57,
+ "v": "3.40",
+ "code": 58,
  "shell": 1,
  "notes": [
-  "האפליקציה מתעדכנת עכשיו לבד, בלי להוריד קובץ חדש",
-  "אחרי כל עדכון תופיע הודעה קצרה כמו זו, עם מה שהשתנה"
+  "המטרות כתובות עכשיו בפונט חדש, כמו פתק מהמאמן"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "2276da88d3b609f161ef9fc95bce9598f16868d4ada0820b4900e1f9d36fe20c",
+  "app.js": "cab9020394365c8d1758182efa4bce4e3ad499a2db139587394748c593f0fb02",
   "coach.js": "0d2fe2f1b85e081f562301e4bc4affba5d49bd47d9020b5778e244b812370aee",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
@@ -16,13 +15,15 @@
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
   "fonts/karantina-lat.woff2": "e25d8653a0b302d15fc973ee094b31752938b82f84b3e75e8f1c51fc589a1e6a",
+  "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
+  "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "2e05474ed99502d0d9582a118453984fc1054887a4f644b7073ebbba501e4383",
   "injuries.js": "0b578a035a17734870d041af9ddcf7e90d96c91e56bfb2042686a260c331f397",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
-  "style.css": "196f40a93b325fccb79b5b94d0710d3c97bfbcec219c23d43ab86d2740ce58f1",
-  "version.js": "b738234814f56b5c1b62bf18e936f60003ab6ff53964c57fca7b43a7e2aaec23"
+  "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
+  "version.js": "e21c2b3dacb18a3c32ff6efa621e59eb14bfca0c8fba237cdfbb34d0f24e703a"
  }
 }

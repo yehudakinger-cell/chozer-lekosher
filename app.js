@@ -548,8 +548,8 @@ function renderHome() {
         ? `<div class="row sp"><div><div class="small muted">רצף חדש</div><div class="big acc">0</div></div><div class="grow small muted" style="padding-inline-start:14px">האימון הבא פותח רצף חדש, ו-5 דקות מספיקות. השיא שלך: <b>${ci.best}</b>. אתה יודע לעשות את זה.</div></div>`
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
     </div>
-    <div class="card"><div class="row sp"><h3>המטרה הבאה: ${ms.n} מתח</h3><span class="small muted">עכשיו: ${bp}</span></div>
-      <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt">${esc(ms.t)}${tl > 0 ? ` · מבדק הבא בעוד ${tl} ימים` : ''}</p></div>
+    <div class="card"><div class="row sp"><h3 class="goal">המטרה הבאה: ${ms.n} מתח</h3><span class="small muted">עכשיו: ${bp}</span></div>
+      <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt"><span class="goal">${esc(ms.t)}</span>${tl > 0 ? ` · מבדק הבא בעוד ${tl} ימים` : ''}</p></div>
     <div class="card"><div class="row sp"><h3>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</h3></div>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
@@ -1320,7 +1320,7 @@ function finishTest(mins) {
     <h1 class="${record ? 'prpop' : ''}">${record ? '🎉 שיא חדש!' : 'מבדק נשמר'}</h1>
     <div class="stats mt">${t.noBar ? `<div class="stat"><b>${t.row}</b><span>חתירות${bestRow() > t.row ? '' : ' (שיא)'}</span></div>` : `<div class="stat"><b>${t.pull}</b><span>מתח ${d(t.pull, prev.pull)}</span></div>`}<div class="stat"><b>${t.push}</b><span>שכיבות ${d(t.push, prev.push)}</span></div></div>
     <p class="mt">${record ? 'זו ההוכחה שזה עובד.' : 'לא כל מבדק הוא שיא. עייפות, שינה ויום בבית ספר משפיעים. המגמה לאורך זמן היא מה שחשוב.'}</p>
-    ${eUp ? `<div class="banner good">🎖️ עלית לשלב ${eUp}: ${ELITE[eUp - 1].name}! ${ELITE[eUp - 1].goal}</div>` : ''}<p class="small">התוכנית עודכנה לפי התוצאות. מבדק הבא בעוד 14 יום.</p>
+    ${eUp ? `<div class="banner good">🎖️ עלית לשלב ${eUp}: ${ELITE[eUp - 1].name}! <span class="goal">${ELITE[eUp - 1].goal}</span></div>` : ''}<p class="small">התוכנית עודכנה לפי התוצאות. מבדק הבא בעוד 14 יום.</p>
     ${badges.length ? `<div class="badges">${badges.map((b, i) => `<div class="badge got newbadge" style="--bi:${i}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div>` : ''}
     <button class="btn primary mt" id="home">חזרה לבית</button></div>`;
   $('#home').onclick = closeOverlay;
@@ -1469,7 +1469,7 @@ function renderProgress() {
     }).join('')}</ul></div>
     ${eliteCard()}
     ${runCard()}
-    ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>שלב ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. עולים שלב אחרי 2 ריצות שהרגישו טוב. המטרה: 20 דקות ריצה רצופה.</p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
+    ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>שלב ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. עולים שלב אחרי 2 ריצות שהרגישו טוב. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
     <div class="card"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-25).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}</div>
     <button class="btn" id="testNow">📊 לעשות מבדק עכשיו</button>
@@ -1494,11 +1494,11 @@ function eliteCard() {
   const G_ = ELITE_GOAL;
   return `<div class="card"><h3>🎖️ הדרך לכושר קרבי עילית</h3>
     <div class="phases">${ELITE.map(e => `<div class="${e.n < ph ? 'done' : e.n === ph ? 'cur' : ''}"><b>${e.n}</b><span>${e.name}</span></div>`).join('')}</div>
-    <p class="small mt"><b style="color:var(--text)">עכשיו: ${ELITE[ph - 1].name}.</b> ${ELITE[ph - 1].goal}</p>
+    <p class="small mt"><b style="color:var(--text)">עכשיו: ${ELITE[ph - 1].name}.</b> <span class="goal">${ELITE[ph - 1].goal}</span></p>
     <p class="small">כל תחום מתקדם לבד: <b style="color:var(--text)">כוח בשלב ${strPhase()}, ריצה בשלב ${runPhase()}</b>. הדרגה כאן עולה כששניהם עומדים בדרישות.</p>
-    ${next ? `<h3 class="mt">כדי לעלות לשלב ${next.n} (${next.name})</h3><ul class="ladder">${reqRows(next.req)}</ul>` : '<div class="banner good mt">אתה בשלב העילית. מכאן: לשמור על הכושר, לא להיפצע, ולהתקרב ליעדי הגיבוש.</div>'}
+    ${next ? `<h3 class="mt goal">כדי לעלות לשלב ${next.n} (${next.name})</h3><ul class="ladder">${reqRows(next.req)}</ul>` : '<div class="banner good mt">אתה בשלב העילית. מכאן: לשמור על הכושר, לא להיפצע, ולהתקרב ליעדי הגיבוש.</div>'}
     ${hasBar() ? '' : '<div class="banner small mt">בלי מוט אי אפשר לבדוק מתח, ולכן אי אפשר לעלות לשלב 3. חתירה מתחת לשולחן בונה בסיס, אבל למתח צריך מוט: מוט למשקוף (בערך 60-120 ₪), או מתקן כושר בפארק.</div>'}
-    <h3 class="mt">יעד: מוכן לגיבוש</h3>
+    <h3 class="mt goal">יעד: מוכן לגיבוש</h3>
     <ul class="ladder">${row('מתח', cur.pull >= G_.pull, `<b>${cur.pull}</b> / ${G_.pull}`)}${row('שכיבות סמיכה', cur.push >= G_.push, `<b>${cur.push}</b> / ${G_.push}`)}${row('2000 מ׳', cur.t2k > 0 && cur.t2k <= G_.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(G_.t2k)}`)}${row('3000 מ׳', cur.t3k > 0 && cur.t3k <= G_.t3k, `<b>${cur.t3k ? fmtDur(cur.t3k) : '—'}</b> / ${fmtDur(G_.t3k)}`)}</ul>
     <p class="small mt">בלי כפיפות בטן: הן לא ניבאו הצלחה בגיבוש, והצבא האמריקאי החליף אותן בפלאנק. את הבטן בונים כאן עם McGill ופלאנק צד. אין מספרים רשמיים לגיבוש; היעדים מבוססים על בוחן בר-אור והמלצות הכנה לגיבוש.</p></div>`;
 }
