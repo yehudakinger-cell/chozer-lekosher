@@ -1,13 +1,16 @@
 {
- "v": "3.40",
- "code": 58,
+ "v": "3.41",
+ "code": 59,
  "shell": 1,
  "notes": [
-  "המטרות כתובות עכשיו בפונט חדש, כמו פתק מהמאמן"
+  "המטרות כתובות עכשיו בפונט חדש, כמו פתק מהמאמן",
+  "תיקון לעדכון האוטומטי: מעכשיו הוא באמת נכנס",
+  "בהגדרות: מצב העדכון וכפתור לבדיקה ידנית"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "cab9020394365c8d1758182efa4bce4e3ad499a2db139587394748c593f0fb02",
+  "app.js": "9c5a0a70b7bf7d7479e9ef937bc6744662820d49a9583e1afddd3381c60b98c8",
+  "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "0d2fe2f1b85e081f562301e4bc4affba5d49bd47d9020b5778e244b812370aee",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
@@ -18,12 +21,12 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
-  "index.html": "2e05474ed99502d0d9582a118453984fc1054887a4f644b7073ebbba501e4383",
+  "index.html": "c4a5d726fb63322058fdb52d0c2cfcca39d75af6879a1b18a24b34a302f59c82",
   "injuries.js": "0b578a035a17734870d041af9ddcf7e90d96c91e56bfb2042686a260c331f397",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
   "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
-  "version.js": "e21c2b3dacb18a3c32ff6efa621e59eb14bfca0c8fba237cdfbb34d0f24e703a"
+  "version.js": "93e9bf3d142c34dc3669bf96be8493721dc6613250de322c2e912a4542ace3f2"
  }
 }

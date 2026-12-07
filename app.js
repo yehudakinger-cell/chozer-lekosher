@@ -1640,7 +1640,8 @@ function renderSettings() {
     <div class="card"><h3>גיבוי</h3><p class="small">הנתונים נשמרים רק בטלפון. כדאי לשמור גיבוי מדי פעם.</p>
       <button class="btn" id="exp">ייצוא גיבוי (שיתוף)</button><button class="btn" id="imp">שחזור מגיבוי</button></div>
     <div class="card"><h3>אזור מסוכן</h3><button class="btn danger" id="reset">איפוס כל הנתונים</button></div>
-    <p class="center small">חוזר לכושר · גרסה ${(window.APP_VER || {}).v || ''}</p></div>`;
+    <p class="center small">חוזר לכושר · גרסה ${(window.APP_VER || {}).v || ''}</p><div id="upd" class="center small muted"></div></div>`;
+  updStatus();
   const bind = (id, fn) => { const el = $(id); el.onchange = () => { fn(el.value.trim()); save(); }; };
   bind('#sName', v => { p.name = v; syncReminder(); });
   bind('#sWhy', v => p.why = v);
@@ -1700,6 +1701,23 @@ window.onAppResume = function () { if (S.onboarded) syncReminder(); if (!$('#ov'
 // ---------- content updates ----------
 // The shell downloads new content in the background; it asks first whether reloading now would interrupt anything.
 window.canReloadForUpdate = () => !S.active && !modalEl && !$('#ov');
+// Settings: where the automatic updates stand, with a manual check.
+function updStatus() {
+  const el = $('#upd'); if (!el) return;
+  const raw = native('updateInfo'); if (!raw) return; // older shell, or the browser
+  let i = {}; try { i = JSON.parse(raw); } catch (e) { }
+  const mine = (window.APP_VER || {}).code || 0, ago = i.checked ? Math.round((Date.now() - i.checked) / 60000) : -1;
+  const when = ago < 0 ? 'עוד לא נבדק' : ago < 1 ? 'נבדק עכשיו' : ago < 60 ? `נבדק לפני ${ago} דק׳` : `נבדק לפני ${Math.round(ago / 60)} שע׳`;
+  if (i.pending > mine) {
+    el.innerHTML = '<p>גרסה חדשה ירדה ומוכנה</p><button class="btn primary" id="updGo">לעדכן עכשיו</button>';
+    $('#updGo').onclick = () => native('applyUpdate');
+  } else {
+    el.innerHTML = `<p>${i.error ? 'בדיקת העדכון נכשלה: ' + esc(i.error) : 'מעודכן · ' + when}</p><button class="btn ghost" id="updChk">לבדוק עדכונים</button>`;
+    $('#updChk').onclick = () => { $('#updChk').textContent = 'בודק…'; native('checkUpdates'); };
+  }
+}
+window.onUpdateChecked = () => { updStatus(); const i = JSON.parse(native('updateInfo') || '{}'); if (!(i.pending > ((window.APP_VER || {}).code || 0)) && !i.error) toast('אין גרסה חדשה'); };
+
 // Once per version: what changed. A fresh install learns the version silently.
 function whatsNew() {
   const V = window.APP_VER; if (!V || !V.v) return;
