@@ -514,7 +514,7 @@ function onSkipReason(k, v) {
     if (v === 'pain') {
       const fromPicker = () => painPicker({}, p => {
         out.push(...recordPain(p, null));
-        if (isAcute(p) && !NOT_INJURY(p)) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: k })); out.push({ t: `נרשם כפציעה: ${area(p.area).n}`, why: 'האימונים מותאמים עד שתסמן "החלמתי" בבית. הרצף נשמר באימון המותאם, או ב-2 דקות עוגן בלי האזור הפצוע.' }); }
+        if (isAcute(p) && !NOT_INJURY(p)) { const again = addInjury(p, k); out.push({ t: `${again ? 'עודכנה הפציעה' : 'נרשם כפציעה'}: ${area(p.area).n}`, why: 'האימונים מותאמים עד שתסמן "החלמתי" בבית. הרצף נשמר באימון המותאם, או ב-2 דקות עוגן בלי האזור הפצוע.' }); }
         finish();
       }, finish);
       const last = c.pains.filter(p => daysAgo(p.d) <= 7).slice(-1)[0];

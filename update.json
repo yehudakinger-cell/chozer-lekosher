@@ -1,15 +1,16 @@
 {
- "v": "3.49",
- "code": 67,
+ "v": "3.50",
+ "code": 68,
  "shell": 2,
  "notes": [
-  "ניקיון פנימי: הוסרו גרסאות ישנות וכפולות של דיווח פציעה ובחירת כאב. אין שינוי במה שרואים"
+  "דיווח חוזר על אותה פציעה מעדכן אותה במקום לרשום אותה פעמיים",
+  "פציעות כפולות שכבר נשמרו אוחדו לאחת"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "4493e370751060e1f323effb5e298f46057152b471f3c7b5bac19632ffebc490",
+  "app.js": "fe14018e0797247069e64890c89f017dfeda296be384f6e61ce8c21838fc1ecf",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "96bcd29800c4a9d2afe492124df92c7372d1f9d4364fd291c8190c8da92a3de9",
+  "coach.js": "45d344f60324b299e777f911b876cdcb284151e423995f1229636c8754b186e1",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -21,11 +22,11 @@
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "8bbf5e224f5f1c409007562984c14fb30f26a9a4d706ac3456fd6d41078ce0b1",
   "info.js": "4661ea2b942e6acee997d6937c95e94ccbb0a56cc9a9d44fb8f9efd7f2cbd3b6",
-  "injuries.js": "0d7800cd95e45ed78a14868e2d71a9fe6dfd7cce0a3066745e8b958241978f1c",
+  "injuries.js": "bdf7224badaef7023de5818562bb57bcae176e4a1eceedb42ac3ddd84f624ec3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
   "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
-  "version.js": "2a900c76f46a165b6774916341d624d2e1d343636fb316b1075c07e463da6e38"
+  "version.js": "dbb9ff532099c2958df43585dd69c620804bac83a4bd1b0d16634ec344f7f37b"
  }
 }

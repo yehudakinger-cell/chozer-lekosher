@@ -1790,6 +1790,7 @@ function whatsNew() {
 }
 
 // ---------- boot ----------
+if (S.onboarded && mergeSameInjuries()) save();
 render();
 native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
 if (S.onboarded) {

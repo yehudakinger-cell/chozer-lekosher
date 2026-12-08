@@ -275,18 +275,43 @@ function painRed(p) {
 }
 const NOT_INJURY = p => ['stiff', 'cramp', 'blister'].includes(p.mech) || p.site === 'stitch';
 
+// One active injury per injury: reporting the same one again (same name and side, or same area and kind
+// for old entries without a name) updates it instead of adding a second copy. The newest report says
+// how it feels now, so its severity wins; the start date stays the earliest one.
+const injKey = x => x.label || x.area + '|' + x.type;
+function addInjury(p, d) {
+  const same = activeInjuries().find(x => injKey(x) === injKey(p));
+  if (!same) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d })); return false; }
+  Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d });
+  return true;
+}
+// Copies saved before this fix are merged into one, on launch. Returns true when something changed.
+function mergeSameInjuries() {
+  const list = injuries(), seen = {};
+  let changed = false;
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i];
+    if (x.healed) continue;
+    const f = seen[injKey(x)];
+    if (!f) { seen[injKey(x)] = x; continue; }
+    Object.assign(f, x, { id: f.id, d: f.d < x.d ? f.d : x.d });
+    list.splice(i--, 1); changed = true;
+  }
+  return changed;
+}
+
 // The answer was already shown in the picker, so these no longer repeat the first-aid screen.
 function reportInjury() {
   painPicker({}, p => {
-    if (!NOT_INJURY(p)) injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
+    const again = !NOT_INJURY(p) && addInjury(p, today());
     C().pains.push(Object.assign({}, p, { d: today(), ex: null })); save();
-    toast(NOT_INJURY(p) ? 'נשמר. זה לא נרשם כפציעה.' : 'נשמר. האימונים מותאמים עד שתסמן "החלמתי".', 3000); syncReminder(); render();
+    toast(NOT_INJURY(p) ? 'נשמר. זה לא נרשם כפציעה.' : again ? 'הפציעה הזו כבר רשומה. עדכנתי אותה לפי מה שסימנת עכשיו.' : 'נשמר. האימונים מותאמים עד שתסמן "החלמתי".', 3200); syncReminder(); render();
   });
 }
 function painNow(it) {
   painPicker({}, p => {
     recordPain(p, it.ex);
-    if (isAcute(p) && !NOT_INJURY(p)) injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
+    if (isAcute(p) && !NOT_INJURY(p)) addInjury(p, today());
     save();
     const blocked = new Set(area(p.area).ex.concat([it.ex]));
     const cur = W.steps[W.i].ii;
