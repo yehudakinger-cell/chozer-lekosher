@@ -5,7 +5,7 @@
 
 const INFO_SESSION = { strength: 'אימון כוח', run: 'ריצה', mini: 'גרסת 5 דקות', test: 'מבדק', free: 'ריצה חופשית', other: 'ספורט אחר' };
 const dayLabel = d => `יום ${DAYNAMES[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`;
-const infoList = items => `<ul class="cues">${items.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`;
+const infoList = items => `<ul class="notes">${items.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`;
 
 function infoSheet(title, body) {
   modal(`<h2>${title}</h2>${body}<button class="btn mt" id="infoOk">הבנתי</button>`, m => { $('#infoOk', m).onclick = () => closeModal(); });

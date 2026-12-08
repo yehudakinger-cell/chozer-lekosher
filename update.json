@@ -1,6 +1,6 @@
 {
- "v": "3.47",
- "code": 65,
+ "v": "3.48",
+ "code": 66,
  "shell": 2,
  "notes": [
   "רצף, שלב, ימי השבוע, ריבועי 66 הימים, הסיכומים, שלבי הדרך ל-30 מתח והתגים: אפשר ללחוץ עליהם ולראות הסבר",
@@ -21,12 +21,12 @@
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "8bbf5e224f5f1c409007562984c14fb30f26a9a4d706ac3456fd6d41078ce0b1",
-  "info.js": "c3458b17d09d7e04f37edfd9c0caa64c5471f273b8a5e2b937e597808f86730f",
+  "info.js": "4661ea2b942e6acee997d6937c95e94ccbb0a56cc9a9d44fb8f9efd7f2cbd3b6",
   "injuries.js": "0d7800cd95e45ed78a14868e2d71a9fe6dfd7cce0a3066745e8b958241978f1c",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
   "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
-  "version.js": "56ce8164aa04580a688405fb8dcb46e057016272558d3f13714ec3bf369ce566"
+  "version.js": "19cb38ad573352dc589183c465b7684d597520a61d27116bceaf6aaa36b28505"
  }
 }
