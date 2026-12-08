@@ -504,7 +504,7 @@ function gpsTick() {
     if (!G.seen && Date.now() - G.t0 < 15000 && !st.err) { const c = $('#lcue'); if (c) c.textContent = 'מפעיל את ה-GPS…'; return; }
     clearInterval(G.int);
     const opts = G.opts, had = G.seen; G = null;
-    if (had) { recoverRunPrompt(); if (!$('.modal')) toast('ההקלטה נעצרה. אם היו נתונים, אפשר לשמור אותם.', 4000); }
+    if (had) { recoverRunPrompt(); if (!modalEl) toast('ההקלטה נעצרה. אם היו נתונים, אפשר לשמור אותם.', 4000); }
     else gpsFailed(opts, st.err || 'ההקלטה לא התחילה תוך 15 שניות');
     return;
   }

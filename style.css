@@ -245,8 +245,8 @@ ul.effort { list-style: none; padding: 0; margin: 0; }
 details.more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
 details.more summary { list-style: none; cursor: pointer; padding: 10px 0; text-align: center; color: var(--muted); font-size: 14px; }
 details.more summary::-webkit-details-marker { display: none; }
-details.more summary::after { content: ' ▾'; }
-details.more[open] summary::after { content: ' ▴'; }
+details.more summary::after { content: '▾'; display: inline-block; margin-inline-start: 6px; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+details.more[open]:not(.folding) summary::after { transform: rotate(180deg); }
 details.more .btn.small { flex: 1; white-space: nowrap; padding: 10px 6px; }
 /* finish screens */
 .fin-ico { font-size: 64px; line-height: 1.1; animation: finpop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
@@ -528,3 +528,16 @@ h1 .ic, h2 .ic, h3 .ic { width: .82em; height: .82em; vertical-align: -.1em; }
 /* goals: a handwritten, coach-like voice */
 .goal { font-family: 'Playpen Sans Hebrew', var(--f-text); font-weight: 600; letter-spacing: 0; color: var(--text); }
 h2.goal, h3.goal { font-family: 'Playpen Sans Hebrew', var(--f-text); font-weight: 800; letter-spacing: 0; font-size: 20px; line-height: 1.35; }
+
+/* fold-out menus and sheets: smooth open and close */
+details > summary { -webkit-tap-highlight-color: transparent; }
+details[open] > summary ~ * { animation: fade .3s ease both; }
+details.folding > summary ~ * { opacity: 0; transition: opacity .15s ease; }
+details.principles summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+details.principles summary::-webkit-details-marker { display: none; }
+details.principles summary::after { content: '▾'; color: var(--muted); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+details.principles[open]:not(.folding) summary::after { transform: rotate(180deg); }
+.modal-bg.closing { animation: fadeOut .24s ease forwards; pointer-events: none; }
+.modal-bg.closing .modal { animation: sheetOut .24s cubic-bezier(.4,0,.8,.4) forwards; }
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes sheetOut { to { transform: translateY(100%); } }

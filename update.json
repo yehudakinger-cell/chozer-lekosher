@@ -1,15 +1,14 @@
 {
- "v": "3.45",
- "code": 63,
+ "v": "3.46",
+ "code": 64,
  "shell": 2,
  "notes": [
-  "פציעה קלה או בינונית: הרצף נשמר רק עם פעולה, אימון מותאם או 2 דקות עוגן בלי האזור הפצוע",
-  "פציעה חזקה: הרצף מוקפא, לא עולה ולא נשבר, עד שמסמנים החלמתי",
-  "בפציעת ברך: בלי תרגילים על הברכיים"
+  "תפריטים נפתחים נפתחים ונסגרים בהחלקה, עם חץ שמסתובב",
+  "חלונות שעולים מלמטה גם יורדים בהחלקה כשסוגרים אותם"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "ea05ac8d70ef1f0b1edf00f2f3e47671c36b99f61c93a6d8251d69b18b1b2ab4",
+  "app.js": "94a33da065b36316ddd6b7183261cb35cfd53284fc718ed3392dec24e4a2e9b4",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "003dc7d0ffb276017237a08c80cfd60205c929a7854b3ed45c2bb79f66bd3484",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
@@ -25,8 +24,8 @@
   "injuries.js": "0d7800cd95e45ed78a14868e2d71a9fe6dfd7cce0a3066745e8b958241978f1c",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
-  "run.js": "a5641adfa1c0661992a0a12e33d31acde62d5aa11d7d17d93ab82986c05a8588",
-  "style.css": "fea6c19478c1b8f8b452ca1d135fde0e2fa89a4f62d9b59f628bdfc815deded9",
-  "version.js": "e14ce5b4814409015e66b3416387db8b157dbdc559d57c8c351b92c7fcfe3912"
+  "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
+  "style.css": "9cc837367706f3b7d9d2a22fd6fec582eb584d2ff838596c5866b3bcf281748a",
+  "version.js": "9c76996c707625af17809018e2e11939af59b459e869f476a1d9ab405cbb91c4"
  }
 }

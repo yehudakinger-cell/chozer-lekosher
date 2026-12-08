@@ -85,7 +85,8 @@ function toast(msg, ms = 2600) {
 
 let modalEl = null;
 function modal(html, onMount) {
-  closeModal();
+  closeModal(true);
+  $$('.modal-bg.closing').forEach(x => x.remove());
   modalEl = document.createElement('div');
   modalEl.className = 'modal-bg';
   modalEl.innerHTML = `<div class="modal">${html}</div>`;
@@ -94,7 +95,39 @@ function modal(html, onMount) {
   if (onMount) onMount(modalEl);
   return modalEl;
 }
-function closeModal() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+// Closing slides the sheet down before it leaves. A sheet replaced by another one goes at once,
+// so two sheets never stack. modalEl is cleared right away: the app treats the sheet as gone.
+function closeModal(instant) {
+  if (!modalEl) return;
+  const el = modalEl; modalEl = null;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (instant || reduce) { el.remove(); return; }
+  el.classList.add('closing');
+  setTimeout(() => el.remove(), 240);
+}
+
+// Fold-out menus (<details>) open and close smoothly instead of jumping.
+function slideDetails(d) {
+  const from = d.offsetHeight, closing = d.open && !d.classList.contains('folding');
+  if (d._anim) { const old = d._anim; d._anim = null; old.cancel(); d.classList.remove('folding'); d.style.overflow = ''; } // tapped again mid-way: reverse from where it is
+  const sum = d.querySelector('summary');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!sum || reduce || !d.animate) { d.open = !closing; return; }
+  let to;
+  if (closing) { d.classList.add('folding'); to = sum.offsetHeight + parseFloat(getComputedStyle(d).paddingTop) + parseFloat(getComputedStyle(d).paddingBottom) + parseFloat(getComputedStyle(d).borderTopWidth) + parseFloat(getComputedStyle(d).borderBottomWidth); }
+  else { d.open = true; to = d.offsetHeight; }
+  d.style.overflow = 'hidden';
+  const a = d._anim = d.animate({ height: [from + 'px', to + 'px'] }, { duration: Math.min(380, 180 + Math.abs(to - from) * .25), easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const done = () => { if (d._anim !== a) return; if (d.classList.contains('folding')) d.open = false; d.classList.remove('folding'); d.style.overflow = ''; d._anim = null; };
+  a.onfinish = done;
+  setTimeout(() => { if (d._anim === a) { a.cancel(); d._anim = a; done(); } }, 700); // never leave a menu half-open
+}
+document.addEventListener('click', e => {
+  const sum = e.target.closest && e.target.closest('details > summary');
+  if (!sum) return;
+  e.preventDefault();
+  slideDetails(sum.parentElement);
+});
 
 function confetti() {
   const c = document.createElement('canvas');
