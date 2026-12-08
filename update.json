@@ -1,14 +1,14 @@
 {
- "v": "3.46",
- "code": 64,
+ "v": "3.47",
+ "code": 65,
  "shell": 2,
  "notes": [
-  "תפריטים נפתחים נפתחים ונסגרים בהחלקה, עם חץ שמסתובב",
-  "חלונות שעולים מלמטה גם יורדים בהחלקה כשסוגרים אותם"
+  "רצף, שלב, ימי השבוע, ריבועי 66 הימים, הסיכומים, שלבי הדרך ל-30 מתח והתגים: אפשר ללחוץ עליהם ולראות הסבר",
+  "המראה לא השתנה"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "94a33da065b36316ddd6b7183261cb35cfd53284fc718ed3392dec24e4a2e9b4",
+  "app.js": "4493e370751060e1f323effb5e298f46057152b471f3c7b5bac19632ffebc490",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "003dc7d0ffb276017237a08c80cfd60205c929a7854b3ed45c2bb79f66bd3484",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
@@ -20,12 +20,13 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
-  "index.html": "c4a5d726fb63322058fdb52d0c2cfcca39d75af6879a1b18a24b34a302f59c82",
+  "index.html": "8bbf5e224f5f1c409007562984c14fb30f26a9a4d706ac3456fd6d41078ce0b1",
+  "info.js": "c3458b17d09d7e04f37edfd9c0caa64c5471f273b8a5e2b937e597808f86730f",
   "injuries.js": "0d7800cd95e45ed78a14868e2d71a9fe6dfd7cce0a3066745e8b958241978f1c",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
-  "style.css": "9cc837367706f3b7d9d2a22fd6fec582eb584d2ff838596c5866b3bcf281748a",
-  "version.js": "9c76996c707625af17809018e2e11939af59b459e869f476a1d9ab405cbb91c4"
+  "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
+  "version.js": "56ce8164aa04580a688405fb8dcb46e057016272558d3f13714ec3bf369ce566"
  }
 }

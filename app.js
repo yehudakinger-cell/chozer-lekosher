@@ -577,7 +577,7 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip">🔥 רצף <b>${ci.chain}</b></span><span class="hchip">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
     ${banner}${suggestBanner()}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
@@ -650,7 +650,7 @@ function weekStrip() {
     const anc = (S.anchors || []).includes(k);
     const exc = !did && excused(k);
     const cls = did ? 'done' : anc ? 'anchor' : (t !== '-' && past && !beforeStart && !exc ? 'miss' : '');
-    return `<div class="day ${cls} ${isToday ? 'today' : ''}"><b>${DAYS[i]}</b>${did ? '✓' : anc ? '⚓' : exc ? '🛌' : TYPE_NAME[t]}</div>`;
+    return `<div class="day ${cls} ${isToday ? 'today' : ''}" data-k="${k}"><b>${DAYS[i]}</b>${did ? '✓' : anc ? '⚓' : exc ? '🛌' : TYPE_NAME[t]}</div>`;
   }).join('')}</div>`;
 }
 function habitGrid() {
@@ -659,7 +659,7 @@ function habitGrid() {
     const k = dk(addDays(start, i));
     const d = addDays(start, i);
     const c = didOn(k) ? 'f' : (S.anchors || []).includes(k) ? 'a' : i < n ? (isSched(d) ? 'p' : 'r') : '';
-    return `<i class="${c} ${i === n ? 't' : ''}"></i>`;
+    return `<i class="${c} ${i === n ? 't' : ''}" data-k="${k}" data-i="${i}"></i>`;
   }).join('')}</div>`;
 }
 
@@ -1334,7 +1334,7 @@ function celebrate(xp, badges, ups, comeback, prevBest, extra) {
   o.innerHTML = `<div class="ov-body center" style="padding-top:32px">
     <div class="big acc">יום אימון ${n}</div>
     ${comeback ? '<p class="mt"><b style="color:var(--acc)">חזרת אחרי פספוס. זה הדבר הכי חשוב שאפשר לעשות.</b></p>' : ''}
-    <div class="hchips" style="justify-content:center;margin:10px 0 14px"><span class="hchip ${chainRecord ? 'prchip' : ''}">🔥 רצף <b class="${chainRecord ? 'upbump' : ''}">${ci.chain}</b>${chainRecord ? ' · שיא חדש!' : ''}</span></div>
+    <div class="hchips" style="justify-content:center;margin:10px 0 14px"><span class="hchip ${chainRecord ? 'prchip' : ''}" data-info="streak">🔥 רצף <b class="${chainRecord ? 'upbump' : ''}">${ci.chain}</b>${chainRecord ? ' · שיא חדש!' : ''}</span></div>
     ${weekDots()}
     ${nx ? `<div class="card hero" style="text-align:start"><div class="small muted">האימון הבא</div><h3 style="margin:4px 0 0">${nx}</h3><p class="small" style="margin:6px 0 0">${extra.pain ? 'אם עדיין כואב, עושים רק תרגילים שלא מכאיבים. אפשר גם להחליף בגרסת 5 דקות.' : 'אותה שעה, אותו מקום. ככה זה הופך לאוטומטי.'}</p></div>` : ''}
     ${changesHtml(extra.changes)}
@@ -1522,7 +1522,7 @@ function renderProgress() {
     <div class="card"><h3>מתח ושכיבות לאורך זמן</h3>${chart(tests)}<div class="row small mt"><span class="acc">● מתח</span><span style="color:var(--blue)">● שכיבות</span></div>${tests.length && tests[0].initial ? '<p class="small mt">הנקודה הראשונה היא ההערכה שלך מההתחלה, לא מבדק.</p>' : ''}</div>
     <div class="card"><h3>הדרך ל-30 מתח</h3><ul class="ladder">${MILESTONES.map(m => {
       const tp = testedPull(), got = tp >= m.n, est = !got && bp >= m.n, next = !got && !est && (MILESTONES.find(x => x.n > bp) || {}).n === m.n;
-      return `<li class="${got ? 'got' : ''} ${next ? 'next' : ''}"><span class="n">${m.n}</span><span>${esc(m.t)}${est ? ' <span class="small muted">(לפי ההערכה, המבדק יאשר)</span>' : ''}</span></li>`;
+      return `<li class="${got ? 'got' : ''} ${next ? 'next' : ''}" data-ms="${m.n}"><span class="n">${m.n}</span><span>${esc(m.t)}${est ? ' <span class="small muted">(לפי ההערכה, המבדק יאשר)</span>' : ''}</span></li>`;
     }).join('')}</ul></div>
     ${eliteCard()}
     ${runCard()}
@@ -1541,12 +1541,12 @@ function renderProgress() {
 function eliteCard() {
   const ph = elitePhase(), next = ELITE[ph];
   const cur = { pull: testedPull(), push: testedPush(), t2k: bestRun(2000), t3k: bestRun(3000) };
-  const row = (label, ok, txt) => `<li class="${ok ? 'got' : ''}"><span class="n">${ok ? '✓' : '·'}</span><span>${label}: ${txt}</span></li>`;
+  const row = (label, ok, txt, key) => `<li class="${ok ? 'got' : ''}"${key ? ` data-req="${key}"` : ''}><span class="n">${ok ? '✓' : '·'}</span><span>${label}: ${txt}</span></li>`;
   const reqRows = r => [
-    r.run20 ? row('ריצה רצופה של 20 דקות', !!S.flags.run20 || S.run.week > RUN_PLAN.length, S.flags.run20 ? 'הושלם' : `שלב ${Math.min(S.run.week, RUN_PLAN.length)}/${RUN_PLAN.length}`) : '',
-    r.pull ? row('מתח (במבדק)', cur.pull >= r.pull, `<b>${cur.pull}</b> / ${r.pull}`) : '',
-    r.push ? row('שכיבות סמיכה (במבדק)', cur.push >= r.push, `<b>${cur.push}</b> / ${r.push}`) : '',
-    r.t2k ? row('2000 מ׳', cur.t2k > 0 && cur.t2k <= r.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(r.t2k)}`) : ''
+    r.run20 ? row('ריצה רצופה של 20 דקות', !!S.flags.run20 || S.run.week > RUN_PLAN.length, S.flags.run20 ? 'הושלם' : `שלב ${Math.min(S.run.week, RUN_PLAN.length)}/${RUN_PLAN.length}`, 'run20') : '',
+    r.pull ? row('מתח (במבדק)', cur.pull >= r.pull, `<b>${cur.pull}</b> / ${r.pull}`, 'pull') : '',
+    r.push ? row('שכיבות סמיכה (במבדק)', cur.push >= r.push, `<b>${cur.push}</b> / ${r.push}`, 'push') : '',
+    r.t2k ? row('2000 מ׳', cur.t2k > 0 && cur.t2k <= r.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(r.t2k)}`, 't2k') : ''
   ].join('');
   const G_ = ELITE_GOAL;
   return `<div class="card"><h3>🎖️ הדרך לכושר קרבי עילית</h3>
@@ -1556,7 +1556,7 @@ function eliteCard() {
     ${next ? `<h3 class="mt goal">כדי לעלות לשלב ${next.n} (${next.name})</h3><ul class="ladder">${reqRows(next.req)}</ul>` : '<div class="banner good mt">אתה בשלב העילית. מכאן: לשמור על הכושר, לא להיפצע, ולהתקרב ליעדי הגיבוש.</div>'}
     ${hasBar() ? '' : '<div class="banner small mt">בלי מוט אי אפשר לבדוק מתח, ולכן אי אפשר לעלות לשלב 3. חתירה מתחת לשולחן בונה בסיס, אבל למתח צריך מוט: מוט למשקוף (בערך 60-120 ₪), או מתקן כושר בפארק.</div>'}
     <h3 class="mt goal">יעד: מוכן לגיבוש</h3>
-    <ul class="ladder">${row('מתח', cur.pull >= G_.pull, `<b>${cur.pull}</b> / ${G_.pull}`)}${row('שכיבות סמיכה', cur.push >= G_.push, `<b>${cur.push}</b> / ${G_.push}`)}${row('2000 מ׳', cur.t2k > 0 && cur.t2k <= G_.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(G_.t2k)}`)}${row('3000 מ׳', cur.t3k > 0 && cur.t3k <= G_.t3k, `<b>${cur.t3k ? fmtDur(cur.t3k) : '—'}</b> / ${fmtDur(G_.t3k)}`)}</ul>
+    <ul class="ladder">${row('מתח', cur.pull >= G_.pull, `<b>${cur.pull}</b> / ${G_.pull}`, 'pull')}${row('שכיבות סמיכה', cur.push >= G_.push, `<b>${cur.push}</b> / ${G_.push}`, 'push')}${row('2000 מ׳', cur.t2k > 0 && cur.t2k <= G_.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(G_.t2k)}`, 't2k')}${row('3000 מ׳', cur.t3k > 0 && cur.t3k <= G_.t3k, `<b>${cur.t3k ? fmtDur(cur.t3k) : '—'}</b> / ${fmtDur(G_.t3k)}`, 't3k')}</ul>
     <p class="small mt">בלי כפיפות בטן: הן לא ניבאו הצלחה בגיבוש, והצבא האמריקאי החליף אותן בפלאנק. את הבטן בונים כאן עם McGill ופלאנק צד. אין מספרים רשמיים לגיבוש; היעדים מבוססים על בוחן בר-אור והמלצות הכנה לגיבוש.</p></div>`;
 }
 function runCard() {

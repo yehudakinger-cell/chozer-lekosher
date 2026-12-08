@@ -541,3 +541,8 @@ details.principles[open]:not(.folding) summary::after { transform: rotate(180deg
 .modal-bg.closing .modal { animation: sheetOut .24s cubic-bezier(.4,0,.8,.4) forwards; }
 @keyframes fadeOut { to { opacity: 0; } }
 @keyframes sheetOut { to { transform: translateY(100%); } }
+
+/* tiles that open an explanation: same look, plus the press-in that buttons have */
+.hchip, .card.hero > .tag, .week > .day, .habit > i, .stat, .lgrid > div, .asum > div, .phases > div, .ladder li, .badge { transition: transform .12s ease; }
+.pressing { transform: scale(.97); }
+.habit > i.pressing { transform: scale(.85); }
