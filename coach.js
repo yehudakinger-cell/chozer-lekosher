@@ -74,10 +74,7 @@ const PAIN_SEV = [{ k: 1, n: 'קל (1-3)' }, { k: 2, n: 'בינוני (4-6)' }, 
 const PAIN_WHEN = [{ k: 'move', n: 'רק בתנועה מסוימת' }, { k: 'always', n: 'כל הזמן' }, { k: 'night', n: 'גם במנוחה / בלילה', red: true }];
 const area = k => PAIN_AREAS.find(a => a.k === k) || PAIN_AREAS[0];
 const painName = p => p.label || `${area(p.area).n} · ${(PAIN_TYPES.find(t => t.k === p.type) || {}).n || ''}`;
-// Red flags: stop training that body part / the whole session and get it checked.
-function painRed(p) {
-  return area(p.area).red || (PAIN_TYPES.find(t => t.k === p.type) || {}).red || p.when === 'night';
-}
+// painRed() lives in injuries.js.
 
 // Alternatives for swaps: same job, different load. The first one that does not load a painful area wins.
 const ALT = {
@@ -321,21 +318,7 @@ function adaptRun(rb, ci) {
 }
 
 // ---------- pain picker ----------
-function painPicker(pre, onDone, onCancel) {
-  const p = Object.assign({ area: null, type: 'dull', sev: 1, when: 'move' }, pre || {});
-  const row = (k, list) => `<div class="cio wrapit">${list.map(o => `<button class="chip ${p[k] === o.k ? 'on' : ''}" data-pk="${k}" data-v="${o.k}">${o.n}</button>`).join('')}</div>`;
-  const draw = () => modal(`<h2>איפה כואב?</h2>${row('area', PAIN_AREAS)}
-    <h3 class="mt">איך זה מרגיש?</h3>${row('type', PAIN_TYPES)}
-    <h3 class="mt">כמה חזק?</h3>${row('sev', PAIN_SEV)}
-    <h3 class="mt">מתי?</h3>${row('when', PAIN_WHEN)}
-    ${p.area && painRed(p) ? '<div class="banner">⚠️ זה סימן אדום. היום לא מתאמנים על האזור הזה, וכדאי להיבדק.</div>' : ''}
-    <button class="btn primary mt" id="pOk" ${p.area ? '' : 'disabled style="opacity:.5"'}>שמור</button><button class="btn ghost" id="pNo">ביטול</button>`, m => {
-    $$('[data-pk]', m).forEach(b => b.onclick = () => { const k = b.dataset.pk; p[k] = k === 'sev' ? +b.dataset.v : b.dataset.v; draw(); });
-    $('#pOk', m).onclick = () => { if (!p.area) return; closeModal(); p.d = today(); onDone(p); };
-    $('#pNo', m).onclick = () => { closeModal(); if (onCancel) onCancel(); };
-  });
-  draw();
-}
+// painPicker() lives in injuries.js.
 function recordPain(p, ex) {
   const c = C(), rec = Object.assign({}, p, { d: today(), ex: ex || null });
   c.pains.push(rec);
@@ -765,30 +748,7 @@ function activeInjuries() { return injuries().filter(x => !x.healed); }
 // (graded return to load; Ardern et al. 2016 return-to-sport consensus).
 function returning() { return injuries().filter(x => x.healed && daysAgo(x.healed) < 14); }
 
-// First aid for a fresh injury: PEACE & LOVE (Dubois & Esculier 2020, BJSM), and when to get checked now.
-function firstAidHtml(p) {
-  return `<h2>פציעה טרייה: מה עושים</h2>
-    <div class="banner">ללכת לרופא או למוקד עוד היום אם: אי אפשר לדרוך ולעשות 4 צעדים, יש עיוות או נפיחות גדולה ומהירה, נימול, מכה בראש, או כאב בחזה.</div>
-    <h3 class="mt">יומיים-שלושה ראשונים</h3><ul class="cues">
-      <li><b>מגינים:</b> לא מעמיסים על האזור 1-3 ימים. תנועה שלא כואבת זה בסדר.</li>
-      <li><b>מרימים:</b> את האזור מעל גובה הלב כשאפשר.</li>
-      <li><b>לוחצים:</b> תחבושת אלסטית לא הדוקה מדי נגד נפיחות.</li>
-      <li><b>בלי משככי דלקת ביומיים הראשונים</b> אם אפשר: הדלקת היא חלק מהריפוי. (על תרופות מחליטים עם רופא או הורה.)</li></ul>
-    <h3 class="mt">אחרי זה</h3><ul class="cues">
-      <li><b>עומס הדרגתי:</b> חוזרים לזוז ולהעמיס לפי הכאב. מה שלא מחמיר מותר.</li>
-      <li><b>תנועה אירובית בלי כאב</b> (הליכה, אופניים) מזרימה דם ועוזרת לריפוי.</li>
-      <li><b>אופטימיות:</b> רוב הפציעות האלה עוברות לגמרי.</li></ul>
-    <p class="small">האפליקציה תוריד מהאימונים כל תרגיל שמעמיס על ${esc(area(p.area).n)} עד שתסמן "החלמתי", ואז תחזיר אותם בהדרגה במשך שבועיים. (PEACE & LOVE, Dubois ו-Esculier, 2020)</p>`;
-}
 function isAcute(p) { return p.sev >= 2 || p.type === 'sharp' || p.type === 'swell' || painRed(p); }
-// Report from anywhere (home screen): saved as an active injury.
-function reportInjury() {
-  painPicker({}, p => {
-    injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
-    C().pains.push(Object.assign({}, p, { d: today(), ex: null })); save();
-    modal(firstAidHtml(p) + '<button class="btn primary mt" id="faOk">הבנתי</button>', m => { $('#faOk', m).onclick = () => { closeModal(); render(); }; });
-  });
-}
 function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.healed = today(); save(); syncReminder(); toast('מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3500); render(); } }
 function injuryCard() {
   const act = activeInjuries(), ret = returning();
@@ -797,20 +757,4 @@ function injuryCard() {
     ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(area(x.area).n)} (עוד ${14 - daysAgo(x.healed)} ימים)`).join(', ')}.</p>` : ''}
     ${!act.length && !ret.length ? '<p class="small">נפצעת באימון, בכדורגל או סתם ביום-יום? מדווחים כאן, והתוכנית מתאימה את עצמה עד שתחלים.</p>' : ''}</div>`;
 }
-// Mid-workout: "it hurts" on the current exercise.
-function painNow(it) {
-  painPicker({}, p => {
-    recordPain(p, it.ex);
-    if (isAcute(p)) injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d: today() }));
-    save();
-    const blocked = new Set(area(p.area).ex.concat([it.ex]));
-    const cur = W.steps[W.i].ii;
-    W.skipped[it.ex] = true;
-    W.steps = W.steps.filter((s, idx) => idx < W.i || !(blocked.has(s.it.ex) || s.ii === cur));
-    W.hist = [];
-    stopTimer();
-    const next = () => { if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); };
-    modal((isAcute(p) ? firstAidHtml(p) : '<h2>כאב קל: עוצרים את התרגיל</h2><p>כאב קל ועמום שלא מחמיר זה בסדר, אבל היום לא ממשיכים בתרגיל הזה.</p>') +
-      `<p class="small mt">יצאו מהאימון של היום התרגילים שמעמיסים על ${esc(area(p.area).n)}.</p><button class="btn primary mt" id="pnOk">ממשיכים</button>`, m => { $('#pnOk', m).onclick = () => { closeModal(); next(); }; });
-  });
-}
+// reportInjury() and painNow() live in injuries.js.

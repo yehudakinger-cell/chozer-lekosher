@@ -1,16 +1,15 @@
 {
- "v": "3.48",
- "code": 66,
+ "v": "3.49",
+ "code": 67,
  "shell": 2,
  "notes": [
-  "רצף, שלב, ימי השבוע, ריבועי 66 הימים, הסיכומים, שלבי הדרך ל-30 מתח והתגים: אפשר ללחוץ עליהם ולראות הסבר",
-  "המראה לא השתנה"
+  "ניקיון פנימי: הוסרו גרסאות ישנות וכפולות של דיווח פציעה ובחירת כאב. אין שינוי במה שרואים"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
   "app.js": "4493e370751060e1f323effb5e298f46057152b471f3c7b5bac19632ffebc490",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "003dc7d0ffb276017237a08c80cfd60205c929a7854b3ed45c2bb79f66bd3484",
+  "coach.js": "96bcd29800c4a9d2afe492124df92c7372d1f9d4364fd291c8190c8da92a3de9",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
   "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -27,6 +26,6 @@
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
   "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
-  "version.js": "19cb38ad573352dc589183c465b7684d597520a61d27116bceaf6aaa36b28505"
+  "version.js": "2a900c76f46a165b6774916341d624d2e1d343636fb316b1075c07e463da6e38"
  }
 }
