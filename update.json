@@ -1,14 +1,14 @@
 {
- "v": "3.50",
- "code": 68,
+ "v": "3.51",
+ "code": 69,
  "shell": 2,
  "notes": [
-  "דיווח חוזר על אותה פציעה מעדכן אותה במקום לרשום אותה פעמיים",
-  "פציעות כפולות שכבר נשמרו אוחדו לאחת"
+  "תזכורת גיבוי: פעם בחודש בבית, ובהגדרות רואים מתי היה הגיבוי האחרון",
+  "המשבצות הלחיצות עובדות גם עם קורא מסך ומקלדת"
  ],
  "files": {
   "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "fe14018e0797247069e64890c89f017dfeda296be384f6e61ce8c21838fc1ecf",
+  "app.js": "8c223d6b9ee1d84f5ea25651c8fc35f6b643a1bdd1b69fca9968879cf2468e13",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "45d344f60324b299e777f911b876cdcb284151e423995f1229636c8754b186e1",
   "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
@@ -21,12 +21,12 @@
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "8bbf5e224f5f1c409007562984c14fb30f26a9a4d706ac3456fd6d41078ce0b1",
-  "info.js": "4661ea2b942e6acee997d6937c95e94ccbb0a56cc9a9d44fb8f9efd7f2cbd3b6",
+  "info.js": "35d1b39d7a5c34575cb5cfb4ecd4f29413da30a92cddd0ab43f37ecddf07fe21",
   "injuries.js": "bdf7224badaef7023de5818562bb57bcae176e4a1eceedb42ac3ddd84f624ec3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
   "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
-  "version.js": "dbb9ff532099c2958df43585dd69c620804bac83a4bd1b0d16634ec344f7f37b"
+  "version.js": "3f8733f307d2ad6e6231e4126b650f1124613f8c4f46f97e18f8f39945d77b87"
  }
 }

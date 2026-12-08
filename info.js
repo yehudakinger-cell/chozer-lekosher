@@ -206,3 +206,20 @@ document.addEventListener('click', e => {
 // the same press-in feedback that buttons have
 document.addEventListener('pointerdown', e => { const t = infoTarget(e.target); if (t) t.classList.add('pressing'); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, () => $$('.pressing').forEach(x => x.classList.remove('pressing')), true));
+
+// Screen readers and keyboards: the tiles say they are buttons and open with Enter or Space.
+// tabindex adds no look: a tap never shows the focus ring (it is :focus-visible only).
+function markInfoTiles() {
+  $$(INFO_SEL).forEach(t => { if (!t.hasAttribute('role') && infoTarget(t) === t) { t.setAttribute('role', 'button'); t.tabIndex = 0; } });
+}
+let markQueued = false;
+new MutationObserver(() => { if (markQueued) return; markQueued = true; requestAnimationFrame(() => { markQueued = false; markInfoTiles(); }); })
+  .observe(document.body, { childList: true, subtree: true });
+markInfoTiles();
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button' && infoTarget(e.target) === e.target ? e.target : null;
+  if (!t) return;
+  e.preventDefault();
+  try { openInfo(t); } catch (err) { console.error(err); }
+});

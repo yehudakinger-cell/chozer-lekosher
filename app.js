@@ -578,7 +578,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${banner}${suggestBanner()}
+    ${banner}${suggestBanner()}${banner ? '' : backupBanner()}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -608,6 +608,8 @@ function renderHome() {
   wireSuggest();
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
+  if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
+  if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
   if ($('#mini')) $('#mini').onclick = () => preStart('mini');
   if ($('#altS')) $('#altS').onclick = () => preStart('strength');
@@ -640,6 +642,25 @@ function logOtherWorkout() {
       toast(`נרשם ✓${badges.length ? ' · תג חדש: ' + badges[0].t : ''}`, 3200);
     };
   });
+}
+// ---------- backup ----------
+// Data lives only on the phone. Export shares a text copy (WhatsApp to yourself, Drive, email).
+function exportBackup() {
+  const txt = JSON.stringify(Object.assign({}, S, { _tracks: loadTracks() }));
+  S.flags.lastBackup = dk(); save();
+  if (native('share', txt) === null && !window.Android) { modal(`<h3>גיבוי</h3><textarea style="min-height:200px">${esc(txt)}</textarea><button class="btn mt" id="ok">סגור</button>`, m => $('#ok', m).onclick = closeModal); }
+}
+function backupAge() {
+  const n = daysBetween(parseDk(S.flags.lastBackup), new Date());
+  return n === 0 ? 'היום' : n === 1 ? 'אתמול' : `לפני ${n} ימים`;
+}
+// Home nudge: after real progress exists (5 training days), once a month without a backup; "not now" waits 2 weeks.
+function backupBanner() {
+  const last = S.flags.lastBackup, snooze = S.flags.backupSnooze;
+  if (trainDays() < 5) return '';
+  if (last && daysBetween(parseDk(last), new Date()) < 30) return '';
+  if (snooze && daysBetween(parseDk(snooze), new Date()) < 14) return '';
+  return `<div class="banner"><b>💾 ${last ? `הגיבוי האחרון היה ${backupAge()}.` : 'עוד לא גיבית.'}</b><br>כל ההתקדמות שמורה רק בטלפון. גיבוי לוקח 10 שניות: שולחים לעצמך את הקובץ בוואטסאפ או בדרייב.<div class="row mt" style="gap:8px"><button class="btn small" id="bkNow">לגבות עכשיו</button><button class="btn small ghost" id="bkLater">לא עכשיו</button></div></div>`;
 }
 function weekStrip() {
   const today = new Date(), sun = addDays(today, -today.getDay());
@@ -1694,7 +1715,7 @@ function renderSettings() {
       <li><b>ריצה-הליכה הדרגתית:</b> קצב עלייה מהיר מדי ופציעות הם הסיבות העיקריות לנשירה מתוכניות ריצה למתחילים.</li>
     </ul></div>
     <div class="banner small">האפליקציה לא מחליפה רופא או פיזיותרפיסט. כאב חד או כאב במפרק = עוצרים. כדאי לבדוק אצל פיזיותרפיסט את סוג ה-pelvic tilt, את הכתפיים ואת שורש כף היד. כאב גב שמקרין לרגל, נימול או חולשה = לרופא לפני שממשיכים.</div>
-    <div class="card"><h3>גיבוי</h3><p class="small">הנתונים נשמרים רק בטלפון. כדאי לשמור גיבוי מדי פעם.</p>
+    <div class="card"><h3>גיבוי</h3><p class="small">הנתונים נשמרים רק בטלפון. כדאי לשמור גיבוי מדי פעם. <b style="color:var(--text)">${S.flags.lastBackup ? `גיבוי אחרון: ${backupAge()}.` : 'עוד לא גיבית.'}</b></p>
       <button class="btn" id="exp">ייצוא גיבוי (שיתוף)</button><button class="btn" id="imp">שחזור מגיבוי</button></div>
     <div class="card"><h3>אזור מסוכן</h3><button class="btn danger" id="reset">איפוס כל הנתונים</button></div>
     <p class="center small">חוזר לכושר · גרסה ${(window.APP_VER || {}).v || ''}</p><div id="upd" class="center small muted"></div></div>`;
@@ -1728,7 +1749,7 @@ function renderSettings() {
   };
   $('#tSnd').onclick = e => { S.settings.sound = !S.settings.sound; e.target.classList.toggle('on', S.settings.sound); e.target.setAttribute('aria-checked', S.settings.sound); save(); beep(); };
   $('#tVib').onclick = e => { S.settings.vib = !S.settings.vib; e.target.classList.toggle('on', S.settings.vib); e.target.setAttribute('aria-checked', S.settings.vib); save(); vib(80); };
-  $('#exp').onclick = () => { const txt = JSON.stringify(Object.assign({}, S, { _tracks: loadTracks() })); if (native('share', txt) === null && !window.Android) { modal(`<h3>גיבוי</h3><textarea style="min-height:200px">${esc(txt)}</textarea><button class="btn mt" id="ok">סגור</button>`, m => $('#ok', m).onclick = closeModal); } };
+  $('#exp').onclick = () => { exportBackup(); render(); };
   $('#imp').onclick = () => modal(`<h3>שחזור מגיבוי</h3><p class="small">הדבק כאן את טקסט הגיבוי. הנתונים הנוכחיים יוחלפו.</p><textarea id="impT" style="min-height:160px"></textarea><button class="btn primary mt" id="doImp">שחזר</button><button class="btn ghost" id="c">ביטול</button>`, m => {
     $('#c', m).onclick = closeModal;
     $('#doImp', m).onclick = () => { try { const d = JSON.parse($('#impT', m).value); if (!d || typeof d !== 'object' || !d.v) throw 0;
