@@ -132,6 +132,12 @@ const Fig3D = (() => {
     props.tableL = [boxM(72, 3, 90, 105 - 100, 100 - 117.5, 0, wood), boxM(3, FLOOR_Y - 119, 3, 137 - 100, 100 - (119 + FLOOR_Y) / 2, 40, post), boxM(3, FLOOR_Y - 119, 3, 137 - 100, 100 - (119 + FLOOR_Y) / 2, -40, post)];
     // low bench for seated exercises: seat top at y 164
     props.bench = [boxM(42, FLOOR_Y - 164, 44, 91 - 100, 100 - (164 + FLOOR_Y) / 2, 0, wood)];
+    // a low step (about 20 cm) for step-downs and heel drops
+    props.step = [boxM(42, FLOOR_Y - 176, 44, 91 - 100, 100 - (176 + FLOOR_Y) / 2, 0, wood)];
+    // wall behind the body (wall sits, tibialis raises)
+    props.wallB = [boxM(4, 160, 100, 59 - 100 - 2, 100 - (FLOOR_Y - 80), -30, wallM)];
+    // knee-high bench for the Copenhagen plank: a board on two legs at the far end, open underneath for the lower leg
+    props.lowbench = [boxM(50, 3, 44, 173 - 100, 100 - 160.5, 0, wood), boxM(3, FLOOR_Y - 162, 3, 192 - 100, 100 - (162 + FLOOR_Y) / 2, 18, post), boxM(3, FLOOR_Y - 162, 3, 192 - 100, 100 - (162 + FLOOR_Y) / 2, -18, post)];
 
     // gear carried by the body. pack: a loaded backpack on the back with straps over the shoulders, built in the
     // torso's own frame (y along hip to shoulder, +x the chest side). bags: one in each hand, hanging straight down.

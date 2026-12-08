@@ -39,8 +39,10 @@ const plusDays = n => dk(addDays(new Date(), n));
 function excused(k) { return C().excused.includes(k) || seriousInjuryOn(k); }
 function injuriesOn(k) { return (C().injuries || []).filter(x => x.d <= k && (!x.healed || x.healed > k)); }
 function injuredOn(k) { return injuriesOn(k).length > 0; }
-function seriousInjury(x) { return x.sev >= 3 || painRed(x); }
-function seriousInjuryOn(k) { return injuriesOn(k).some(seriousInjury); }
+// A strong injury freezes the streak until its rehab reaches strengthening (stage 3, date s3); from then it trains.
+// Past days keep the status they had, so reaching stage 3 never turns earlier frozen days into misses.
+function seriousInjury(x, k) { return (x.sev >= 3 || painRed(x)) && !(x.s3 && (typeof k !== 'string' || k >= x.s3)); }
+function seriousInjuryOn(k) { return injuriesOn(k).some(x => seriousInjury(x, k)); }
 
 // ---------- body map ----------
 // Each area lists the exercises that load it, and whether it is a leg (running) area.
@@ -95,7 +97,7 @@ const VARIATION = {
 };
 function altItem(it, to) {
   const o = { ex: to, sec: it.sec, sets: it.sets, rest: it.rest || 30, swapped: it.ex };
-  if (TIMED[to]) { o.secs = TIMED[to]; if (to === 'sideplank') o.sides = true; }
+  if (TIMED[to]) { o.secs = TIMED[to]; if (to === 'sideplank' || EX[to].perSide) o.sides = true; }
   else o.reps = tgt(to, DEF_REPS[to] || it.reps || 8);
   return o;
 }
@@ -117,8 +119,8 @@ function defaultCI() {
   const ci = { sleep: 'ok', energy: 'ok', mind: 'calm', body: 'ok', pains: [], sick: null };
   const healedAt = a => ((C().injuries || []).filter(x => x.healed && x.area === a).map(x => x.healed).sort().pop() || '');
   const recent = C().pains.filter(p => daysAgo(p.d) <= 2 && p.sev >= 2 && p.d > healedAt(p.area));
-  const act = (C().injuries || []).filter(x => !x.healed);
-  if (act.length) { ci.body = 'pain'; ci.pains = act.map(x => ({ area: x.area, type: x.type, sev: x.sev, when: x.when, d: x.d, site: x.site, mech: x.mech, label: x.label, side: x.side })); ci.carried = true; }
+  const act = (C().injuries || []).filter(x => !x.healed && !(x.stage >= 5));
+  if (act.length) { ci.body = 'pain'; ci.pains = act.map(x => ({ area: x.area, type: x.type, sev: x.sev, when: x.when, d: x.d, site: x.site, mech: x.mech, label: x.label, side: x.side, stage: x.stage })); ci.carried = true; }
   else if (recent.length) { ci.body = 'pain'; ci.pains = [recent[recent.length - 1]]; ci.carried = true; }
   const t = C().checkins.find(x => x.d === today());
   if (t) Object.assign(ci, JSON.parse(JSON.stringify(t)), { carried: false });
@@ -145,7 +147,7 @@ function blockReason(ci) {
   if (ci.pains.some(p => p.site === 'head')) return { t: 'מכה בראש: אין אימונים עד שאין תסמינים', why: 'חשד לזעזוע מוח: מנוחה מכל ספורט עד שאין כאב ראש, סחרחורת או רגישות לאור, וחזרה רק באישור רופא. כשעובר מסמנים "החלמתי" ומתחילים בהדרגה. היום לא נחשב פספוס.', excuse: true, hard: true };
   if (ci.pains.some(p => p.mech === 'weak')) return { t: 'חולשה פתאומית: היום לא מתאמנים, ונבדקים', why: 'חולשה היא לא כאב אימון רגיל. רופא בהקדם. היום לא נחשב פספוס.', excuse: true, hard: true };
   if (ci.body === 'sick' && ci.sick === 'below') return { t: 'היום לא מתאמנים. חום או תסמינים מתחת לצוואר = מנוחה מלאה', why: 'אימון עם חום מאריך את המחלה ומסוכן ללב ("בדיקת הצוואר", ACSM). היום לא נחשב פספוס.', excuse: true };
-  const red = ci.pains.find(painRed);
+  const red = ci.pains.find(p => painRed(p) && !(p.stage >= 3));
   if (red) return {
     t: area(red.area).k === 'chest' ? 'כאב בחזה: לא מתאמנים, ופונים לרופא' : `${area(red.area).n}: ${red.when === 'night' ? 'כאב גם במנוחה ובלילה' : (PAIN_TYPES.find(x => x.k === red.type) || {}).n}`,
     why: area(red.area).k === 'chest' ? 'כאב בחזה צריך בדיקה לפני כל מאמץ. אם יש גם קוצר נשימה או סחרחורת: מיד לרופא.' : 'זה סימן אדום, לא כאב רגיל של אימון. היום מנוחה, ואם זה לא עובר תוך 2-3 ימים: רופא או פיזיותרפיסט. היום לא נחשב פספוס.', excuse: true
@@ -170,6 +172,14 @@ function adaptStrength(items, ci, kind) {
   });
   // today's pain: remove or swap what loads the area
   if (ci && ci.body === 'pain') ci.pains.forEach(p => {
+    if (p.stage >= 3) {
+      const a = area(p.area), set = new Set(a.ex), s = p.stage;
+      // strengthening stage: no jumps, sprints or full Nordics for the area yet (they come back in stage 4)
+      if (s === 3) out = out.filter(x => !(set.has(x.ex) && PLYO.includes(x.ex)));
+      out.forEach(x => { if (set.has(x.ex)) { if (s === 3 && isMain(x)) x.sets = Math.max(1, x.sets - 1); x.amrap = false; x.note = [`${a.n} בשיקום (שלב ${s}): עד 3 מתוך 10 ולא מחמיר`, x.note].filter(Boolean).join(' · '); } });
+      ch.push({ t: `${a.n}: שלב ${s} בשיקום, התרגילים של האזור חוזרים`, why: s === 3 ? 'בשלב החיזוק האזור כבר עובד: סט אחד פחות בתרגילים שלו, בלי סט אחרון עד הסוף, ובלי קפיצות וספרינטים עד שלב 4.' : 'בשלב החזרה למגרש כמעט הכול חוזר, כולל קפיצות. רק בלי סט אחרון עד הסוף.' });
+      return;
+    }
     const a = area(p.area), blocked = new Set(a.ex);
     // One side hurt: single-leg exercises stay for the healthy leg (cross-education keeps some strength in the injured one; Manca 2017).
     const oneSide = p.side === 'R' || p.side === 'L';
@@ -200,16 +210,20 @@ function adaptStrength(items, ci, kind) {
   const sp = injuries().filter(x => x.mech === 'sprain' && (x.area === 'ankle' || x.area === 'knee' || x.area === 'foot') && daysAgo(x.d) >= 3 && daysAgo(x.d) < 42);
   if (sp.length && kind !== 'mini' && !out.some(x => x.ex === 'balance')) {
     const sd = sp[0].side === 'R' || sp[0].side === 'L';
-    out.push(Object.assign({ ex: 'balance', sec: 'עיקרי', secs: 30, sets: 3, sides: !sd, rest: 15 }, sd ? { note: `על רגל ${sp[0].side === 'R' ? 'ימין' : 'שמאל'} (שנפגעה)` } : {}));
+    const bal = Object.assign({ ex: 'balance', sec: 'עיקרי', secs: 30, sets: 3, sides: !sd, rest: 15 }, sd ? { note: `על רגל ${sp[0].side === 'R' ? 'ימין' : 'שמאל'} (שנפגעה)` } : {});
+    const cd = out.findIndex(x => x.sec === 'שחרור'); out.splice(cd < 0 ? out.length : cd, 0, bal);
     ch.push({ t: 'נוסף: עמידה על רגל אחת', why: `אחרי נקע, 6 שבועות של שיווי משקל מורידים נקע חוזר בכמעט חצי. עוד ${Math.ceil((42 - daysAgo(sp[0].d)) / 7)} שבועות.` });
   }
   if (!out.some(isMain)) out.push({ ex: 'deadbug', sec: 'עיקרי', reps: 6, sets: 2, rest: 30 }, { ex: 'hipflex', sec: 'שחרור', secs: 30, sets: 1, sides: true, rest: 5 });
+  ch.push(...rehabAddOns(out, kind));
+  { const r = fbAdaptStrength(out, kind); out = r.out; ch.push(...r.ch); }
   if (kind === 'mini') return { items: out, ch };
   // short mode (no time / exams): keep the main work, trim the rest
   const shortOn = c.shortUntil && c.shortUntil >= today();
   if (shortOn) {
     let w = 0;
-    out = out.filter(x => x.sec === 'חימום' ? w++ < 2 : x.sec !== 'ליבה (McGill)' || x.ex === 'curlup');
+    let pv = 0;
+    out = out.filter(x => x.sec === 'חימום' ? w++ < 2 : x.sec.startsWith('מניעת פציעות') ? pv++ < 2 : x.sec !== 'ליבה (McGill)' || x.ex === 'curlup');
     out.forEach(x => { if (isMain(x)) x.sets = Math.min(x.sets, 2); });
     ch.push({ t: 'גרסה קצרה: עיקר האימון בלבד, עד 2 סטים', why: `${c.shortWhy || 'תקופה עמוסה'}. אימון קצר שומר על הכוח לאורך שבועות (Spiering 2021). עד ${c.shortUntil.split('-').reverse().slice(0, 2).join('/')}.` });
   }
@@ -264,7 +278,8 @@ function adaptRun(rb, ci) {
   const ch = [];
   if (!rb || !rb.phases) return { rb, ch };
   const o = Object.assign({}, rb, { phases: rb.phases.map(p => Object.assign({}, p)) });
-  const legPain = (ci.pains || []).filter(p => area(p.area).leg);
+  const legPain = (ci.pains || []).filter(p => area(p.area).leg && !(p.stage >= 3));
+  const staged = (ci.pains || []).filter(p => area(p.area).leg && p.stage >= 3);
   if (rb.type === 'ruck' && (ci.pains || []).length) {
     o.phases.forEach(p => { if (p.n && p.n.startsWith('מסע')) p.n = 'הליכה מהירה בלי תיק'; });
     ch.push({ t: 'מסע בלי תיק היום', why: 'יש כאב: הליכה כן, משקל על הגוף לא, עד שזה עובר.' });
@@ -276,6 +291,13 @@ function adaptRun(rb, ci) {
     o.noTT = true; o.tt = undefined; o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p);
     ch.push({ t: `חזרה הדרגתית לריצה (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: `אחרי פציעה ברגל: ${Math.round(f * 100)}% מזמן הריצה${wk1 ? ', בלי קטעים מהירים' : ''}, ובלי מבחנים עד שהשבועיים נגמרים.` });
   }
+  if (staged.length) {
+    const s = Math.min(...staged.map(p => p.stage)), f = s === 3 ? 0.5 : 0.8;
+    o.phases.forEach(p => { if (p.k === 'run' && p.s) p.s = Math.max(60, Math.round(p.s * f / 30) * 30); if (s === 3 && p.k === 'fast') { Object.assign(p, { k: 'run', s: p.s || 90, n: 'ריצה קלה (במקום מהיר)' }); delete p.m; } });
+    o.noTT = true; o.tt = undefined; o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p);
+    ch.push({ t: s === 3 ? 'שיקום שלב 3: חצי ריצה, רק קלה' : 'שיקום שלב 4: 80% מהריצה, קטעים מהירים מותרים', why: s === 3 ? 'בשלב החיזוק בודקים שריצה קלה לא מעוררת כאב. עד 3 מתוך 10 ולא מחמיר למחרת: ממשיכים. בלי מבחנים עד סוף השיקום.' : 'בשלב החזרה למגרש מוסיפים מהירות בהדרגה (Taberner 2019). בלי מבחנים עד סוף השיקום.' });
+  }
+  fbAdaptRun(o, ch);
   const worst = legPain.reduce((m, p) => Math.max(m, p.sev), 0);
   if (worst >= 3) return { rb: o, ch: [{ t: 'כאב חזק ברגל: לא רצים היום', why: 'ריצה היא אלפי נחיתות על הרגל. היום עדיף אימון כוח לפלג גוף עליון או מנוחה.' }], block: true };
   const rd = readiness(ci);
@@ -739,6 +761,19 @@ function coachStart(kind, ci, rb) {
 ].forEach(([k, ex]) => { const a = area(k); ex.forEach(e => { if (!a.ex.includes(e)) a.ex.push(e); }); });
 Object.assign(ALT, { dips: ['pushup', 'pushplus'], wdips: ['dips', 'pushup', 'pushplus'], wpullup: ['pullup', 'negative', 'tablerow'], nordic: ['bridge', 'sideleg'], broadjump: ['squat', 'bridge'], bearcrawl: ['deadbug', 'birddog'] });
 Object.assign(TIMED, { bearcrawl: 30 });
+[['hamstring', ['slrdl', 'slbridge', 'extender', 'hopstick', 'fifacut', 'fifarun']], ['abs', ['copenhagen', 'addsqueeze', 'kneedrive', 'fifacut', 'plank']],
+ ['hip', ['copenhagen', 'addsqueeze', 'slbridge', 'slrdl', 'stepdown', 'wallsit', 'kneedrive', 'hopstick', 'revnordic', 'fifacut']],
+ ['knee', ['wallsit', 'stepdown', 'hopstick', 'pogo', 'revnordic', 'fifacut', 'nordic']], ['shin', ['pogo', 'hopstick', 'tibraise', 'fifarun', 'fifacut']],
+ ['calf', ['soleus', 'heeldrop', 'pogo', 'hopstick', 'fifarun', 'fifacut']], ['ankle', ['soleus', 'heeldrop', 'pogo', 'hopstick', 'stepdown', 'tibraise', 'fifacut', 'fifarun']],
+ ['foot', ['soleus', 'heeldrop', 'pogo', 'hopstick', 'tibraise', 'fifarun', 'fifacut']], ['lowback', ['slrdl', 'plank', 'revnordic']], ['neck', ['neckiso']],
+ ['shoulder', ['plank', 'copenhagen']], ['elbow', ['plank']]
+].forEach(([k, ex]) => { const a = area(k); ex.forEach(e => { if (!a.ex.includes(e)) a.ex.push(e); }); });
+Object.assign(ALT, { copenhagen: ['addsqueeze', 'sideleg'], addsqueeze: ['sideleg'], slrdl: ['slbridge', 'bridge'], slbridge: ['bridge', 'sideleg'], hopstick: ['balance', 'calf'], pogo: ['calf', 'soleus'],
+  stepdown: ['wallsit', 'bridge'], wallsit: ['bridge'], soleus: ['calf', 'shortfoot'], heeldrop: ['soleus', 'calf'], tibraise: ['shortfoot'], revnordic: ['wallsit', 'deadbug'], kneedrive: ['deadbug'], plank: ['deadbug', 'sideplank'], extender: ['bridge'] });
+Object.assign(TIMED, { wallsit: 30, pogo: 20, plank: 30, anklealpha: 45, fifarun: 120, fifacut: 60 });
+Object.assign(DEF_REPS, { copenhagen: 5, addsqueeze: 5, slrdl: 8, slbridge: 10, extender: 8, stepdown: 8, hopstick: 5, soleus: 12, heeldrop: 10, tibraise: 12, kneedrive: 5, revnordic: 4, neckiso: 3 });
+// jumps, sprints and full Nordics: back for an injured area only from rehab stage 4
+const PLYO = ['broadjump', 'hopstick', 'pogo', 'fifacut', 'nordic'];
 Object.assign(DEF_REPS, { dips: 5, nordic: 3, broadjump: 3 });
 
 // Injury log: an injury stays active (and comes into every check-in) until you mark it healed.
@@ -746,15 +781,20 @@ function injuries() { const c = C(); return c.injuries = c.injuries || []; }
 function activeInjuries() { return injuries().filter(x => !x.healed); }
 // Return to training: 14 days after "healed", the area's exercises come back gradually
 // (graded return to load; Ardern et al. 2016 return-to-sport consensus).
-function returning() { return injuries().filter(x => x.healed && daysAgo(x.healed) < 14); }
+function returning() { return injuries().filter(x => x.healed && !x.rtp && daysAgo(x.healed) < 14); }
+// Healed in the last 6 weeks, with a rehab track: the area's prevention exercises stay in strength sessions.
+function preventing() { const seen = new Set(); return injuries().filter(x => x.healed && daysAgo(x.healed) < 42 && rehabTrack(x)).filter(x => { const k = rehabTrack(x).k; if (seen.has(k)) return false; seen.add(k); return true; }); }
 
 function isAcute(p) { return p.sev >= 2 || p.type === 'sharp' || p.type === 'swell' || painRed(p); }
-function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.healed = today(); save(); syncReminder(); toast('מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3500); render(); } }
+function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.rtp = rehabStage(x) >= 5; x.healed = today(); save(); syncReminder(); toast(x.rtp ? 'סיימת שיקום מלא! 6 שבועות של תרגילי מניעה לאזור נכנסים לאימוני הכוח.' : rehabTrack(x) ? 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה, ותרגילי מניעה נכנסים ל-6 שבועות.' : 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3800); render(); } }
 function injuryCard() {
   const act = activeInjuries(), ret = returning();
   return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>
-    ${act.length ? `<ul class="chg">${act.map(x => `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><button class="btn small mt" onclick="healInjury(${x.id})">החלמתי</button></li>`).join('')}</ul>` : ''}
+    ${act.length ? `<ul class="chg">${act.map(x => { const t = rehabTrack(x), s = rehabStage(x); return t
+      ? `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · שיקום: שלב ${s} מתוך 5, ${esc(stageName(x))}.</span><div class="rbar"><i style="width:${s * 20}%"></i></div><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="preStart('rehab')">🩹 שיקום היום</button><button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button></div></li>`
+      : `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><button class="btn small mt" onclick="healInjury(${x.id})">החלמתי</button></li>`; }).join('')}</ul>` : ''}
     ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(area(x.area).n)} (עוד ${14 - daysAgo(x.healed)} ימים)`).join(', ')}.</p>` : ''}
+    ${preventing().length ? `<p class="small">🛡️ מניעה אחרי פציעה: ${preventing().map(x => `${esc(rehabTrack(x).n)} (עוד ${Math.ceil((42 - daysAgo(x.healed)) / 7)} שבועות)`).join(', ')}. התרגילים נכנסים לאימוני הכוח.</p>` : ''}
     ${!act.length && !ret.length ? '<p class="small">נפצעת באימון, בכדורגל או סתם ביום-יום? מדווחים כאן, והתוכנית מתאימה את עצמה עד שתחלים.</p>' : ''}</div>`;
 }
 // reportInjury() and painNow() live in injuries.js.

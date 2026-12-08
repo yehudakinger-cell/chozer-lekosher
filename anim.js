@@ -58,7 +58,7 @@ function ensureFigDefs() {
 }
 const FLOOR_Y = 191;
 // drawn from the front, not the side: left and right limbs stay close together in depth
-const FLAT3D = ['sideleg', 'sideplank', 'extrot', 'armcircle'];
+const FLAT3D = ['sideleg', 'sideplank', 'extrot', 'armcircle', 'copenhagen'];
 
 function blend(p, q, k) {
   const out = {};
@@ -172,6 +172,12 @@ class DemoAnim {
     (this.a.props || []).forEach(p => {
       if (p === 'floor') el('line', { x1: 4, y1: 191, x2: 196, y2: 191, class: 'prop' }, g);
       if (p === 'wall') el('line', { x1: 141, y1: 60, x2: 141, y2: 191, class: 'prop' }, g);
+      if (p === 'wallB') el('line', { x1: 59, y1: 60, x2: 59, y2: 191, class: 'prop' }, g);  // wall behind the body
+      if (p === 'step') el('path', { d: 'M70,191 L70,176 L112,176 L112,191', class: 'prop', fill: 'none' }, g);
+      if (p === 'lowbench') { // knee-high bench for the Copenhagen plank, open underneath
+        el('line', { x1: 148, y1: 159, x2: 198, y2: 159, class: 'prop bar' }, g);
+        el('line', { x1: 192, y1: 159, x2: 192, y2: 191, class: 'prop thin' }, g);
+      }
       if (p === 'tableL') {
         el('line', { x1: 69, y1: 116, x2: 141, y2: 116, class: 'prop bar' }, g);
         el('line', { x1: 137, y1: 116, x2: 137, y2: 191, class: 'prop thin' }, g);

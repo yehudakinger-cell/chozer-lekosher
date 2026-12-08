@@ -1,32 +1,35 @@
 {
- "v": "3.51",
- "code": 69,
+ "v": "3.52",
+ "code": 70,
  "shell": 2,
  "notes": [
-  "תזכורת גיבוי: פעם בחודש בבית, ובהגדרות רואים מתי היה הגיבוי האחרון",
-  "המשבצות הלחיצות עובדות גם עם קורא מסך ומקלדת"
+  "⚽ מצב כדורגל: חימום FIFA 11+, ימי אימון ומשחק, ספרינטים, וקופנהגן ונורדי מהשלב הראשון",
+  "🩹 שיקום פציעות ב-5 שלבים עם תנאי מעבר, ו-6 שבועות של תרגילי מניעה אחרי ההחלמה",
+  "19 תרגילי חיזוק חדשים, וחיזוקים קטנים בחימום ובעוגן היומי"
  ],
  "files": {
-  "anim.js": "680527bd86f36986ef1f6e25a4595f3fbfd78dadac10767dd8ed7798cf953054",
-  "app.js": "8c223d6b9ee1d84f5ea25651c8fc35f6b643a1bdd1b69fca9968879cf2468e13",
+  "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
+  "app.js": "55db1a52c0e4f2ba66cc7ca962856afe7cc3cd9e69f58a024def5ae1aa230bcb",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "45d344f60324b299e777f911b876cdcb284151e423995f1229636c8754b186e1",
-  "exercises.js": "34d4cdcf8b5eb024e7855f30fcc896cd454b8eecb5d27631bec605ed0e65b205",
-  "fig3d.js": "e46099cc3119509d76ba6ba323f0b3dca4ca754d2fb4ae81eba40b3f1549e26d",
+  "coach.js": "0046edfe7e0028be3990705ffab8e746f85b09533710c14bdff5c0ced50dcee5",
+  "exercises.js": "e5e4850c454bddbd1a25878143fb236b95817d7731a17bb7438c21e8e1e3769a",
+  "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
   "fonts/karantina-lat.woff2": "e25d8653a0b302d15fc973ee094b31752938b82f84b3e75e8f1c51fc589a1e6a",
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
+  "football.js": "cd3b7a38d49595c566cf00c409d82c60f41ae303aecaf74c90d9150d47232739",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
-  "index.html": "8bbf5e224f5f1c409007562984c14fb30f26a9a4d706ac3456fd6d41078ce0b1",
-  "info.js": "35d1b39d7a5c34575cb5cfb4ecd4f29413da30a92cddd0ab43f37ecddf07fe21",
-  "injuries.js": "bdf7224badaef7023de5818562bb57bcae176e4a1eceedb42ac3ddd84f624ec3",
+  "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
+  "info.js": "ec41361940676f2749c92f349ef03c7759b72a2545d0beb56d794c79a632a0d8",
+  "injuries.js": "84e404be0afead2e9e68b420e79d6b7f7c9ff1d696cbd26f725b962abc225708",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
+  "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
-  "style.css": "c983f9327a449fa8eda1abdc14088eb7a06be025108ecc1ed3cb7c6638bf2498",
-  "version.js": "3f8733f307d2ad6e6231e4126b650f1124613f8c4f46f97e18f8f39945d77b87"
+  "style.css": "0ec25826acdf1a2130a37ff3d745eac95b837e300b29dc95da6b59f61f67650b",
+  "version.js": "ac49f80bfdeb1389e2eafb83b96df9ba904c422ba678627e41584e84c2b65316"
  }
 }

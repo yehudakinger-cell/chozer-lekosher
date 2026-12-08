@@ -3,7 +3,7 @@
 // open a short sheet that explains them. Nothing here changes how they look: the click is delegated,
 // and the only visual is the same small press-in that real buttons have.
 
-const INFO_SESSION = { strength: 'אימון כוח', run: 'ריצה', mini: 'גרסת 5 דקות', test: 'מבדק', free: 'ריצה חופשית', other: 'ספורט אחר' };
+const INFO_SESSION = { rehab: 'שיקום', fifa: 'חימום 11+‎', strength: 'אימון כוח', run: 'ריצה', mini: 'גרסת 5 דקות', test: 'מבדק', free: 'ריצה חופשית', other: 'ספורט אחר' };
 const dayLabel = d => `יום ${DAYNAMES[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`;
 const infoList = items => `<ul class="notes">${items.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`;
 

@@ -258,7 +258,7 @@ function painPicker(pre, onDone, onCancel) {
 
 // Acute leg injury in its first week: walking yes, running no.
 const FRESH_MECH = ['sprain', 'pop', 'fall', 'swelling'];
-const UNI_LEG = ['calf', 'sideleg']; // not split squat: the back foot still loads the injured side
+const UNI_LEG = ['calf', 'sideleg', 'slrdl', 'slbridge', 'stepdown', 'hopstick', 'heeldrop', 'kneedrive', 'extender']; // not split squat: the back foot still loads the injured side
 const PAIRED = ['shoulder', 'elbow', 'wrist', 'hip', 'hamstring', 'knee', 'shin', 'calf', 'ankle', 'foot'];
 // Point pain on a bone from running load: possible bone stress injury (Warden 2014). No running until checked, whatever the severity.
 const BONE_SITES = ['shininner', 'shinfront', 'forefoot', 'foottop'];
@@ -281,8 +281,10 @@ const NOT_INJURY = p => ['stiff', 'cramp', 'blister'].includes(p.mech) || p.site
 const injKey = x => x.label || x.area + '|' + x.type;
 function addInjury(p, d) {
   const same = activeInjuries().find(x => injKey(x) === injKey(p));
-  if (!same) { injuries().push(Object.assign({ id: Date.now(), healed: null }, p, { d })); return false; }
-  Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d });
+  if (!same) { const x = Object.assign({ id: Date.now(), healed: null }, p, { d }); delete x.stage; rehabInit(x); injuries().push(x); return false; }
+  const prev = rehabStage(same);
+  Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d, stage: prev, stageAt: same.stageAt });
+  rehabInit(same, prev);
   return true;
 }
 // Copies saved before this fix are merged into one, on launch. Returns true when something changed.

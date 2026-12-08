@@ -503,7 +503,226 @@ EX.wdips = Object.assign({}, EX.dips, { name: 'מקבילים עם משקל', ta
   why: 'אחרי 15 מקבילים מוסיפים משקל (תיק על הגב) ועובדים ב-6 חזרות כבדות, כדי להמשיך להתחזק.',
   easier: 'פחות משקל.', harder: 'קילו אחד נוסף.', yt: 'weighted dips backpack' });
 EX.wdips.anim = Object.assign({}, EX.dips.anim, { gear: ['pack'] });
-const LIBRARY_ORDER = ['wpullup', 'wdips', 'dips', 'nordic', 'broadjump', 'bearcrawl', 'ruck', 'bridge', 'split', 'sideleg', 'shortfoot', 'calf', 'negative', 'pullup', 'tablerow', 'scappull', 'pushup', 'pushplus', 'pike', 'yraise', 'extrot', 'birddog', 'sideplank', 'curlup', 'catcamel', 'deadbug', 'wristprep', 'wristext', 'carry', 'hipflex', 'squat', 'march', 'armcircle', 'hang', 'run', 'walk'];
+// ---------- football and injury care (v3.52): prehab, rehab and FIFA 11+ ----------
+// Copenhagen plank, seen from the front like the side plank: forearm down, top leg on a low bench at the right,
+// the bottom leg comes up under the bench to meet it.
+const COP_UP = P(SP_UP, { h: [114.5, 111], t: 265, hn: [110, 96.5], fn: [180, 116], ff: [175, 131] });
+const COP_DOWN = P(SP_DOWN, { h: [116, 134], t: 240, hn: [114.7, 119.9], fn: [180, 116], ff: [178, 147] });
+// Single-leg Romanian deadlift: hinge on the near leg, the far leg goes back in line with the torso.
+const SLRDL_TOP = P(STAND, { ff: [94, 140], ffa: 60 });
+const SLRDL_BOT = { h: [94, 84], t: 95, hd: 0, hn: [142, 128], hf: [140, 128], fn: [100, 148], ff: [30, 90], ffa: 0, kb: -1, eb: 1 };
+// Single-leg bridge: like the bridge, the far leg straight in line with the near thigh.
+const SLB_DOWN = P(BRIDGE_DOWN, { ff: [166, 120], ffa: 160 });
+const SLB_UP = P(BRIDGE_UP, { ff: [163.4, 103.3], ffa: 160 });
+// Askling extender: on the back, hands hold the thigh up at 90 degrees, the knee straightens.
+const EXT_BENT = { h: [105, 140], t: 270, hd: 0, hn: [100, 115], hf: [102, 117], fn: [138, 107], fa: 180, ff: [171, 146], ffa: 180, kb: -1, eb: 1 };
+const EXT_STRAIGHT = P(EXT_BENT, { fn: [112, 75], fa: 200 });
+// Forward step-down from a low step: the near leg stands on the step, the far heel lowers to the floor in front.
+const STEP_TOP = { h: [95, 67], t: 178, hd: 0, hn: [100, 72], hf: [92, 72], fn: [95, 133], ff: [108, 130], ffa: 90, kb: -1, eb: 1 };
+const STEP_BOT = { h: [100, 84], t: 170, hd: 0, hn: [120, 84], hf: [116, 86], fn: [95, 133], ff: [122, 146], ffa: 110, kb: -1, eb: 1 };
+// Wall sit: back on a wall behind the body (wallB at the left), thighs level, shins upright.
+const WS_TOP = { h: [67, 92], t: 180, hd: 0, hn: [80, 100], hf: [78, 100], fn: [100, 148], ff: [98, 148], kb: -1, eb: 1 };
+const WS_DOWN = P(WS_TOP, { h: [67, 113], hn: [92, 110], hf: [90, 110] });
+// Single-leg hop and stick, straight up: the far foot stays up behind.
+const HOP_STAND = P(STAND, { ff: [88, 128], ffa: 20 });
+const HOP_LOAD = { h: [96, 92], t: 160, hd: 0, hn: [80, 100], hf: [82, 100], fn: [100, 148], ff: [86, 132], ffa: 20, kb: -1, eb: 1 };
+const HOP_AIR = { h: [100, 66], t: 175, hd: 0, hn: [125, 40], hf: [122, 42], fn: [101, 132], fa: 50, ff: [88, 114], ffa: 20, kb: -1, eb: 1 };
+const HOP_LAND = P(HOP_LOAD, { hn: [128, 80], hf: [126, 82] });
+// Pogo hops: small, stiff bounces off the balls of the feet; the heels never touch down.
+const POGO_TOE = P(STAND, { fp: 1, h: [100, 77], hn: [106, 82], hf: [94, 82], fn: [100, 142], ff: [98, 142], fa: 30, ffa: 30 });
+const POGO_AIR = P(POGO_TOE, { fp: 0, h: [100, 70], hn: [106, 75], hf: [94, 75], fn: [100, 136], ff: [98, 136], fa: 35, ffa: 35 });
+// Bent-knee (soleus) calf raise at the wall.
+const SOL_DOWN = P(CALF_DOWN, { h: [96, 87], hn: [140, 48], hf: [140, 52] });
+const SOL_UP = P(SOL_DOWN, { h: [96, 77], hn: [140, 40], hf: [140, 44], fn: [100, 138], ff: [98, 138], fa: 37 });
+// Eccentric heel drop off the edge of a step: up on both feet, the near heel lowers slowly below the step.
+const HD_UP = { h: [67, 61.5], t: 178, hd: 0, hn: [76, 66], hf: [70, 66], fn: [66.2, 127.2], fa: 45, ff: [64.2, 127.2], ffa: 45, kb: -1, eb: 1 };
+const HD_DOWN = P(HD_UP, { h: [65, 74], hn: [74, 78], hf: [68, 78], fn: [64, 139.7], fa: 115, ff: [60, 122], ffa: 20 });
+// Tibialis raise: back on the wall behind, heels a step out, the front of the feet lift.
+const TIB_DOWN = { h: [76, 85], t: 188, hd: 0, hn: [72, 90], hf: [68, 90], fn: [100, 148], ff: [98, 148], fa: 90, kb: -1, eb: 1 };
+const TIB_UP = P(TIB_DOWN, { fa: 135, ffa: 135 });
+// Ankle alphabet: sitting on the bench, the near leg held out straight, only the ankle moves.
+const ALPHA = { h: [91, 117], t: 180, hd: 0, hn: [84, 120], hf: [82, 120], fn: [155, 112], fa: 90, ff: [125, 148], ffa: 90, kb: -1, eb: 1 };
+// Reverse Nordic: kneeling, the body leans back in one straight line from the knees.
+const RN_UP = P(NORD_UP, { hn: [148, 66], hf: [146, 68] });
+const RN_DOWN = P(NORD_UP, { h: [81.1, 116], t: 215, hn: [103, 72], hf: [101, 74] });
+// Forearm plank: elbows under the shoulders, one straight line from heels to head.
+const PLANK = { h: [98.8, 126.6], t: 100.8, hd: 0, hn: [170, 146], hf: [167, 146], fn: [34, 139], ff: [34, 139], fa: 0, kb: -1, eb: 1 };
+
+Object.assign(EX, {
+  copenhagen: {
+    name: 'קופנהגן (מפשעה)', type: 'reps', perSide: true, tag: 'מניעת פציעות',
+    why: 'מחזק את המקרבים, שרירי המפשעה, שנפגעים הרבה בכדורגל בבעיטות ובשינויי כיוון. בניסוי על 652 שחקנים (Harøy 2019), 3 סטים קצרים בשבוע הורידו בעיות מפשעה ב-41%. מתחילים בגרסה הקצרה: הברך על הספסל.',
+    cues: ['שוכבים על הצד, מרפק מתחת לכתף', 'הרגל העליונה על ספסל או ספה: בהתחלה הברך, אחר כך כף הרגל', 'מרימים את האגן עד קו ישר, והרגל התחתונה עולה לגעת בספסל מלמטה', 'יורדים לאט, 3 שניות'],
+    mistakes: ['האגן נופל אחורה', 'לעלות בקפיצה', 'להתחיל ישר בגרסה הארוכה, שמעמיסה מאוד על המפשעה'],
+    easier: 'גרסה קצרה: הברך על הספסל ולא כף הרגל. או רק להחזיק למעלה 10 שניות.', harder: 'כף הרגל על הספסל (גרסה ארוכה), ואחר כך עצירה של 2 שניות למעלה.',
+    yt: 'copenhagen adductor exercise beginner',
+    anim: { oy: 40, props: ['floor', 'lowbench'], frames: [P(COP_DOWN, { d: 900, w: 400, label: 'רגל עליונה על הספסל, מרפק מתחת לכתף' }), P(COP_UP, { d: 1100, w: 1200, label: 'אגן למעלה, הרגל התחתונה עולה לספסל' }), P(COP_DOWN, { d: 2400, w: 200, label: 'יורדים לאט' })] }
+  },
+  addsqueeze: {
+    name: 'לחיצת מקרבים (כרית בין הברכיים)', type: 'reps', tag: 'מניעת פציעות',
+    why: 'מחזק את המקרבים בלחיצה סטטית, בלי תנועה. זה השלב הראשון בשיקום מפשעה (Hölmich 1999), ולחיצה כזו גם מורידה כאב מפשעה מיד אחריה. מתאים גם לימים שבהם אסור לזוז הרבה.',
+    cues: ['שוכבים על הגב, ברכיים כפופות', 'כדור, כרית מקופלת או אגרוף בין הברכיים', 'לוחצים חזק פנימה 5 שניות ונושמים', 'משחררים לאט'],
+    mistakes: ['לעצור נשימה', 'להרים את הגב מהרצפה', 'ללחוץ עד כאב חד'],
+    easier: 'לחיצה חלשה יותר, בערך חצי כוח.', harder: 'לחיצה של 10 שניות, או בתנוחת גשר.',
+    yt: 'adductor squeeze ball between knees',
+    anim: { oy: 40, props: ['floor'], frames: [P(BRIDGE_DOWN, { d: 900, w: 600, label: 'ברכיים כפופות, כרית בין הברכיים' }), P(BRIDGE_DOWN, { hd: -6, d: 600, w: 4500, label: 'לוחצים חזק פנימה: 5 שניות' })] }
+  },
+  slrdl: {
+    name: 'דדליפט על רגל אחת', type: 'reps', perSide: true, tag: 'רגליים',
+    why: 'מחזק את הירך האחורית כשהיא מתוחה, כמו ברגע של ספרינט ובעיטה, ומאמן שיווי משקל על רגל אחת. ירך אחורית היא 37% מפציעות השריר בכדורגל (Ekstrand 2011), והתרגיל הזה משלים את הנורדי.',
+    cues: ['עומדים על רגל אחת, ברך רכה', 'מקפלים מהאגן: החזה יורד והרגל השנייה נמתחת אחורה', 'גב ישר, קו אחד מהראש ועד העקב האחורי', 'עוצרים כשמרגישים מתיחה בירך האחורית, וחוזרים בכוח הישבן'],
+    mistakes: ['לעגל את הגב', 'האגן נפתח לצד', 'לנעול את הברך'],
+    easier: 'אצבע על הקיר, או שהרגל האחורית נוגעת קלות ברצפה.', harder: 'בקבוק או תיק ביד הנגדית, ירידה של 3 שניות.',
+    yt: 'single leg romanian deadlift bodyweight',
+    anim: { oy: 40, props: ['floor'], frames: [P(SLRDL_TOP, { d: 1000, w: 300, label: 'עומדים על רגל אחת, ברך רכה' }), P(SLRDL_BOT, { d: 1800, w: 500, label: 'מקפלים מהאגן, גב ישר, רגל אחורה' })] }
+  },
+  slbridge: {
+    name: 'גשר על רגל אחת', type: 'reps', perSide: true, tag: 'ירכיים ואגן',
+    why: 'כמו גשר רגיל, אבל כל צד עובד לבד: הישבן והירך האחורית של רגל אחת נושאים את כל העומס. מבחן נפוץ לפני חזרה מפציעת ירך אחורית (Freckleton 2014), ועוזר לאגן מאוזן (pelvic tilt).',
+    cues: ['על הגב, רגל אחת כפופה, השנייה ישרה באוויר', 'דוחפים דרך העקב של הרגל שעל הרצפה', 'האגן עולה ישר, לא נוטה לצד', 'שנייה למעלה, יורדים לאט'],
+    mistakes: ['אגן נוטה לצד הרגל באוויר', 'לקשת את הגב', 'לדחוף מהכתפיים'],
+    easier: 'גשר רגיל על שתי רגליים.', harder: 'כף הרגל על ספה (גשר מוגבה), או עצירה של 3 שניות למעלה.',
+    yt: 'single leg glute bridge',
+    anim: { oy: 40, props: ['floor'], frames: [P(SLB_DOWN, { d: 1100, w: 300, label: 'רגל אחת באוויר, ישרה' }), P(SLB_UP, { d: 1000, w: 1000, label: 'דוחפים בעקב, אגן ישר' })] }
+  },
+  extender: {
+    name: 'יישור ברך בשכיבה (Askling extender)', type: 'reps', perSide: true, tag: 'שיקום',
+    why: 'אחד משלושת התרגילים של פרוטוקול L של Askling, שמחזק את הירך האחורית כשהיא ארוכה. אצל שחקני כדורגל עם קרע בירך האחורית, הפרוטוקול קיצר את החזרה למשחק ל-28 יום, לעומת 51 בתוכנית רגילה (Askling 2013).',
+    cues: ['על הגב, מחזיקים את הירך בשתי הידיים, בזווית ישרה', 'מיישרים את הברך לאט עד שמרגישים מתיחה', 'עוצרים לפני כאב', 'מורידים ומחזירים בשליטה'],
+    mistakes: ['לבעוט מהר', 'להמשיך עם כאב', 'לתת לירך לזוז'],
+    easier: 'טווח קטן יותר.', harder: 'קצב מהיר יותר, רק כשאין כאב בכלל.',
+    yt: 'askling extender hamstring',
+    anim: { oy: 40, props: ['floor'], frames: [P(EXT_BENT, { d: 900, w: 400, label: 'ידיים מחזיקות את הירך למעלה' }), P(EXT_STRAIGHT, { d: 1400, w: 500, label: 'מיישרים את הברך עד מתיחה' }), P(EXT_BENT, { d: 1400, w: 200, label: 'חוזרים לאט' })] }
+  },
+  stepdown: {
+    name: 'ירידה ממדרגה (Step-down)', type: 'reps', perSide: true, tag: 'ירכיים וברכיים',
+    why: 'מלמד את הברך להישאר מעל האצבעות בזמן שהרגל בולמת. ברך שקורסת פנימה בנחיתה ובשינוי כיוון היא המנגנון העיקרי לקרע ACL. אימון עצבי-שרירי כזה מוריד קרעי ACL בכ-50% (Webster & Hewett 2018).',
+    cues: ['עומדים ברגל אחת על מדרגה', 'הרגל השנייה יורדת לאט קדימה, עד שהעקב נוגע ברצפה', 'הברך העומדת מעל האצבעות, לא נכנסת פנימה', 'אגן ישר, עולים לאט'],
+    mistakes: ['הברך קורסת פנימה', 'האגן צונח לצד', 'לקפוץ למטה'],
+    easier: 'מדרגה נמוכה, יד על הקיר.', harder: 'מדרגה גבוהה יותר, 3 שניות למטה.',
+    yt: 'forward step down knee control',
+    anim: { oy: 40, props: ['floor', 'step'], frames: [P(STEP_TOP, { d: 1000, w: 300, label: 'עומדים על המדרגה ברגל אחת' }), P(STEP_BOT, { d: 1800, w: 300, label: 'עקב יורד לרצפה, ברך מעל האצבעות' })] }
+  },
+  wallsit: {
+    name: 'ישיבה על הקיר', type: 'time', tag: 'ירכיים וברכיים',
+    why: 'החזקה סטטית מחזקת את הירך הקדמית, ומורידה כאב בגיד הפיקה (מתחת לברך) כבר באותו יום (Rio 2015). טובה גם בימים שבהם קפיצות כואבות.',
+    cues: ['גב צמוד לקיר, רגליים צעד קדימה', 'גולשים למטה עד שהירכיים כמעט מקבילות לרצפה', 'ברכיים מעל הקרסוליים, לא פנימה', 'מחזיקים ונושמים'],
+    mistakes: ['ברכיים עוברות את האצבעות', 'ידיים דוחפות את הירכיים', 'עצירת נשימה'],
+    easier: 'פחות עמוק.', harder: 'עמוק יותר, או משקל עובר לרגל אחת לסירוגין.',
+    yt: 'wall sit proper form',
+    anim: { oy: 40, props: ['floor', 'wallB'], frames: [P(WS_TOP, { d: 900, w: 300, label: 'גב צמוד לקיר' }), P(WS_DOWN, { d: 1500, w: 4000, label: 'ירכיים מקבילות לרצפה: מחזיקים' })] }
+  },
+  hopstick: {
+    name: 'ניתור ונחיתה על רגל אחת', type: 'reps', perSide: true, tag: 'מניעת פציעות',
+    why: 'מאמן נחיתה בטוחה: ברך מעל האצבעות, והירך והקרסול בולמים יחד. נחיתה רעה היא המנגנון של רוב קרעי ה-ACL ונקעי הקרסול. זה חלק הקפיצות ב-FIFA 11+‎, שהוריד פציעות ב-30%-39% (Soligard 2008; Thorborg 2017).',
+    cues: ['עומדים על רגל אחת', 'ניתור קטן למעלה', 'נוחתים רך על אותה רגל: ברך כפופה מעל האצבעות', 'מחזיקים 2 שניות בלי לזוז, ורק אז הניתור הבא'],
+    mistakes: ['נחיתה על רגל ישרה', 'ברך קורסת פנימה', 'ניתורים ברצף בלי עצירה'],
+    easier: 'על שתי רגליים, או ניתור נמוך מאוד.', harder: 'ניתור קדימה או לצד, ואז עצירה.',
+    yt: 'single leg hop and stick landing',
+    anim: { oy: 40, props: ['floor'], frames: [P(HOP_STAND, { d: 700, w: 200, label: 'עומדים על רגל אחת' }), P(HOP_LOAD, { d: 600, w: 100, label: 'כורעים קצת' }), P(HOP_AIR, { d: 260, label: 'ניתור קטן' }),
+      P(HOP_LAND, { d: 320, w: 1600, label: 'נוחתים רך ומחזיקים 2 שניות' }), P(HOP_STAND, { d: 800, w: 200, label: 'עומדים' })] }
+  },
+  pogo: {
+    name: 'קפיצות פוגו', type: 'time', tag: 'מניעת פציעות',
+    why: 'קפיצות קטנות ומהירות מהקרסול מלמדות את השוק ואת גיד האכילס לאגור ולשחרר אנרגיה, כמו בריצה. זה שלב חשוב בחזרה מפציעת קרסול או שוק, לפני ריצות מהירות.',
+    cues: ['שתי רגליים, ברכיים כמעט ישרות', 'קפיצות קטנות ומהירות מקדמת כף הרגל', 'העקבים לא נוגעים ברצפה', 'שקט ורך, כמו קפיצה בחבל'],
+    mistakes: ['לכופף את הברכיים הרבה', 'נחיתות רועשות', 'להמשיך כשהשוק כואבת'],
+    easier: 'קפיצה בחבל, או 10 קפיצות ומנוחה.', harder: 'על רגל אחת.',
+    yt: 'pogo jumps ankle stiffness',
+    anim: { oy: 40, props: ['floor'], lin: true, frames: [P(POGO_TOE, { d: 170, label: 'קפיצות קטנות, עקבים באוויר' }), P(POGO_AIR, { d: 170, label: 'קפיצות קטנות, עקבים באוויר' })] }
+  },
+  soleus: {
+    name: 'הרמות עקב עם ברך כפופה (סולאוס)', type: 'reps', tag: 'כפות רגליים',
+    why: 'כשהברך כפופה עובד בעיקר הסולאוס, השריר העמוק של השוק. בריצה הוא נושא עומס של יותר מפי 6 ממשקל הגוף בכל צעד (Dorn 2012), וסולאוס חלש קשור לפציעות שוק ואכילס.',
+    cues: ['ידיים על הקיר, ברכיים כפופות מעט', 'עולים על הבהונות בלי ליישר את הברכיים', 'שנייה למעלה', 'יורדים לאט, 3 שניות'],
+    mistakes: ['ליישר את הברכיים בעלייה', 'כף רגל מתגלגלת החוצה', 'מהר מדי'],
+    easier: 'טווח קטן יותר.', harder: 'על רגל אחת, או עם תיק על הגב.',
+    yt: 'bent knee calf raise soleus',
+    anim: { oy: 40, props: ['floor', 'wall'], frames: [P(SOL_DOWN, { d: 2500, w: 300, label: 'ברכיים כפופות, יורדים לאט' }), P(SOL_UP, { d: 900, w: 1000, label: 'עולים, הברכיים נשארות כפופות' })] }
+  },
+  heeldrop: {
+    name: 'ירידה איטית מהעקב (אכילס)', type: 'reps', perSide: true, tag: 'כפות רגליים',
+    why: 'החלק המאריך של הרמת העקב, על קצה מדרגה. זה הבסיס של פרוטוקול Alfredson לגיד אכילס כואב (Alfredson 1998), והוא מחזק את הגיד גם לפני שהוא נפגע.',
+    cues: ['קדמת כף הרגל על קצה מדרגה, עקבים באוויר', 'עולים על שתי הרגליים', 'מורידים את העקב לאט על רגל אחת, 3-4 שניות, אל מתחת לגובה המדרגה', 'עולים שוב עם שתי הרגליים'],
+    mistakes: ['ליפול למטה מהר', 'להחליק מהמדרגה', 'כאב שעולה מעל 5 מתוך 10'],
+    easier: 'על הרצפה, בלי לרדת מתחת לגובה.', harder: 'עם תיק על הגב, או עם ברך כפופה.',
+    yt: 'eccentric heel drop achilles',
+    anim: { oy: 40, props: ['floor', 'step'], frames: [P(HD_UP, { d: 800, w: 300, label: 'עולים על שתי הרגליים' }), P(HD_DOWN, { d: 3200, w: 300, label: 'רגל אחת: העקב יורד לאט מתחת למדרגה' })] }
+  },
+  tibraise: {
+    name: 'הרמת קדמת כף הרגל ליד קיר', type: 'reps', tag: 'כפות רגליים',
+    why: 'מחזק את השריר שבקדמת השוק (טיביאליס), שבולם את כף הרגל בכל צעד. כשהוא חלש מדי, השוק הקדמית "שורפת" בריצה. המחקר עליו מועט, אבל הוא קצר ובטוח, ומאזן את הרמות העקב.',
+    cues: ['גב על הקיר, עקבים צעד קדימה', 'מרימים את קדמת כף הרגל הכי גבוה שאפשר', 'העקבים נשארים על הרצפה', 'יורדים לאט'],
+    mistakes: ['הגב מתרחק מהקיר', 'קפיצות מהירות'],
+    easier: 'עקבים קרוב יותר לקיר.', harder: 'עקבים רחוק יותר, או על רגל אחת.',
+    yt: 'tibialis raise wall',
+    anim: { oy: 40, props: ['floor', 'wallB'], frames: [P(TIB_DOWN, { d: 1200, w: 200, label: 'גב על הקיר, עקבים קדימה' }), P(TIB_UP, { d: 800, w: 800, label: 'קדמת כף הרגל למעלה, עקבים על הרצפה' })] }
+  },
+  anklealpha: {
+    name: 'כתיבת אותיות בקרסול', type: 'time', perSide: true, tag: 'שיקום',
+    why: 'אחרי נקע, הקרסול צריך לזוז מוקדם כדי לא להתקשות. תנועה עדינה לכל הכיוונים מחזירה טווח תנועה ועוזרת לנפיחות לרדת (הנחיית הקרסול הבינלאומית, Vuurberg 2018).',
+    cues: ['יושבים, הרגל מורמת ומושטת', 'כותבים את האותיות א-ב באוויר עם הבוהן הגדולה', 'רק הקרסול זז, לא הברך', 'עוצרים לפני כאב'],
+    mistakes: ['תנועה מהירה', 'לדחוף לכאב'],
+    easier: 'רק למעלה ולמטה.', harder: 'אותיות גדולות יותר, ואחר כך בעמידה.',
+    yt: 'ankle alphabet exercise',
+    anim: { oy: 40, props: ['floor', 'bench'], frames: [P(ALPHA, { fa: 50, d: 800, label: 'כותבים אותיות עם הבוהן' }), P(ALPHA, { fa: 140, d: 800, label: 'כותבים אותיות עם הבוהן' }), P(ALPHA, { fa: 95, d: 700, label: 'רק הקרסול זז' }), P(ALPHA, { fa: 125, d: 600, label: 'רק הקרסול זז' })] }
+  },
+  kneedrive: {
+    name: 'הרמת ברך והחזקה', type: 'reps', perSide: true, tag: 'ירכיים ואגן',
+    why: 'מחזק את כופף הירך כשהוא מקוצר. הכופף עובד בכל בעיטה ובכל ספרינט, ומתיחות בלבד משאירות אותו חלש. זה גם חלק משיקום כאבי מפשעה וכופף ירך.',
+    cues: ['עומדים זקוף, יד על קיר', 'מרימים את הברך מעל גובה המותן', 'מחזיקים 5 שניות בלי להישען אחורה', 'מורידים לאט'],
+    mistakes: ['לרכון אחורה', 'הברך יורדת מתחת למותן'],
+    easier: 'ברך בגובה המותן בלבד.', harder: 'גומייה סביב כף הרגל, או בלי יד על הקיר.',
+    yt: 'standing hip flexor isometric hold',
+    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { d: 800, w: 300, label: 'עומדים זקוף' }), P(STAND, { fn: [112, 104], fa: 45, d: 900, w: 4000, label: 'ברך מעל המותן: 5 שניות' })] }
+  },
+  revnordic: {
+    name: 'נורדי הפוך (ירך קדמית)', type: 'reps', tag: 'מניעת פציעות',
+    why: 'מחזק את הירך הקדמית כשהיא ארוכה, כמו ברגע הבעיטה. הגיוני ביומכנית ונפוץ בקבוצות מקצועניות, אבל יש עליו מעט מחקר מבוקר, ולכן המינון קטן.',
+    cues: ['על הברכיים, גוף ישר מהברך לראש', 'נשענים לאחור לאט, הגוף נשאר קו ישר', 'יורדים רק כמה שאפשר לחזור בשליטה', 'חוזרים בכוח הירך, לא בכוח הגב'],
+    mistakes: ['להתכופף באגן', 'לקשת את הגב', 'לרדת יותר מדי בהתחלה'],
+    easier: 'טווח קטן מאוד.', harder: 'ירידה איטית ועמוקה יותר.',
+    yt: 'reverse nordic curl beginner',
+    anim: { oy: 40, props: ['floor'], frames: [P(RN_UP, { d: 900, w: 400, label: 'גוף ישר מהברך לראש' }), P(RN_DOWN, { d: 2400, w: 300, label: 'נשענים אחורה לאט, קו ישר' }), P(RN_UP, { d: 1300, w: 300, label: 'חוזרים בכוח הירך' })] }
+  },
+  neckiso: {
+    name: 'איזומטריות צוואר', type: 'reps', tag: 'מניעת פציעות',
+    why: 'צוואר חזק בולם טוב יותר מכה בראש ונגיחה. אצל ספורטאי תיכון, כל חצי קילו של כוח צוואר נוסף היה קשור לכ-5% פחות סיכון לזעזוע מוח (Collins 2014). דקה ביום, בלי ציוד.',
+    cues: ['יושבים או עומדים זקוף', 'כף יד על המצח: דוחפים את הראש לתוך היד, והראש לא זז', '5 שניות, ואז יד מאחורי הראש, ואז כל צד', 'לחץ בינוני, נושמים'],
+    mistakes: ['לדחוף חזק מדי', 'להזיז את הראש', 'לעצור נשימה'],
+    easier: 'לחץ קל יותר, 3 שניות.', harder: 'לחץ חזק יותר, 10 שניות.',
+    yt: 'neck isometric exercises',
+    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { d: 700, w: 200, label: 'עומדים זקוף' }), P(STAND, { hn: [112, 18], d: 700, w: 3500, label: 'יד על המצח: דוחפים קדימה, הראש לא זז' }), P(STAND, { hf: [88, 14], d: 900, w: 3500, label: 'יד מאחורי הראש: דוחפים אחורה' })] }
+  },
+  plank: {
+    name: 'פלאנק על המרפקים', type: 'time', tag: 'בטן ואגן',
+    why: 'פותח את חלק החיזוק של FIFA 11+‎. מלמד את הבטן להחזיק את הגוף ישר תחת עומס, הבסיס לכל בעיטה, ריצה ומאבק על הכדור.',
+    cues: ['מרפקים מתחת לכתפיים', 'גוף ישר מהעקבים לראש: ישבן ובטן מכווצים', 'מבט לרצפה, צוואר ארוך', 'נושמים רגיל'],
+    mistakes: ['אגן צונח', 'ישבן באוויר', 'לעצור נשימה'],
+    easier: 'על הברכיים.', harder: 'להרים רגל אחת לסירוגין, 2 שניות כל פעם.',
+    yt: 'forearm plank proper form',
+    anim: { oy: 40, props: ['floor'], frames: [P(PLANK, { d: 900, w: 3000, label: 'גוף ישר: מחזיקים' }), P(PLANK, { h: [98.8, 125.4], d: 900, w: 3000, label: 'נושמים, הבטן נעולה' })] }
+  },
+  fifarun: {
+    name: 'חימום ריצה של FIFA 11+‎', type: 'time', tag: 'כדורגל',
+    why: 'החלק הראשון של FIFA 11+‎: ריצה קלה עם פתיחת ירך, סגירת ירך, צעדי צד וריצה אחורה. בניסויים על אלפי שחקנים, החימום המלא הוריד פציעות ב-30%-39% (Soligard 2008; Thorborg 2017).',
+    cues: ['ריצה קלה הלוך-חזור, כ-20 מטר', 'בכל הלוך תרגיל אחר: ברך החוצה, ברך פנימה, צעדי צד, ריצה אחורה', 'ברכיים מעל האצבעות בכל עצירה', 'קצב קל: זה חימום'],
+    mistakes: ['לרוץ מהר מדי', 'לדלג על החימום לפני אימון קבוצה'],
+    easier: 'רק ריצה קלה.', harder: 'האצה קצרה בסוף כל הלוך.',
+    yt: 'fifa 11+ part 1 running exercises',
+    anim: { oy: 40, props: ['floor'], lin: true, frames: gait('run', { label: 'ריצה קלה, ברכיים מעל האצבעות' }) }
+  },
+  fifacut: {
+    name: 'ריצה עם שינויי כיוון (FIFA 11+‎)', type: 'time', tag: 'כדורגל',
+    why: 'החלק השלישי של FIFA 11+‎: ריצה מהירה עם נעילה ושינוי כיוון. מלמד את הברך והקרסול לבלום נכון במהירות, בדיוק במצבים שבהם נקרע ACL ונוקע קרסול.',
+    cues: ['4-5 צעדי ריצה', 'נועלים על הרגל החיצונית, ברך כפופה מעל האצבעות', 'משנים כיוון ב-45° ומאיצים', 'גוף נמוך בעצירה'],
+    mistakes: ['לעצור על רגל ישרה', 'ברך נכנסת פנימה בעצירה'],
+    easier: 'שינויי כיוון בקצב איטי.', harder: 'מהר יותר, או שינוי של 90°.',
+    yt: 'fifa 11+ part 3 cutting plant',
+    anim: { oy: 40, props: ['floor'], lin: true, frames: gait('run', { label: 'נועלים, ברך מעל האצבעות, ומשנים כיוון' }) }
+  }
+});
+const LIBRARY_ORDER = ['fifarun', 'fifacut', 'copenhagen', 'addsqueeze', 'nordic', 'revnordic', 'slrdl', 'slbridge', 'hopstick', 'stepdown', 'wallsit', 'pogo', 'soleus', 'heeldrop', 'tibraise', 'kneedrive', 'neckiso', 'plank', 'extender', 'anklealpha', 'balance', 'wpullup', 'wdips', 'dips', 'broadjump', 'bearcrawl', 'ruck', 'bridge', 'split', 'sideleg', 'shortfoot', 'calf', 'negative', 'pullup', 'tablerow', 'scappull', 'pushup', 'pushplus', 'pike', 'yraise', 'extrot', 'birddog', 'sideplank', 'curlup', 'catcamel', 'deadbug', 'wristprep', 'wristext', 'carry', 'hipflex', 'squat', 'march', 'armcircle', 'hang', 'run', 'walk'];
 
 const RUN_PLAN = [
   { run: 60, walk: 90, reps: 8 },

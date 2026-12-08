@@ -190,7 +190,7 @@ function phaseSets() {
   return (str.length >= 6 && recent >= 2) || strPhase() >= 2 ? 3 : 2;
 }
 function tgt(ex, def) { return (S.prog[ex] && S.prog[ex].t) || def; }
-const CAPS = { tablerow: 20, pushplus: 15, extrot: 15, wristext: 15, sideleg: 20, pike: 12, bridge: 20, split: 12, shortfoot: 12, calf: 20, yraise: 15, deadbug: 12, negative: 6, squat: 15, nordic: 8, broadjump: 5, dips: 20 };
+const CAPS = { copenhagen: 15, addsqueeze: 10, slrdl: 15, slbridge: 20, stepdown: 15, hopstick: 8, soleus: 25, heeldrop: 15, tibraise: 25, revnordic: 10, neckiso: 6, kneedrive: 10, tablerow: 20, pushplus: 15, extrot: 15, wristext: 15, sideleg: 20, pike: 12, bridge: 20, split: 12, shortfoot: 12, calf: 20, yraise: 15, deadbug: 12, negative: 6, squat: 15, nordic: 8, broadjump: 5, dips: 20 };
 // Per-set targets stay below your max: pull-ups ~70%, push-ups ~80% of the last test.
 function recentBestSet(ex) {
   const cur = W && W.log && W.log[ex] ? W.log[ex] : [];
@@ -542,10 +542,10 @@ function renderHome() {
   if (injNow.length && type !== '-' && !doneToday) {
     const names = [...new Set(injNow.map(x => area(x.area).n))].join(', ');
     banner = injNow.some(seriousInjury)
-      ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שתחלים.</b><br>הוא לא עולה ולא נשבר. עכשיו המנוחה היא האימון. כשזה משתפר, מסמנים "החלמתי" וחוזרים בהדרגה.</div>`
+      ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שלב החיזוק.</b><br>הוא לא עולה ולא נשבר. עכשיו ההחלמה היא האימון: תרגילי השיקום של שלב ${Math.min(...injNow.filter(seriousInjury).map(rehabStage))} עדינים ולא חובה. כשעוברים לשלב 3 (חיזוק), חוזרים להתאמן.${rehabInjuries().length ? '<div class="row mt" style="gap:8px"><button class="btn small" id="injRehab">🩹 תרגילי שיקום עדינים</button></div>' : ''}</div>`
       : anchorToday
         ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
-        : `<div class="banner"><b>🩹 פציעה (${esc(names)}): הרצף נשמר רק עם פעולה.</b><br>האימון של היום כבר מותאם, בלי מה שמעמיס על האזור. אין כוח לזה? 2 דקות עוגן בלי האזור הפצוע מספיקות.<div class="row mt" style="gap:8px"><button class="btn small" id="injAnchor">⚓ 2 דקות עוגן</button></div></div>`;
+        : `<div class="banner"><b>🩹 פציעה (${esc(names)}): הרצף נשמר רק עם פעולה.</b><br>האימון של היום כבר מותאם, ותרגילי השיקום בתוכו. אין כוח לאימון שלם? אימון שיקום קצר (כ-${rehabMinutes()} דקות) נחשב יום אימון, ו-2 דקות עוגן שומרות על הרצף.<div class="row wrapit mt" style="gap:8px">${rehabInjuries().length ? '<button class="btn small" id="injRehab">🩹 שיקום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div></div>`;
   }
 
   let todayCard;
@@ -568,24 +568,27 @@ function renderHome() {
       ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר.</p>`
       : `<span class="tag gray">היום · מנוחה</span><h2 class="mt">יום מנוחה + עוגן של 2 דקות</h2><p>השרירים נבנים במנוחה. אבל ${esc(p.when)} עושים 2 דקות של עוגן: קיצור כף רגל ומתיחת כופף ירך. ככה הטריגר קורה כל יום וההרגל נבנה מהר יותר, גם עם 3 אימונים בשבוע.</p>`;
   }
-  const restAnchor = type === '-' && !doneToday && !anchorToday;
+  // football: match day and team-practice days show the FIFA 11+ warm-up as today's action
+  const fbt = !doneToday && !testToday ? fbToday(type) : null;
+  if (fbt) todayCard = fbt.card;
+  const restAnchor = !fbt && type === '-' && !doneToday && !anchorToday;
   // One clear, specific action: naming the exact workout raises follow-through more than a generic "start".
-  const primaryLabel = testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? '▶ התחל ריצה' : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
+  const primaryLabel = fbt ? fbt.label : testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? '▶ התחל ריצה' : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
   const whyLine = p.why || (p.whyChips[0] || '');
-  const showGo = !((doneToday && !testToday) || (type === '-' && anchorToday));
+  const showGo = !!fbt || !((doneToday && !testToday) || (type === '-' && anchorToday));
   const testDue = tl <= 0 && !testToday;
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${banner}${suggestBanner()}${banner ? '' : backupBanner()}
+    ${banner}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
-      ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
+      ${!doneToday && type !== '-' && !testToday && !fbt ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
-        ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
+        ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button>${fbOn() && !fbt ? '<button class="btn small" id="altFifa">⚽ חימום 11+‎</button>' : ''}</div>`}
         ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>` : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
@@ -608,9 +611,13 @@ function renderHome() {
   wireSuggest();
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
+  if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
-  if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
+  if ($('#fbSet')) $('#fbSet').onclick = fbSetupSheet;
+  if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
+  if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbSetup = true; save(); render(); toast('אפשר לבחור ימים בהגדרות ← כדורגל'); };
+  if ($('#go')) $('#go').onclick = () => { preStart(fbt ? 'fifa' : testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
   if ($('#mini')) $('#mini').onclick = () => preStart('mini');
   if ($('#altS')) $('#altS').onclick = () => preStart('strength');
   if ($('#altR')) $('#altR').onclick = () => preStart('run');
@@ -800,6 +807,7 @@ function buildStrength() {
     if (ph >= 2) it.push({ ex: 'bearcrawl', sec: M, secs: [0, 0, 30, 40, 50][ph], sets: 2, rest: 45 });
     if (ph >= 2) it.push({ ex: 'carry', sec: M, secs: [0, 0, 40, 60, 75][ph], sets: n, rest: 60, note: 'משקל: שני תיקים / בקבוקים גדולים, או תיק כבד על הגב.' });
   }
+  prehabAdd(it, day, ph);
   it.push({ ex: 'hipflex', sec: C, secs: 30, sets: 1, sides: true, rest: 5 });
   // The near-max last set only once a week; the other sessions stop 1-2 reps short, which builds the same
   // strength with less wear on elbows and shoulders (RIR research: Refalo et al. 2023).
@@ -818,10 +826,11 @@ function buildMini() {
 }
 function buildAnchor() {
   const T = 'עוגן';
-  const out = [
-    { ex: 'shortfoot', sec: T, reps: 5, sets: 1, rest: 0 },
-    { ex: 'hipflex', sec: T, secs: 30, sets: 1, sides: true, rest: 0 }
-  ].concat((S.health || {}).back ? [{ ex: 'catcamel', sec: T, reps: 6, sets: 1, rest: 0 }] : []);
+  // football mode: two small prehab exercises that change every day (groin, shin, neck, ankle, foot, hip flexor)
+  const base = fbOn() ? fbAnchorItems(T) : [{ ex: 'shortfoot', sec: T, reps: 5, sets: 1, rest: 0 }];
+  if ((S.health || {}).feet && !base.some(x => x.ex === 'shortfoot')) base.push({ ex: 'shortfoot', sec: T, reps: 5, sets: 1, rest: 0 });
+  const out = base.concat([{ ex: 'hipflex', sec: T, secs: 30, sets: 1, sides: true, rest: 0 }])
+    .concat((S.health || {}).back ? [{ ex: 'catcamel', sec: T, reps: 6, sets: 1, rest: 0 }] : []);
   const blocked = new Set(activeInjuries().filter(x => !NOT_INJURY(x)).flatMap(x => area(x.area).ex));
   if (!blocked.size) return out;
   const ok = out.filter(x => !blocked.has(x.ex));
@@ -852,7 +861,7 @@ function ruckPlan() {
   const kg = Math.min(kgMax, kg0 + Math.ceil(n / 2)), min = Math.min(75, 30 + 5 * Math.floor(n / 2));
   return { kg, min, n };
 }
-const RUN_TYPE_NAME = { plan: 'ריצה-הליכה', easy: 'ריצה קלה', fartlek: 'פארטלק', strides: 'ריצה קלה + האצות', i400: 'אינטרוולים 400 מ׳', tempo: 'ריצת טמפו', ruck: 'מסע עם תיק', long: 'ריצה ארוכה', i800: 'אינטרוולים 800 מ׳', hills: 'ספרינטים בעלייה', tt: 'מבחן ריצה' };
+const RUN_TYPE_NAME = { plan: 'ריצה-הליכה', easy: 'ריצה קלה', fartlek: 'פארטלק', strides: 'ריצה קלה + האצות', i400: 'אינטרוולים 400 מ׳', tempo: 'ריצת טמפו', ruck: 'מסע עם תיק', long: 'ריצה ארוכה', i800: 'אינטרוולים 800 מ׳', hills: 'ספרינטים בעלייה', tt: 'מבחן ריצה', sprint: 'ספרינטים מלאים', rsa: 'ספרינטים חוזרים (כמו במשחק)' };
 // Minutes of running (not marches) between daysAgo a..b (exclusive b).
 function runMinutes(a, b) { return S.sessions.filter(s => s.type === 'run' && s.runType !== 'ruck' && daysAgo(s.date) >= a && daysAgo(s.date) < b).reduce((m, s) => m + (s.mins || 0), 0); }
 function weeklyRunCapMin() { return Math.max(60, Math.round(Math.max(runMinutes(7, 14), runMinutes(14, 21), runMinutes(21, 28)) * 1.1)); }
@@ -882,7 +891,7 @@ function buildRun() {
     desc: `חימום של 10 דקות, ואז ${tt} מטר הכי מהר שאפשר. ה-GPS עוצר את השעון בדיוק ב-${tt} מ׳. עדיף מסלול שטוח.`,
     phases: [WU, { k: 'run', s: 300, n: 'ריצה קלה לחימום' }, { k: 'walk', s: 60, n: 'מתכוננים' }, { k: 'fast', m: tt, s: Math.round(tt / 3.6), tt: true, n: `מבחן ${tt} מ׳: הכי מהר שאפשר`, say: `מבחן ${tt} מטר. צא!` }, { k: 'walk', s: 300, n: 'שחרור: הליכה' }]
   };
-  const k = runsInPhase(), rot = RUN_ROTATION[ph], step = Math.floor(k / rot.length);
+  const k = runsInPhase(), rot = (fbOn() ? FB_ROTATION : RUN_ROTATION)[ph], step = Math.floor(k / rot.length);
   let type = rot[k % rot.length], guard = '';
   // A loaded march and a long run never on back-to-back days: both load the leg bones (stress fractures).
   const yType = (S.sessions.filter(s => s.type === 'run' && daysAgo(s.date) === 1).slice(-1)[0] || {}).runType;
@@ -897,6 +906,7 @@ function buildRun() {
   else if (type === 'tempo') { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה' }, ...reps(2, { s: 480, n: 'טמפו: נוח-קשה, משפטים קצרים בלבד' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = '2 × 8 דקות בקצב "נוח-קשה". מעלה את הקצב שאפשר להחזיק לאורך זמן.'; }
   else if (type === 'ruck') { const r = ruckPlan(); phs = [{ k: 'walk', s: 300, n: 'חימום: הליכה רגילה' }, { k: 'walk', s: r.min * 60, n: `מסע: תיק של ${r.kg} ק״ג, הליכה מהירה`, say: 'מסע. הליכה מהירה, בלי לרוץ.' }, { k: 'walk', s: 180, n: 'שחרור: הליכה איטית' }]; desc = `${r.min} דקות הליכה מהירה עם תיק של ${r.kg} ק״ג (בקבוקי מים או ספרים, גבוה בתיק). כל מסע מוסיף קילו או 5 דקות, לא את שניהם.`; }
   else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
+  else if (type === 'sprint' || type === 'rsa') ({ phs, desc } = fbRunPhases(type, WU, CD));
   else if (type === 'i800') { const n8 = Math.min(8, 5 + Math.floor(step / 3)); phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(n8, { m: 800, s: 210, n: '800 מ׳ מהיר' }, { k: 'run', s: 120, n: 'ריצה קלה מאוד' }), CD]; desc = n8 + ' × 800 מ׳ מהיר עם 2 דקות ריצה קלה. האימון הכי ישיר לשיפור ה-2000.'; }
   else { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(growthSpurt() ? 5 : 8, { s: 20, n: 'ספרינט בעלייה', say: 'עלייה! ספרינט' }, { k: 'walk', s: 90, n: 'ירידה בהליכה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = (growthSpurt() ? '5 ספרינטים (פחות בזמן גדילה מהירה)' : '8 ספרינטים') + ' של 20 שניות בעלייה. כוח ברגליים, כמו בחולות בגיבוש.'; }
   // Weekly running cap: at most ~10% more running minutes than the biggest of the last 3 weeks (floor 60 min).
@@ -916,13 +926,15 @@ function preStart(kind, ci) {
   const p = S.profile, useCI = ['strength', 'mini', 'run'].includes(kind);
   ci = ci || (useCI ? defaultCI() : null);
   const rb = kind === 'run' ? buildRun() : null;
-  const title = { strength: 'אימון כוח ' + abDay(), run: rb && rb.title, free: '🛰️ ריצה חופשית', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: '⚓ עוגן יומי' }[kind];
+  const title = { strength: 'אימון כוח ' + abDay(), run: rb && rb.title, free: '🛰️ ריצה חופשית', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: '⚓ עוגן יומי', rehab: '🩹 שיקום', fifa: '⚽ חימום FIFA 11+‎' }[kind];
   const sub = {
     strength: 'תתחיל רק את החימום. אחרי 2 דקות מותר להפסיק, ובדרך כלל ממשיכים.',
     run: rb ? rb.desc : '',
     free: 'ריצה בלי תוכנית: GPS מודד מרחק, קצב, ספליטים, טיפוס ושיאים. רצים כמה שרוצים, ובסוף לוחצים השהה ואז סיום.',
     mini: '5 דקות שומרות על הרצף. זה נחשב אימון מלא, בלי אותיות קטנות.',
     anchor: '2 דקות, באותה שעה ובאותו מקום שבו אתה מתאמן. זה לא אימון, זה שמירה על הטריגר. כף הרגל והאגן מרוויחים בדרך.',
+    rehab: kind === 'rehab' ? `כ-${rehabMinutes()} דקות. התרגילים של השלב שאתה נמצא בו: ${rehabInjuries().map(x => `${rehabTrack(x).n} שלב ${rehabStage(x)} (${stageName(x)})`).join(', ')}. נחשב יום אימון.` : '',
+    fifa: 'החימום של פיפ״א לכדורגלנים: כ-15 דקות, 3 חלקים. עשוי לפני אימון קבוצה או משחק, לפחות פעמיים בשבוע, מוריד פציעות בכשליש (Soligard 2008; Thorborg 2017). נחשב יום אימון.',
     test: 'עשה כמה שיותר חזרות נקיות. אף אחד לא רואה, וזה רק בשבילך.'
   }[kind];
   const why = p.why || p.whyChips.join(' · ');
@@ -930,7 +942,8 @@ function preStart(kind, ci) {
   modal(`<h2>${title}</h2><p>${sub}</p>${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
-    ${kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
+    ${kind === 'fifa' ? '<p class="small">צריך: מגרש או שטח פתוח של 20 מטר, וספסל או חבר לקופנהגן ולנורדי. נעלי כדורגל או ריצה.</p>' : ''}
+    ${kind === 'rehab' ? '<p class="small">צריך: מקום על הרצפה, קיר, מדרגה או ספסל נמוך, וכרית. כאב עולה במהלך התרגיל? עוצרים אותו בכפתור הכאב.</p>' : kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
     ${useCI ? `<h3 class="mt">איך אתה היום? <span class="small muted">(רגיל כבר מסומן)</span></h3><div id="ciw">${checkinHtml(ci)}</div>` : ''}
     <button class="btn primary" id="startNow">יאללה, מתחילים</button>`, m => {
     if (useCI) wireCheckin(m, kind, ci);
@@ -975,7 +988,7 @@ function offerResume() {
   if (!a) return;
   if (Date.now() - a.at > 12 * 3600 * 1000) { S.active = null; save(); return; }
   if (a.type === 'g') return; // GPS runs: handled by resumeGpsRun / recoverRunPrompt
-  const what = a.type === 'r' ? 'ריצה' : ({ strength: 'אימון כוח', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: 'עוגן יומי' })[a.kind];
+  const what = a.type === 'r' ? 'ריצה' : ({ strength: 'אימון כוח', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: 'עוגן יומי', rehab: 'אימון שיקום', fifa: 'חימום 11+‎' })[a.kind];
   const hasWork = a.type === 'r' ? a.i > 0 : Object.values(a.log || {}).some(x => x.length);
   modal(`<h2>יש ${what} שלא הסתיים</h2><p>האפליקציה נסגרה באמצע. שום דבר לא אבד.</p>
     <button class="btn primary" id="res">${a.fin ? 'לשמירת האימון' : 'להמשיך מאיפה שעצרתי'}</button>
@@ -1000,7 +1013,7 @@ function flatten(items) {
   return st;
 }
 function startWorkout(kind, pre, noProg) {
-  const items = pre || (kind === 'anchor' ? buildAnchor() : kind === 'mini' ? buildMini() : kind === 'test' ? buildTest() : buildStrength());
+  const items = pre || (kind === 'fifa' ? buildFifa() : kind === 'rehab' ? buildRehab() : kind === 'anchor' ? buildAnchor() : kind === 'mini' ? buildMini() : kind === 'test' ? buildTest() : buildStrength());
   W = { kind, items, steps: flatten(items), i: 0, t0: Date.now(), log: {}, test: {}, skipped: {}, hist: [], int: null, mode: 'work', noProg: !!noProg };
   native('keepScreenOn', true);
   renderStep();
@@ -1283,7 +1296,7 @@ function finishWorkout(partial) {
     const ci = chainInfo(), prevBest = ci.best;
     const comeback = ci.consec >= 1 && !didOn(dk());
     const ups = (W.kind === 'strength' && !partial) ? applyProgress(rating) : [];
-    const xp = sessionXp(W.kind === 'mini' ? 12 : 30, partial, W.kind) + (comeback ? 10 : 0);
+    const xp = sessionXp(W.kind === 'mini' ? 12 : W.kind === 'rehab' || W.kind === 'fifa' ? 20 : 30, partial, W.kind) + (comeback ? 10 : 0);
     if (comeback) S.flags.comeback = true;
     const wkg = {}; W.items.forEach(x => { if (x.kg) wkg[x.ex] = { kg: x.kg, reps: x.reps, sets: x.sets }; });
     if (W.items.some(x => x.amrap)) wkg.__amrap = 1;
@@ -1634,7 +1647,7 @@ const PRINCIPLES = [
   ['אימון כוח לנוער בטוח ויעיל', 'כשהטכניקה נכונה וההתקדמות הדרגתית. משקל גוף ותיק לפני משקלים כבדים.', 'הצהרת קונצנזוס בינלאומית, Lloyd ואחרים (2014)'],
   ['נורדי לירך האחורית', 'סטים קטנים פעם בשבוע. תוכניות עם נורדי חתכו בערך בחצי את פציעות הירך האחורית.', 'van Dyk ואחרים, מטא-אנליזה של 8,459 ספורטאים (2019)'],
   ['פליומטריקה לכוח מתפרץ', 'קפיצות מעטות, במאמץ מלא, בתחילת האימון. משפרת ספרינט וקפיצה אצל נוער.', 'Ramírez-Campillo ואחרים, מטא-אנליזות על נוער'],
-  ['אימון כוח מונע פציעות, מתיחות לא', 'אימון כוח הוריד פציעות ספורט לבערך שליש מהרמה הקודמת. מתיחות לבדן לא הורידו. חימום מובנה כמו FIFA 11+ הוריד פציעות בכ-30-40% בכדורגל.', 'Lauersen ואחרים, מטא-אנליזה (2014); Thorborg ואחרים (2017)'],
+  ['אימון כוח מונע פציעות, מתיחות לא', 'אימון כוח הוריד פציעות ספורט לבערך שליש מהרמה הקודמת. מתיחות לבדן לא הורידו. חימום מובנה כמו FIFA 11+‎ הוריד פציעות בכ-30-40% בכדורגל.', 'Lauersen ואחרים, מטא-אנליזה (2014); Thorborg ואחרים (2017)'],
   ['שינה וחלבון', '8-10 שעות שינה וחלבון בכל ארוחה. בלי התאוששות אין התקדמות, ויש יותר פציעות.', 'המלצות שינה לגיל ההתבגרות (AASM)']
 ];
 function renderLibrary() {
@@ -1691,6 +1704,11 @@ function renderSettings() {
       <label class="f">גובה (ס״מ: מזהה תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
       <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
+    <div class="card"><h3>⚽ כדורגל</h3>
+      <div class="row sp"><div class="grow"><div>אני משחק כדורגל</div><div class="small muted">חימום FIFA 11+‎, קופנהגן ונורדי מהשלב הראשון, ספרינטים, ותיאום עם ימי אימון ומשחק</div></div><button class="toggle ${fbOn() ? 'on' : ''}" id="tFb" role="switch" aria-checked="${fbOn()}" aria-label="אני משחק כדורגל"></button></div>
+      <div id="fbDays">${fbOn() ? fbDaysHtml() : ''}</div>
+      ${fbOn() ? '<button class="btn small mt" id="fifaNow">⚽ חימום 11+‎ עכשיו</button>' : ''}
+    </div>
     <div class="card"><h3>ריצה עם GPS</h3>
       <div class="row sp mb"><span>הנחיות קוליות (קילומטר, קצב, ריצה / הליכה)</span><button class="toggle ${S.settings.voice !== false ? 'on' : ''}" id="tVoice" role="switch" aria-checked="${S.settings.voice !== false}" aria-label="הנחיות קוליות"></button></div>
       <div class="row sp mb"><div class="grow"><div>עצירה אוטומטית בריצה</div><div class="small muted">כשאתה עומד (רמזור, מנוחה) זמן התנועה והמרחק עוצרים, וממשיכים כשאתה זז</div></div><button class="toggle ${S.settings.autoPause !== false ? 'on' : ''}" id="tAuto" role="switch" aria-checked="${S.settings.autoPause !== false}" aria-label="עצירה אוטומטית בריצה"></button></div>
@@ -1729,6 +1747,10 @@ function renderSettings() {
   bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } });
   bind('#sCm', v => { const n = parseInt(v, 10); if (n >= 120 && n <= 220) { p.height = n; recordBody(); } });
   $$('[data-h]').forEach(b => b.onclick = () => { const k = b.dataset.h; S.health[k] = !S.health[k]; b.classList.toggle('on', S.health[k]); b.setAttribute('aria-checked', S.health[k]); save(); toast('התוכנית עודכנה'); });
+  const fbRefresh = () => { $('#fbDays').innerHTML = fbDaysHtml(); wireFbDays($('#fbDays'), fbRefresh); };
+  if (fbOn()) wireFbDays($('#fbDays'), fbRefresh);
+  $('#tFb').onclick = () => { fb().on = !fbOn(); S.flags.fbSetup = true; save(); render(); toast(fbOn() ? 'התוכנית מותאמת לכדורגל' : 'מצב כדורגל כבוי'); };
+  if ($('#fifaNow')) $('#fifaNow').onclick = () => preStart('fifa');
   $('#tBar').onclick = e => { S.profile.bar = !hasBar(); e.target.classList.toggle('on', hasBar()); e.target.setAttribute('aria-checked', hasBar()); save(); toast(hasBar() ? 'חזרה למתח על מוט' : 'מצב בלי מוט: חתירה מתחת לשולחן'); };
   $('#tAuto').onclick = e => { S.settings.autoPause = S.settings.autoPause === false; e.target.classList.toggle('on', S.settings.autoPause); e.target.setAttribute('aria-checked', S.settings.autoPause); save(); };
   $('#tVoice').onclick = e => { S.settings.voice = S.settings.voice === false; e.target.classList.toggle('on', S.settings.voice); e.target.setAttribute('aria-checked', S.settings.voice); save(); };
@@ -1811,7 +1833,7 @@ function whatsNew() {
 }
 
 // ---------- boot ----------
-if (S.onboarded && mergeSameInjuries()) save();
+if (S.onboarded && (mergeSameInjuries() | ensureStages())) save();
 render();
 native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
 if (S.onboarded) {
