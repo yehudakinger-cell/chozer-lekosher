@@ -1,18 +1,18 @@
 {
- "v": "3.52",
- "code": 70,
+ "v": "3.53",
+ "code": 71,
  "shell": 2,
  "notes": [
-  "⚽ מצב כדורגל: חימום FIFA 11+, ימי אימון ומשחק, ספרינטים, וקופנהגן ונורדי מהשלב הראשון",
-  "🩹 שיקום פציעות ב-5 שלבים עם תנאי מעבר, ו-6 שבועות של תרגילי מניעה אחרי ההחלמה",
-  "19 תרגילי חיזוק חדשים, וחיזוקים קטנים בחימום ובעוגן היומי"
+  "⚽ מצב כדורגל מותאם למי שמשחק בהפסקות ובזמן הפנוי: בלי ימי קבוצה ומשחק",
+  "כפתור 'שיחקתי כדורגל' בבית: הריצה של היום קלה, ובאימון הכוח בלי קפיצות",
+  "חימום של 5 דקות לפני משחק, בלי ציוד ובלי רצפה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "55db1a52c0e4f2ba66cc7ca962856afe7cc3cd9e69f58a024def5ae1aa230bcb",
+  "app.js": "18c286824789583ddeea07e4908c468e7435391732fc7e8ab7096d6409fb0068",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "0046edfe7e0028be3990705ffab8e746f85b09533710c14bdff5c0ced50dcee5",
-  "exercises.js": "e5e4850c454bddbd1a25878143fb236b95817d7731a17bb7438c21e8e1e3769a",
+  "exercises.js": "e2f263b9b95efe4e6e4de941326dff7ffbc4f44cf6641939dd64fae463d0055f",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
@@ -20,16 +20,16 @@
   "fonts/karantina-lat.woff2": "e25d8653a0b302d15fc973ee094b31752938b82f84b3e75e8f1c51fc589a1e6a",
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
-  "football.js": "cd3b7a38d49595c566cf00c409d82c60f41ae303aecaf74c90d9150d47232739",
+  "football.js": "f30884fce857a4060b23883d19a20f243e6c21ba59bc0a9b5860a51f35b9d0c8",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "ec41361940676f2749c92f349ef03c7759b72a2545d0beb56d794c79a632a0d8",
+  "info.js": "42a225b1073dd8c0ecdace9ae4972f7a0f3d9f870deb85a2f1d263cae4b25a01",
   "injuries.js": "84e404be0afead2e9e68b420e79d6b7f7c9ff1d696cbd26f725b962abc225708",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
-  "style.css": "0ec25826acdf1a2130a37ff3d745eac95b837e300b29dc95da6b59f61f67650b",
-  "version.js": "ac49f80bfdeb1389e2eafb83b96df9ba904c422ba678627e41584e84c2b65316"
+  "style.css": "5b6c79a5e4ea45e7ff7fa02afdca7b09cbdb569257534b2cb35bfe07f8a14d8d",
+  "version.js": "abb3f3fd138c2867f3fc7b565b9f68bcaefe8e604f30cd284cb2a21781293ca2"
  }
 }

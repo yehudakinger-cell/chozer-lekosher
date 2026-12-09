@@ -1,42 +1,41 @@
-// Football mode (v3.52): the plan around team practices and matches, FIFA 11+, and football prehab.
-// Evidence: FIFA 11+ warm-up, 30-39% fewer injuries (Soligard 2008; Thorborg 2017 meta-analysis), best when done
-// at least twice a week (Soligard 2010). Nordic hamstring (van Dyk 2019) and Copenhagen adduction (Harøy 2019)
-// in small, slowly growing doses. Weekly full sprints protect the hamstrings (Malone 2017; Edouard 2019).
-// Around matches: no heavy legs, jumps or Nordics the day before and the day after (match-day periodisation,
-// Buchheit 2019 / common practice).
+// Football mode (v3.53): for someone who plays football for fun, at breaks and in free time, with no team,
+// no team practices and no fixed matches. What it does:
+// - prehab for the injuries football causes (groin, hamstring, ankle, knee, shin) inside the strength sessions:
+//   Nordic hamstring (van Dyk 2019) and Copenhagen adduction (Harøy 2019) in small, slowly growing doses;
+// - a 5-minute warm-up before playing, built from the FIFA 11+ running and landing parts (Soligard 2008;
+//   Thorborg 2017), short enough for a school break, with no floor exercises;
+// - full sprints in the run plan: weekly exposure to top speed protects the hamstrings (Malone 2017; Edouard 2019);
+// - a "played football today" button: the game already had the sprints, jumps and cuts, so today's run turns
+//   easy and today's strength session drops the jumps.
 
-function fb() { const p = S.profile; if (!p.football) p.football = { on: true, prac: [], game: null }; return p.football; }
+function fb() { const p = S.profile; if (!p.football) p.football = { on: true, played: [] }; const f = p.football; delete f.prac; delete f.game; f.played = f.played || []; return f; }
 function fbOn() { return fb().on !== false; }
-// Today's place in the football week: match day, the day before (md1), the day after (post1), team practice.
-function fbDay(d = new Date()) {
-  if (!fbOn()) return {};
-  const f = fb(), w = d.getDay(), g = f.game;
-  return { match: g === w, md1: g != null && (w + 1) % 7 === g, post1: g != null && (g + 1) % 7 === w, prac: (f.prac || []).includes(w) };
+function playedOn(k) { return fbOn() && fb().played.includes(k); }
+function playedToday() { return playedOn(today()); }
+function togglePlayed() {
+  const f = fb(), k = today();
+  f.played = f.played.includes(k) ? f.played.filter(x => x !== k) : f.played.concat(k).filter(x => daysAgo(x) < 60);
+  save(); render();
+  toast(playedToday() ? 'נרשם: שיחקת כדורגל היום. הריצה של היום קלה, ובאימון הכוח בלי קפיצות.' : 'בוטל', 3800);
 }
-// Heavy leg work, jumps and sprints: out the day before and after a match.
-const FB_HEAVY = ['nordic', 'broadjump', 'hopstick', 'pogo', 'copenhagen', 'revnordic', 'slrdl', 'split', 'stepdown', 'fifacut'];
+// jumps, landings and cutting: the game already had plenty of them
+const FB_JUMPS = ['broadjump', 'hopstick', 'pogo', 'fifacut'];
 
-// ---------- FIFA 11+ ----------
-// Three parts: running drills, strength/balance/jumps, running with cutting. Levels grow with the sessions done.
+// ---------- the warm-up before playing (about 5 minutes) ----------
+// From the FIFA 11+ running and landing parts. No floor work, so it fits a school yard.
 function buildFifa() {
-  const n = S.sessions.filter(s => s.type === 'fifa').length, lv = n < 6 ? 1 : n < 14 ? 2 : 3;
-  const P1 = 'ריצות', P2 = 'כוח, שיווי משקל וקפיצות', P3 = 'ריצה ושינויי כיוון';
-  const match = fbDay().match;
+  const T = 'חימום לפני כדורגל';
   let it = [
-    { ex: 'fifarun', sec: P1, secs: 360, sets: 1, rest: 0 },
-    { ex: 'plank', sec: P2, secs: [0, 20, 30, 40][lv], sets: 3, rest: 15, note: lv >= 2 ? 'רמה ' + lv + ': להרים רגל אחת לסירוגין, 2 שניות כל פעם.' : '' },
-    { ex: 'sideplank', sec: P2, secs: [0, 20, 30, 30][lv], sets: 2, sides: true, rest: 15 },
-    { ex: 'nordic', sec: P2, reps: match ? 3 : [0, 3, 5, 7][lv], sets: 1, rest: 30 },
-    { ex: 'balance', sec: P2, secs: 30, sets: 2, sides: true, rest: 10, note: lv >= 2 ? 'רמה ' + lv + ': לזרוק ולתפוס כדור, או עיניים עצומות.' : '' },
-    { ex: 'squat', sec: P2, reps: [0, 10, 12, 15][lv], sets: 2, rest: 15, note: lv >= 2 ? 'רמה ' + lv + ': לאנג׳ים בהליכה במקום סקוואט.' : '' },
-    { ex: 'hopstick', sec: P2, reps: 5, sets: 2, rest: 20 },
-    { ex: 'copenhagen', sec: P2, reps: match ? 3 : 5, sets: 1, rest: 20, note: 'תוספת ל-11+‎ (Harøy 2019).' + (match ? ' יום משחק: גרסה קצרה בלבד.' : '') },
-    { ex: 'fifacut', sec: P3, secs: 120, sets: 1, rest: 0 }
+    { ex: 'fifarun', sec: T, secs: 120, sets: 1, rest: 0 },
+    { ex: 'squat', sec: T, reps: 10, sets: 1, rest: 10 },
+    { ex: 'balance', sec: T, secs: 20, sets: 1, sides: true, rest: 0 },
+    { ex: 'hopstick', sec: T, reps: 4, sets: 1, rest: 10, note: 'כל נחיתה: 2 שניות בלי לזוז, ברך מעל האצבעות.' },
+    { ex: 'fifacut', sec: T, secs: 60, sets: 1, rest: 0 }
   ];
-  // injuries: what loads an area in rehab stage 1-2 leaves; jumps and cutting wait for stage 4; running for leg injuries waits for stage 3
+  // injuries: what loads an area in rehab stage 1-2 leaves; jumps and cutting wait for stage 4
   activeInjuries().filter(x => !NOT_INJURY(x)).forEach(x => {
     const s = rehabStage(x), a = area(x.area), set = new Set(a.ex);
-    it = it.filter(i => !(s <= 2 && set.has(i.ex)) && !(s <= 3 && set.has(i.ex) && PLYO.includes(i.ex)) && !(a.leg && s <= 2 && ['fifarun', 'fifacut'].includes(i.ex)));
+    it = it.filter(i => !(s <= 2 && set.has(i.ex)) && !(s <= 3 && a.leg && FB_JUMPS.includes(i.ex)) && !(a.leg && s <= 2 && i.ex === 'fifarun'));
   });
   return it;
 }
@@ -78,43 +77,23 @@ function prehabAdd(it, day, ph) {
   if (estMinutes(it) > 50) it.forEach(x => { if (x.sec === X && x.sets > 1 && !['nordic', 'copenhagen'].includes(x.ex)) x.sets = 1; });
 }
 
-// Match week rules for a strength session (adaptStrength calls this).
+// Played football today: no jumps in the strength session (adaptStrength calls this).
 function fbAdaptStrength(out, kind) {
-  const d = fbDay(), ch = [];
-  if (!fbOn() || kind === 'mini') return { out, ch };
-  const legs = new Set(PAIN_AREAS.filter(a => a.leg).flatMap(a => a.ex));
-  if (d.match) {
-    const keep = x => ['חימום', 'שיקום', 'שחרור'].includes(x.sec);
-    out = out.filter(x => !legs.has(x.ex) || keep(x));
-    out.forEach(x => { if (x.sets > 1 && !keep(x)) x.sets -= 1; x.amrap = false; });
-    ch.push({ t: 'יום משחק: רק פלג גוף עליון, סט אחד פחות', why: 'הרגליים שמורות למשחק. העדיפות היום: חימום 11+‎ לפני המשחק.' });
-  } else if (d.md1 || d.post1) {
-    const heavy = x => FB_HEAVY.includes(x.ex) && x.sec !== 'שיקום';
-    const gone = [...new Set(out.filter(heavy).map(x => EX[x.ex].name))];
-    out = out.filter(x => !heavy(x));
-    out.forEach(x => { if (legs.has(x.ex)) x.amrap = false; });
-    if (gone.length) ch.push({ t: d.md1 ? `מחר משחק: בלי ${gone.join(', ')}` : `אתמול היה משחק: בלי ${gone.join(', ')}`, why: d.md1 ? 'יום לפני משחק לא מעייפים את הרגליים: נורדי, קפיצות ורגליים כבדות משאירים שרירים עייפים ל-48 שעות.' : 'יום אחרי משחק הרגליים עוד מתאוששות. פלג גוף עליון וליבה כרגיל, הרגליים קל.' });
-  } else if (d.prac) {
-    ch.push({ t: 'יש היום אימון קבוצה', why: 'את אימון הכוח עושים אחרי הכדורגל או בשעה אחרת, לא לפני: שרירים עייפים באימון = יותר פציעות.' });
-  }
+  const ch = [];
+  if (!playedToday() || kind === 'mini') return { out, ch };
+  const jump = x => FB_JUMPS.includes(x.ex) && x.sec !== 'שיקום';
+  const gone = [...new Set(out.filter(jump).map(x => EX[x.ex].name))];
+  out = out.filter(x => !jump(x));
+  if (gone.length) ch.push({ t: `שיחקת היום כדורגל: בלי ${gone.join(', ')}`, why: 'במשחק כבר היו הרבה קפיצות, נחיתות ושינויי כיוון. עוד קפיצות על רגליים עייפות מעמיסות על הברכיים והעקבים בלי להוסיף הרבה.' });
   return { out, ch };
 }
-// Match week rules for a run (adaptRun calls this).
+// Played football today: the run turns easy and shorter (adaptRun calls this).
 function fbAdaptRun(o, ch) {
-  const d = fbDay();
-  if (!fbOn() || !(d.match || d.md1 || d.post1 || d.prac)) return;
-  const cap = 1200;
-  if (!d.match && !d.md1 && !d.post1) {
-    o.phases.forEach(p => { if (p.k === 'run' && p.s) p.s = Math.max(300, Math.round(p.s * 0.5 / 30) * 30); });
-    ch.push({ t: 'יש היום אימון קבוצה: חצי ריצה', why: 'אימון הקבוצה כבר כולל הרבה ריצה. כפל ריצה באותו יום מעמיס על השוקיים (Gabbett 2016). עדיף חימום 11+‎ במקום.' });
-    return;
-  }
+  if (!playedToday()) return;
   o.noTT = true; o.tt = undefined;
   o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p.k === 'fast' ? { k: 'run', s: p.s || 60, n: 'ריצה קלה (במקום מהיר)' } : p);
-  { let left = cap; o.phases.forEach(p => { if (p.k === 'run' && p.s) { p.s = Math.min(p.s, Math.max(0, left)); left -= p.s; } }); o.phases = o.phases.filter(p => p.k !== 'run' || p.s > 0); }
-  ch.push(d.match
-    ? { t: 'יום משחק: המשחק הוא הריצה של היום', why: 'אם בכל זאת רצים: רק קל וקצר. עדיף חימום 11+‎ לפני המשחק.' }
-    : { t: d.md1 ? 'מחר משחק: עד 20 דקות קלות, בלי מהיר' : 'אתמול משחק: ריצת התאוששות קלה', why: d.md1 ? 'רגליים רעננות למחר. בלי קטעים מהירים ובלי מבחנים.' : 'ריצה קלה מזרימה דם לשרירים ומקצרת את ההתאוששות. בלי מהיר.' });
+  o.phases.forEach(p => { if (p.k === 'run' && p.s) p.s = Math.max(60, Math.round(p.s * 0.5 / 30) * 30); });
+  ch.push({ t: 'שיחקת היום כדורגל: חצי ריצה, רק קלה', why: 'במשחק כבר היו ספרינטים. כפל ריצה מהירה באותו יום מעמיס על השוקיים ועל הירך האחורית (Gabbett 2016). בלי מבחנים היום.' });
 }
 
 // ---------- runs: sprints for footballers ----------
@@ -144,34 +123,9 @@ function fbAnchorItems(T) {
   return pair.map(e => e === 'balance' ? { ex: e, sec: T, secs: 30, sets: 1, sides: true, rest: 0 } : { ex: e, sec: T, reps: { addsqueeze: 5, tibraise: 12, neckiso: 2, shortfoot: 5, kneedrive: 3, soleus: 12 }[e], sets: 1, rest: 0 });
 }
 
-// ---------- home: practice and match days ----------
-// Returns what the home card shows instead of the usual plan, or null.
-function fbToday(type) {
-  const d = fbDay();
-  if (d.match) return { card: '<span class="tag">היום · משחק ⚽</span><h2 class="mt">יום משחק</h2><p>אין היום אימון של האפליקציה: המשחק הוא האימון. לפני המשחק: חימום FIFA 11+‎ (כ-15 דקות), שמוריד פציעות בכשליש. נחשב יום אימון.</p>', label: '⚽ חימום 11+‎ לפני המשחק', kind: 'fifa' };
-  if (d.prac && type === 'R') return { card: '<span class="tag">היום · אימון קבוצה ⚽</span><h2 class="mt">אימון קבוצה במקום ריצה</h2><p>הכדורגל הוא הריצה של היום. לפני האימון: חימום FIFA 11+‎ (כ-15 דקות). נחשב יום אימון.</p>', label: '⚽ חימום 11+‎ לפני האימון', kind: 'fifa' };
-  if (d.prac && type === '-') return { card: '<span class="tag">היום · אימון קבוצה ⚽</span><h2 class="mt">אימון קבוצה</h2><p>מנוחה מהאפליקציה, אבל יש כדורגל. לפני האימון: חימום FIFA 11+‎. נחשב יום אימון.</p>', label: '⚽ חימום 11+‎ לפני האימון', kind: 'fifa' };
-  return null;
-}
-function fbDaysHtml() {
-  const f = fb();
-  return `<div class="small muted mt">ימי אימון קבוצה</div><div class="row wrapit mt" style="gap:0">${DAYS.map((n, i) => `<button class="chip ${(f.prac || []).includes(i) ? 'on' : ''}" data-fbp="${i}">${n}</button>`).join('')}</div>
-    <div class="small muted mt">יום משחק קבוע</div><div class="row wrapit mt" style="gap:0">${DAYS.map((n, i) => `<button class="chip ${f.game === i ? 'on' : ''}" data-fbg="${i}">${n}</button>`).join('')}<button class="chip ${f.game == null ? 'on' : ''}" data-fbg="-">אין קבוע</button></div>`;
-}
-function wireFbDays(root, after) {
-  $$('[data-fbp]', root).forEach(b => b.onclick = () => { const f = fb(), i = +b.dataset.fbp; f.prac = (f.prac || []).includes(i) ? f.prac.filter(x => x !== i) : (f.prac || []).concat(i).sort(); if (f.game === i) f.game = null; save(); after(); });
-  $$('[data-fbg]', root).forEach(b => b.onclick = () => { const f = fb(), v = b.dataset.fbg; f.game = v === '-' ? null : +v; if (f.game != null) f.prac = (f.prac || []).filter(x => x !== f.game); save(); after(); });
-}
-function fbSetupSheet() {
-  const draw = () => modal(`<h2>⚽ התוכנית לכדורגל</h2><p>כדי לתאם את האימונים עם הכדורגל: באילו ימים יש אימון קבוצה, ובאיזה יום משחק?</p>${fbDaysHtml()}
-    <ul class="notes mt"><li>ביום אימון קבוצה שבו מתוכננת ריצה: חימום 11+‎ במקום הריצה.</li><li>יום לפני משחק ויום אחרי: בלי נורדי, קפיצות ורגליים כבדות.</li><li>ביום משחק: חימום 11+‎ לפני המשחק.</li></ul>
-    <button class="btn primary mt" id="fbOk">שמור</button>`, m => {
-    wireFbDays(m, () => { draw(); });
-    $('#fbOk', m).onclick = () => { S.flags.fbSetup = true; save(); closeModal(); toast('התוכנית מתואמת עם הכדורגל ✓'); render(); };
-  });
-  draw();
-}
+// ---------- home ----------
+function fbChip() { return fbOn() ? `<button class="hchip${playedToday() ? ' on' : ''}" id="fbPlayed">${playedToday() ? '⚽ שיחקתי היום ✓' : '⚽ שיחקתי כדורגל'}</button>` : ''; }
 function fbBanner() {
-  if (!fbOn() || S.flags.fbSetup) return '';
-  return `<div class="banner"><b>⚽ התוכנית מותאמת עכשיו לכדורגל.</b><br>נוספו חיזוקים למפשעה, לירך האחורית, לקרסול ולשוק, חימום FIFA 11+‎ וספרינטים. כדי לתאם עם הקבוצה: באילו ימים אימון ומשחק?<div class="row mt" style="gap:8px"><button class="btn small" id="fbSet">לבחור ימים</button><button class="btn small ghost" id="fbSkip">אחר כך</button></div></div>`;
+  if (!fbOn() || S.flags.fbIntro) return '';
+  return `<div class="banner"><b>⚽ התוכנית מותאמת למי שמשחק כדורגל בהפסקות ובזמן הפנוי.</b><br>באימוני הכוח יש חיזוקים קטנים למפשעה, לירך האחורית, לקרסול ולשוק. יש גם חימום של 5 דקות לפני משחק (ב"עוד אפשרויות"). שיחקת היום? לוחצים למעלה על "⚽ שיחקתי כדורגל", והריצה של היום תהיה קלה.<div class="row mt" style="gap:8px"><button class="btn small" id="fbSkip">הבנתי</button></div></div>`;
 }

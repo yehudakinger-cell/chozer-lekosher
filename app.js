@@ -568,28 +568,26 @@ function renderHome() {
       ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר.</p>`
       : `<span class="tag gray">היום · מנוחה</span><h2 class="mt">יום מנוחה + עוגן של 2 דקות</h2><p>השרירים נבנים במנוחה. אבל ${esc(p.when)} עושים 2 דקות של עוגן: קיצור כף רגל ומתיחת כופף ירך. ככה הטריגר קורה כל יום וההרגל נבנה מהר יותר, גם עם 3 אימונים בשבוע.</p>`;
   }
-  // football: match day and team-practice days show the FIFA 11+ warm-up as today's action
-  const fbt = !doneToday && !testToday ? fbToday(type) : null;
-  if (fbt) todayCard = fbt.card;
-  const restAnchor = !fbt && type === '-' && !doneToday && !anchorToday;
+  const restAnchor = type === '-' && !doneToday && !anchorToday;
   // One clear, specific action: naming the exact workout raises follow-through more than a generic "start".
-  const primaryLabel = fbt ? fbt.label : testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? '▶ התחל ריצה' : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
+  const primaryLabel = testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? '▶ התחל ריצה' : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
   const whyLine = p.why || (p.whyChips[0] || '');
-  const showGo = !!fbt || !((doneToday && !testToday) || (type === '-' && anchorToday));
+  const showGo = !((doneToday && !testToday) || (type === '-' && anchorToday));
   const testDue = tl <= 0 && !testToday;
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
     ${banner}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
-      ${!doneToday && type !== '-' && !testToday && !fbt ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
+      ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
-        ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button>${fbOn() && !fbt ? '<button class="btn small" id="altFifa">⚽ חימום 11+‎</button>' : ''}</div>`}
+        ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
         ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>` : ''}
+        ${fbOn() ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>
@@ -614,10 +612,10 @@ function renderHome() {
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
-  if ($('#fbSet')) $('#fbSet').onclick = fbSetupSheet;
+  if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
   if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
-  if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbSetup = true; save(); render(); toast('אפשר לבחור ימים בהגדרות ← כדורגל'); };
-  if ($('#go')) $('#go').onclick = () => { preStart(fbt ? 'fifa' : testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
+  if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbIntro = true; save(); render(); };
+  if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
   if ($('#mini')) $('#mini').onclick = () => preStart('mini');
   if ($('#altS')) $('#altS').onclick = () => preStart('strength');
   if ($('#altR')) $('#altR').onclick = () => preStart('run');
@@ -926,7 +924,7 @@ function preStart(kind, ci) {
   const p = S.profile, useCI = ['strength', 'mini', 'run'].includes(kind);
   ci = ci || (useCI ? defaultCI() : null);
   const rb = kind === 'run' ? buildRun() : null;
-  const title = { strength: 'אימון כוח ' + abDay(), run: rb && rb.title, free: '🛰️ ריצה חופשית', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: '⚓ עוגן יומי', rehab: '🩹 שיקום', fifa: '⚽ חימום FIFA 11+‎' }[kind];
+  const title = { strength: 'אימון כוח ' + abDay(), run: rb && rb.title, free: '🛰️ ריצה חופשית', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: '⚓ עוגן יומי', rehab: '🩹 שיקום', fifa: '⚽ חימום לפני כדורגל' }[kind];
   const sub = {
     strength: 'תתחיל רק את החימום. אחרי 2 דקות מותר להפסיק, ובדרך כלל ממשיכים.',
     run: rb ? rb.desc : '',
@@ -934,7 +932,7 @@ function preStart(kind, ci) {
     mini: '5 דקות שומרות על הרצף. זה נחשב אימון מלא, בלי אותיות קטנות.',
     anchor: '2 דקות, באותה שעה ובאותו מקום שבו אתה מתאמן. זה לא אימון, זה שמירה על הטריגר. כף הרגל והאגן מרוויחים בדרך.',
     rehab: kind === 'rehab' ? `כ-${rehabMinutes()} דקות. התרגילים של השלב שאתה נמצא בו: ${rehabInjuries().map(x => `${rehabTrack(x).n} שלב ${rehabStage(x)} (${stageName(x)})`).join(', ')}. נחשב יום אימון.` : '',
-    fifa: 'החימום של פיפ״א לכדורגלנים: כ-15 דקות, 3 חלקים. עשוי לפני אימון קבוצה או משחק, לפחות פעמיים בשבוע, מוריד פציעות בכשליש (Soligard 2008; Thorborg 2017). נחשב יום אימון.',
+    fifa: 'כ-5 דקות לפני שמשחקים, גם בהפסקה: ריצות של ⁦FIFA 11+⁩, סקוואט, שיווי משקל, נחיתה ושינויי כיוון. חימום כזה מוריד פציעות בכדורגל בערך בשליש (Soligard 2008; Thorborg 2017). לא נחשב אימון: הוא הכנה למשחק.',
     test: 'עשה כמה שיותר חזרות נקיות. אף אחד לא רואה, וזה רק בשבילך.'
   }[kind];
   const why = p.why || p.whyChips.join(' · ');
@@ -942,8 +940,8 @@ function preStart(kind, ci) {
   modal(`<h2>${title}</h2><p>${sub}</p>${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
-    ${kind === 'fifa' ? '<p class="small">צריך: מגרש או שטח פתוח של 20 מטר, וספסל או חבר לקופנהגן ולנורדי. נעלי כדורגל או ריצה.</p>' : ''}
-    ${kind === 'rehab' ? '<p class="small">צריך: מקום על הרצפה, קיר, מדרגה או ספסל נמוך, וכרית. כאב עולה במהלך התרגיל? עוצרים אותו בכפתור הכאב.</p>' : kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
+    ${kind === 'fifa' ? '<p class="small">צריך: 20 מטר של שטח פתוח. בלי ציוד ובלי רצפה.</p>' : ''}
+    ${kind === 'fifa' ? '' : kind === 'rehab' ? '<p class="small">צריך: מקום על הרצפה, קיר, מדרגה או ספסל נמוך, וכרית. כאב עולה במהלך התרגיל? עוצרים אותו בכפתור הכאב.</p>' : kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
     ${useCI ? `<h3 class="mt">איך אתה היום? <span class="small muted">(רגיל כבר מסומן)</span></h3><div id="ciw">${checkinHtml(ci)}</div>` : ''}
     <button class="btn primary" id="startNow">יאללה, מתחילים</button>`, m => {
     if (useCI) wireCheckin(m, kind, ci);
@@ -988,7 +986,7 @@ function offerResume() {
   if (!a) return;
   if (Date.now() - a.at > 12 * 3600 * 1000) { S.active = null; save(); return; }
   if (a.type === 'g') return; // GPS runs: handled by resumeGpsRun / recoverRunPrompt
-  const what = a.type === 'r' ? 'ריצה' : ({ strength: 'אימון כוח', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: 'עוגן יומי', rehab: 'אימון שיקום', fifa: 'חימום 11+‎' })[a.kind];
+  const what = a.type === 'r' ? 'ריצה' : ({ strength: 'אימון כוח', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: 'עוגן יומי', rehab: 'אימון שיקום', fifa: 'חימום לפני כדורגל' })[a.kind];
   const hasWork = a.type === 'r' ? a.i > 0 : Object.values(a.log || {}).some(x => x.length);
   modal(`<h2>יש ${what} שלא הסתיים</h2><p>האפליקציה נסגרה באמצע. שום דבר לא אבד.</p>
     <button class="btn primary" id="res">${a.fin ? 'לשמירת האימון' : 'להמשיך מאיפה שעצרתי'}</button>
@@ -1280,6 +1278,7 @@ function finishWorkout(partial) {
   const o = overlay();
   if (W.kind === 'test') { finishTest(mins); return; }
   if (W.kind === 'anchor') { finishAnchor(); return; }
+  if (W.kind === 'fifa') { finishFifa(); return; }
   const gains = partial ? [] : strengthGains(), fbList = fbExercises(W.items);
   finishFx(!partial);
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
@@ -1296,7 +1295,7 @@ function finishWorkout(partial) {
     const ci = chainInfo(), prevBest = ci.best;
     const comeback = ci.consec >= 1 && !didOn(dk());
     const ups = (W.kind === 'strength' && !partial) ? applyProgress(rating) : [];
-    const xp = sessionXp(W.kind === 'mini' ? 12 : W.kind === 'rehab' || W.kind === 'fifa' ? 20 : 30, partial, W.kind) + (comeback ? 10 : 0);
+    const xp = sessionXp(W.kind === 'mini' ? 12 : W.kind === 'rehab' ? 20 : 30, partial, W.kind) + (comeback ? 10 : 0);
     if (comeback) S.flags.comeback = true;
     const wkg = {}; W.items.forEach(x => { if (x.kg) wkg[x.ex] = { kg: x.kg, reps: x.reps, sets: x.sets }; });
     if (W.items.some(x => x.amrap)) wkg.__amrap = 1;
@@ -1332,6 +1331,20 @@ function finishAnchor() {
     <div style="font-size:64px">⚓</div><h1>העוגן במקום</h1>
     <p>2 דקות, ויום נוסף בבניית ההרגל.</p>
     <div class="card hero" style="text-align:start"><p style="color:var(--text);margin:0">באימון הבא: אותה שעה, אותו מקום. המוח כבר מתחיל לחבר את השעה הזו לאימון.</p></div>
+    <button class="btn primary mt" id="home">חזרה לבית</button></div>`;
+  $('#home').onclick = closeOverlay;
+}
+// The warm-up before football is preparation, not a workout: it is not saved as a training day, so the day's
+// real workout still waits. Starting it marks today as a football day.
+function finishFifa() {
+  const f = fb(); if (!f.played.includes(today())) f.played.push(today());
+  S.active = null; save();
+  vib(80); beep(880, 120);
+  const o = overlay();
+  o.innerHTML = `<div class="ov-body center" style="padding-top:60px">
+    <div style="font-size:64px">⚽</div><h1>מוכן למשחק</h1>
+    <p>הגוף חם, הברכיים והקרסוליים מוכנים לנחיתות ולשינויי כיוון.</p>
+    <div class="card hero" style="text-align:start"><p style="color:var(--text);margin:0">נרשם שאתה משחק היום: הריצה של היום תהיה קלה, ובאימון הכוח לא יהיו קפיצות.</p></div>
     <button class="btn primary mt" id="home">חזרה לבית</button></div>`;
   $('#home').onclick = closeOverlay;
 }
@@ -1647,7 +1660,7 @@ const PRINCIPLES = [
   ['אימון כוח לנוער בטוח ויעיל', 'כשהטכניקה נכונה וההתקדמות הדרגתית. משקל גוף ותיק לפני משקלים כבדים.', 'הצהרת קונצנזוס בינלאומית, Lloyd ואחרים (2014)'],
   ['נורדי לירך האחורית', 'סטים קטנים פעם בשבוע. תוכניות עם נורדי חתכו בערך בחצי את פציעות הירך האחורית.', 'van Dyk ואחרים, מטא-אנליזה של 8,459 ספורטאים (2019)'],
   ['פליומטריקה לכוח מתפרץ', 'קפיצות מעטות, במאמץ מלא, בתחילת האימון. משפרת ספרינט וקפיצה אצל נוער.', 'Ramírez-Campillo ואחרים, מטא-אנליזות על נוער'],
-  ['אימון כוח מונע פציעות, מתיחות לא', 'אימון כוח הוריד פציעות ספורט לבערך שליש מהרמה הקודמת. מתיחות לבדן לא הורידו. חימום מובנה כמו FIFA 11+‎ הוריד פציעות בכ-30-40% בכדורגל.', 'Lauersen ואחרים, מטא-אנליזה (2014); Thorborg ואחרים (2017)'],
+  ['אימון כוח מונע פציעות, מתיחות לא', 'אימון כוח הוריד פציעות ספורט לבערך שליש מהרמה הקודמת. מתיחות לבדן לא הורידו. חימום מובנה כמו ⁦FIFA 11+⁩ הוריד פציעות בכ-30-40% בכדורגל.', 'Lauersen ואחרים, מטא-אנליזה (2014); Thorborg ואחרים (2017)'],
   ['שינה וחלבון', '8-10 שעות שינה וחלבון בכל ארוחה. בלי התאוששות אין התקדמות, ויש יותר פציעות.', 'המלצות שינה לגיל ההתבגרות (AASM)']
 ];
 function renderLibrary() {
@@ -1705,9 +1718,8 @@ function renderSettings() {
       <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
     <div class="card"><h3>⚽ כדורגל</h3>
-      <div class="row sp"><div class="grow"><div>אני משחק כדורגל</div><div class="small muted">חימום FIFA 11+‎, קופנהגן ונורדי מהשלב הראשון, ספרינטים, ותיאום עם ימי אימון ומשחק</div></div><button class="toggle ${fbOn() ? 'on' : ''}" id="tFb" role="switch" aria-checked="${fbOn()}" aria-label="אני משחק כדורגל"></button></div>
-      <div id="fbDays">${fbOn() ? fbDaysHtml() : ''}</div>
-      ${fbOn() ? '<button class="btn small mt" id="fifaNow">⚽ חימום 11+‎ עכשיו</button>' : ''}
+      <div class="row sp"><div class="grow"><div>אני משחק כדורגל בהפסקות ובזמן הפנוי</div><div class="small muted">חיזוקים למפשעה, לירך האחורית, לקרסול ולשוק באימוני הכוח, ספרינטים בריצות, חימום של 5 דקות לפני משחק, וכפתור "שיחקתי כדורגל" בבית</div></div><button class="toggle ${fbOn() ? 'on' : ''}" id="tFb" role="switch" aria-checked="${fbOn()}" aria-label="אני משחק כדורגל"></button></div>
+      ${fbOn() ? '<button class="btn small mt" id="fifaNow">⚽ חימום לפני כדורגל</button>' : ''}
     </div>
     <div class="card"><h3>ריצה עם GPS</h3>
       <div class="row sp mb"><span>הנחיות קוליות (קילומטר, קצב, ריצה / הליכה)</span><button class="toggle ${S.settings.voice !== false ? 'on' : ''}" id="tVoice" role="switch" aria-checked="${S.settings.voice !== false}" aria-label="הנחיות קוליות"></button></div>
@@ -1747,9 +1759,7 @@ function renderSettings() {
   bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } });
   bind('#sCm', v => { const n = parseInt(v, 10); if (n >= 120 && n <= 220) { p.height = n; recordBody(); } });
   $$('[data-h]').forEach(b => b.onclick = () => { const k = b.dataset.h; S.health[k] = !S.health[k]; b.classList.toggle('on', S.health[k]); b.setAttribute('aria-checked', S.health[k]); save(); toast('התוכנית עודכנה'); });
-  const fbRefresh = () => { $('#fbDays').innerHTML = fbDaysHtml(); wireFbDays($('#fbDays'), fbRefresh); };
-  if (fbOn()) wireFbDays($('#fbDays'), fbRefresh);
-  $('#tFb').onclick = () => { fb().on = !fbOn(); S.flags.fbSetup = true; save(); render(); toast(fbOn() ? 'התוכנית מותאמת לכדורגל' : 'מצב כדורגל כבוי'); };
+  $('#tFb').onclick = () => { fb().on = !fbOn(); S.flags.fbIntro = true; save(); render(); toast(fbOn() ? 'התוכנית מותאמת לכדורגל' : 'מצב כדורגל כבוי'); };
   if ($('#fifaNow')) $('#fifaNow').onclick = () => preStart('fifa');
   $('#tBar').onclick = e => { S.profile.bar = !hasBar(); e.target.classList.toggle('on', hasBar()); e.target.setAttribute('aria-checked', hasBar()); save(); toast(hasBar() ? 'חזרה למתח על מוט' : 'מצב בלי מוט: חתירה מתחת לשולחן'); };
   $('#tAuto').onclick = e => { S.settings.autoPause = S.settings.autoPause === false; e.target.classList.toggle('on', S.settings.autoPause); e.target.setAttribute('aria-checked', S.settings.autoPause); save(); };
