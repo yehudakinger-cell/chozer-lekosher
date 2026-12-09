@@ -1,14 +1,13 @@
 {
- "v": "3.56",
- "code": 74,
+ "v": "3.57",
+ "code": 75,
  "shell": 2,
  "notes": [
-  "🗺️ מסלול מתוכנן בכל ריצה: סיבוב באורך של הריצה של היום מוכן אוטומטית",
-  "האפליקציה זוכרת אם בחרת סיבוב, הלוך-חזור או בלי מסלול"
+  "הריצה של היום: מרחק, זמן וכל הקטעים מראש · חיצי כיוון וצבעי הליכה/ריצה על המסלול · טווח קצב יעד עם התראה · בלי עצירה אוטומטית באימון מתוכנן · חימום דינמי ותרגילי מניעה אחרי פציעה · עלייה מהירה יותר ברמות · שעת התחלה וסיום · מסכי ריצה עם עומק"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "c90d9df4af53ae8af8acbb731e451c524cb056ca39684b3ecc43a613792d5584",
+  "app.js": "ca5e60db33885d1a6e475733f92ba27c8ba4c24e36c6772eda72e8ae194155f1",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "0046edfe7e0028be3990705ffab8e746f85b09533710c14bdff5c0ced50dcee5",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -22,13 +21,13 @@
   "football.js": "f30884fce857a4060b23883d19a20f243e6c21ba59bc0a9b5860a51f35b9d0c8",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "42a225b1073dd8c0ecdace9ae4972f7a0f3d9f870deb85a2f1d263cae4b25a01",
+  "info.js": "cf0327cfde288dd7950704b730ec631d6f900b9effc1a1441c08b3453a745bdf",
   "injuries.js": "84e404be0afead2e9e68b420e79d6b7f7c9ff1d696cbd26f725b962abc225708",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
-  "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
+  "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
-  "run.js": "5c08eef22b6af316d68a035dc68b36b7b8b92e9e05b644640b94a781cc68c1e3",
-  "style.css": "5b6c79a5e4ea45e7ff7fa02afdca7b09cbdb569257534b2cb35bfe07f8a14d8d",
-  "version.js": "29842144941a83d8e8185f88b57b84b2fece982a53d38a35b6f0f1cfa9ca91b1"
+  "run.js": "26caf574acd4f1d560dc2698cd8d18321d4a0070ea6a4c6d741560aa93733269",
+  "style.css": "d38077f00440c4f2a89552cfa5e1b16b249846f0aba4cdbb375f2810aed51ce5",
+  "version.js": "74690cade1e463ab86fa35d92e459660d9eab7c458c63c54f14d943faea6cff4"
  }
 }

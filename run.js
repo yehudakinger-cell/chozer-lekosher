@@ -384,6 +384,82 @@ function paceElevSvg(pts) {
 }
 
 // ---------- start flow ----------
+// ---------- v3.57: today's run preview and target pace ----------
+function phaseSecs(p) { return p.s || (p.m ? Math.round(p.m / 3.3) : 0); }
+function median(a) { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; }
+// Easy running pace (s/km): measured in the run pieces of recent runs, else from the 2 km best, else free runs, else 7:00.
+function easyPace() {
+  const ep = S.sessions.filter(s => s.gps && s.gps.ep > 200 && s.gps.ep < 900).slice(-5).map(s => s.gps.ep);
+  if (ep.length) return median(ep);
+  const b = bestRun(2000);
+  if (b) return b / 2 * 1.3;
+  const fr = S.sessions.filter(s => s.gps && s.gps.kind === 'free' && s.gps.pace > 200 && s.gps.pace < 900).slice(-5).map(s => s.gps.pace);
+  return fr.length ? median(fr) : 420;
+}
+const r5 = x => Math.round(x / 5) * 5;
+// Target pace range [fast, slow] in s/km, or null when the piece goes by feel (walks, strides, sprints, time trials).
+function phasePace(p, E) {
+  if (!p || p.k === 'walk' || p.tt) return null;
+  E = E || easyPace();
+  if (p.k === 'run') {
+    if (/טמפו/.test(p.n || '')) { const T = E * 0.87; return [r5(T * 0.97), r5(T * 1.03)]; }
+    return [r5(E * 0.92), r5(E * 1.12)];
+  }
+  if (p.k === 'fast' && p.m) {
+    const b = bestRun(2000), t = b ? b / 2 * (p.m <= 400 ? 0.97 : 1) : p.s / p.m * 1000;
+    return [r5(t * 0.96), r5(t * 1.04)];
+  }
+  return null;
+}
+function paceRangeTxt(r) { return `<bdi dir="ltr">${fmtPace(r[0])}–${fmtPace(r[1])}</bdi>`; }
+function phaseCls(p) { return p.k === 'fast' ? 'fast' : p.k === 'run' ? 'run' : p.pre || /^חימום/.test(p.n || '') ? 'pre' : 'walk'; }
+const SEG_COLOR = { walk: '#49b6ff', pre: '#ffb547', run: '#b6f23c', fast: '#ff7a3c' };
+// A, B, A, B, ... A becomes one "n times A, with B between" row.
+function groupPhases(ph) {
+  const same = (x, y) => x && y && x.k === y.k && x.n === y.n && x.s === y.s && x.m === y.m, out = [];
+  for (let i = 0; i < ph.length;) {
+    const A = ph[i], B = ph[i + 1]; let n = 1;
+    if (B && !same(A, B)) while (same(ph[i + 2 * n], A) && same(ph[i + 2 * n - 1], B)) n++;
+    if (n > 1) { out.push({ n, A, B }); i += 2 * n - 1; } else { out.push({ n: 1, A }); i++; }
+  }
+  return out;
+}
+function runPreviewHtml(rb, o = {}) {
+  const ph = rb.phases || []; if (!ph.length) return '';
+  const E = easyPace(), tot = ph.reduce((s, p) => s + phaseSecs(p), 0), runS = ph.filter(p => p.k !== 'walk').reduce((s, p) => s + phaseSecs(p), 0);
+  const has = k => ph.some(p => phaseCls(p) === k);
+  const t = s => s % 60 ? fmtDur(s) : (s / 60) + ' דק׳';
+  const what = p => `${esc(p.n)} · <b>${p.m ? p.m + ' מ׳' : t(p.s)}</b>`;
+  const pace = p => { const r = phasePace(p, E); return r ? `<small class="rp-pace">קצב יעד ${paceRangeTxt(r)} לק״מ</small>` : ''; };
+  const rows = groupPhases(ph).map(g => `<li><i class="rp-d ${phaseCls(g.A)}"></i><div>${g.n > 1 ? `<b>${g.n} פעמים:</b> ${what(g.A)}${pace(g.A)}<div class="small">וביניהן: ${what(g.B)}</div>` : what(g.A) + pace(g.A)}</div></li>`).join('');
+  return `<div class="rprev${o.compact ? ' compact' : ''}">
+    <div class="rp-sum"><div><b>${(plannedDistance(rb) / 1000).toFixed(1)}</b><span>ק״מ בערך</span></div><div><b>${Math.round(tot / 60)}</b><span>דקות בסך הכל</span></div><div><b>${Math.max(1, Math.round(runS / 60))}</b><span>דקות ריצה</span></div></div>
+    <div class="rp-tl" aria-hidden="true">${ph.map(p => `<i class="${phaseCls(p)}" style="flex:${Math.max(phaseSecs(p), 25)}"></i>`).join('')}</div>
+    <div class="rp-leg small">${[['pre', 'חימום ומניעה'], ['walk', 'הליכה'], ['run', 'ריצה'], ['fast', 'מהיר']].filter(([k]) => has(k)).map(([k, n]) => `<span><i class="${k}"></i>${n}</span>`).join('')}</div>
+    ${o.compact ? '' : `<ol class="rp-list">${rows}</ol>`}
+  </div>`;
+}
+function runPreviewModal(rb, ch) {
+  modal(`<h2>🏃 הריצה של היום</h2><p class="small">${esc(rb.title)}</p>${runPreviewHtml(rb)}
+    ${ch && ch.length ? `<div class="card mt"><h3>🎯 מותאם להיום</h3><ul class="cues">${ch.map(c => `<li><b>${esc(c.t)}</b><br><span class="small">${esc(c.why)}</span></li>`).join('')}</ul></div>` : ''}
+    <p class="small">קצב היעד הוא טווח, בדקות לקילומטר. בזמן הריצה המסך וקול אומרים לך אם אתה מהר מדי או לאט מדי.</p>
+    <button class="btn ghost mt" id="c">סגור</button>`, m => { $('#c', m).onclick = closeModal; });
+}
+// "Too easy": jump to the right walk-run level in one tap, or straight to continuous running.
+function runLevelSheet() {
+  const L = [[3, 'דקה או שתיים, ואז צריך ללכת'], [5, 'בערך 5 דקות'], [8, 'בערך 10 דקות'], [99, '20 דקות ומעלה']];
+  modal(`<h2>🚀 קל לך מדי?</h2><p>כמה זמן אתה מסוגל לרוץ ברצף, בקצב שעוד אפשר לדבר בו?</p>${L.map(([w, n]) => `<button class="btn mt" data-w="${w}">${n}</button>`).join('')}<button class="btn ghost mt" id="c">ביטול</button>`, m => {
+    $('#c', m).onclick = closeModal;
+    $$('[data-w]', m).forEach(b => b.onclick = () => {
+      const w = +b.dataset.w; closeModal();
+      if (w === 99) { S.flags.run20 = true; toast('עוברים לריצות רצופות, בלי הליכה באמצע.', 3500); }
+      else { S.run.week = Math.max(Math.min(S.run.week, RUN_PLAN.length), w); S.run.done = 0; toast(`עברת לרמה ${S.run.week} מתוך ${RUN_PLAN.length}.`, 3000); }
+      save(); render();
+    });
+  });
+}
+const hhmm = ms => new Date(ms).toTimeString().slice(0, 5);
+
 let G = null; // live GPS run UI state
 function startGpsFlow(opts) {
   if (!Trk.available()) { toast('אין GPS במכשיר הזה. עוברים לריצה לפי זמן.'); if (opts.fallback) opts.fallback(); return; }
@@ -429,7 +505,7 @@ function gpsWarmScreen(opts) {
   o.innerHTML = `${headHtml(opts.title, 0)}<div class="ov-body warm">
     <div id="wmap" class="wmap"></div>
     <div class="gline"><span class="gpsdot sm" id="gdot"></span><div><b id="gt">מחפש GPS…</b><div class="small" id="gs">עדיף לעמוד בשטח פתוח, רחוק מבניינים גבוהים.</div></div></div>
-    ${opts.desc ? `<div class="card" style="text-align:start"><p style="color:var(--text);margin:0">${opts.desc}</p></div>` : ''}
+    ${opts.desc || (opts.phases || []).length ? `<div class="card rcard" style="text-align:start">${opts.desc ? `<p style="color:var(--text);margin:0">${opts.desc}</p>` : ''}${runPreviewHtml(opts, { compact: true })}${(opts.phases || []).length ? '<button class="chip mt" id="rall">📋 כל הקטעים וקצב היעד</button>' : ''}</div>` : ''}
     <h3 class="mt">🗺️ מסלול מוכן <span class="small muted" id="rkm">${opts.kind === 'free' ? '' : '· היום בערך ' + km() + ' ק״מ'}</span></h3>
     ${opts.kind === 'free' ? `<div class="cio" id="fkm">${[2, 3, 5, 8, 10].map(k => `<button class="chip ${(S.flags.freeKm || 3) === k ? 'on' : ''}" data-km="${k}">${k} ק״מ</button>`).join('')}</div>` : ''}
     <div class="cio" id="rk">${[['loop', '🔁 סיבוב'], ['out', '↔ הלוך-חזור'], ['none', '🚫 בלי מסלול']].map(([k, n]) => `<button class="chip ${kind === k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}</div>
@@ -450,9 +526,10 @@ function gpsWarmScreen(opts) {
     try {
       const rt = await planRoute(here, D, kind, seed);
       if (kind === 'none') return;
-      opts.route = rt.coords; map.setRoute(rt.coords); map.fit(rt.coords.concat([here]));
+      opts.route = rt.coords; map.setRoute(rt.coords, (opts.phases || []).length ? routeSegs(rt.coords, opts.phases) : null); map.fit(rt.coords.concat([here]));
       const loopy = rt.kind === 'loop' && rt.overlap > 0.3 ? ' · חלק מהדרך חוזר על עצמו' : '';
-      info(`<div class="rline"><span>${rt.kind === 'loop' ? '🔁 סיבוב' : '↔ הלוך-חזור'} · <b>${fmtKm(rt.dist)} ק״מ</b>${loopy}</span><button class="chip" id="again">🔀 מסלול אחר</button></div>`);
+      const sd = startDir(rt.coords);
+      info(`<div class="rline"><span>${rt.kind === 'loop' ? '🔁 סיבוב' : '↔ הלוך-חזור'} · <b>${fmtKm(rt.dist)} ק״מ</b>${loopy}</span><button class="chip" id="again">🔀 מסלול אחר</button></div>${sd ? `<div class="rdir">🧭 יוצאים מ-<b>S</b> לכיוון <b>${sd}</b>, ועוקבים אחרי החצים על הקו.${(opts.phases || []).length ? ' הצבעים על הקו: איפה הולכים ואיפה רצים.' : ''}</div>` : ''}`);
       $('#again', o).onclick = () => plan(true);
     } catch (e) {
       opts.route = null; map.setRoute(null);
@@ -462,6 +539,7 @@ function gpsWarmScreen(opts) {
   $$('#rk .chip', o).forEach(b => b.onclick = () => { kind = S.flags.routeKind = b.dataset.rk; save(); $$('#rk .chip', o).forEach(x => x.classList.toggle('on', x === b)); seed = 0; plan(); });
   $$('#fkm .chip', o).forEach(b => b.onclick = () => { S.flags.freeKm = +b.dataset.km; save(); $$('#fkm .chip', o).forEach(x => x.classList.toggle('on', x === b)); if (kind !== 'none') plan(); });
   $('#quit', o).onclick = () => { clearInterval(iv); map.destroy(); native('gpsWarm', false); closeOverlay(); };
+  if ($('#rall', o)) $('#rall', o).onclick = () => runPreviewModal(opts);
   const upd = () => {
     let acc = -1, w = null;
     if (Trk.native()) { try { w = JSON.parse(Android.gpsWarmState()); acc = w.acc; } catch (e) { } }
@@ -478,8 +556,11 @@ function gpsWarmScreen(opts) {
   $('#go', o).onclick = () => { clearInterval(iv); map.destroy(); window._simRoute = opts.route; beginGpsRun(opts); };
 }
 function beginGpsRun(opts) {
+  const E = easyPace();
   const cfg = { // distance phases carry a time estimate only for the no-GPS fallback; with GPS they end by distance
-    phases: (opts.phases || []).map(p => ({ k: p.k, s: p.m ? 0 : p.s || 0, m: p.m || 0, n: p.n, say: p.say, tt: !!p.tt })), voice: S.settings.voice !== false, cues: true, target: opts.target || 0, autoPause: S.settings.autoPause !== false };
+    phases: (opts.phases || []).map(p => { const r = phasePace(p, E); return { k: p.k, s: p.m ? 0 : p.s || 0, m: p.m || 0, n: p.n, say: p.say, tt: !!p.tt, lo: r ? r[0] : 0, hi: r ? r[1] : 0 }; }), voice: S.settings.voice !== false, cues: true, target: opts.target || 0,
+    // v3.57: auto-pause only in free runs. In programmed runs it read the walk breaks as stopping and kept saying "auto-pause".
+    autoPause: S.settings.autoPause !== false && !(opts.phases || []).length, paceCues: S.settings.paceCues !== false };
   let r;
   try { r = Trk.start(cfg); } catch (e) { r = String(e && e.message || e); }
   if (r !== 'ok') { gpsFailed(opts, r); return; }
@@ -549,7 +630,9 @@ function renderGpsLive() {
   const o = overlay(), ph = G.opts.phases || [];
   G.view = G.view || (S.flags.liveView === 'data' ? 'data' : 'map');
   o.innerHTML = `${headHtml(G.opts.title, 0)}<div class="ov-body live">
-    ${ph.length ? `<div class="phase slim" id="lph"><div class="row sp"><div><div class="pn" id="lpn"></div><div class="small" id="lpd"></div></div><div class="timer" id="lpt"></div></div><div class="small muted" id="lpx"></div></div>` : ''}
+    ${ph.length ? `<div class="phase slim" id="lph"><div class="row sp"><div><div class="pn" id="lpn"></div><div class="small" id="lpd"></div></div><div class="timer" id="lpt"></div></div><div class="small muted" id="lpx"></div></div>
+    <div class="lpace" id="lpace" hidden><div class="row sp"><b id="lpz"></b><span class="small">יעד <b id="lpr" dir="ltr"></b> לק״מ</span></div><div class="lpg" aria-hidden="true"><span>🐢</span><div class="lpg-b"><i class="lpg-z"></i><i class="lpg-m" id="lpm"></i></div><span>🐇</span></div></div>` : ''}
+    <div class="lpip" id="lpip"><div class="pp-ph" data-k="pph"></div><div class="pp-t" data-k="ppt"></div><div class="pp-row"><span><b data-k="d">0.00</b> ק״מ</span><span><b data-k="p">--:--</b> /ק״מ</span></div><div class="pp-z" data-k="ppz"></div></div>
     <div class="seg" role="tablist" aria-label="תצוגה"><button role="tab" data-v="map">מפה</button><button role="tab" data-v="data">נתונים</button></div>
     <div id="vmap">
       <div id="lmap"></div>
@@ -578,7 +661,7 @@ function renderGpsLive() {
     G.lastRender = 0; updateGpsLive(Trk.state());
   };
   G.map = new RunMap($('#lmap', o), { zoom: 16 });
-  if (G.opts.route) G.map.setRoute(G.opts.route);
+  if (G.opts.route) G.map.setRoute(G.opts.route, ph.length ? routeSegs(G.opts.route, ph) : null);
   $$('.seg button', o).forEach(b => b.onclick = () => setView(b.dataset.v));
   $('#quit', o).onclick = askQuitGps;
   const refresh = () => setTimeout(() => G && updateGpsLive(Trk.state()), 100);
@@ -594,7 +677,8 @@ function updateGpsLive(st) {
   const set = (k, v) => $$(`[data-k="${k}"]`, o).forEach(e => { e.textContent = v; });
   set('d', fmtKm(st.dist || 0));
   set('t', fmtDur(((st.t || 0) - (st.apMs || 0)) / 1000)); // like Strava: the clock stops during auto-pause
-  set('p', fmtPace(curPaceFrom(G.pts, st)));
+  const cp = curPaceFrom(G.pts, st);
+  set('p', fmtPace(cp));
   set('a', st.dist > 50 ? fmtPace(st.mv / st.dist) : '--:--');
   set('g', Math.round(st.gain || 0));
   set('c', st.cad > 0 ? st.cad : '–');
@@ -602,15 +686,30 @@ function updateGpsLive(st) {
   $('#lcue', o).textContent = st.paused ? 'מושהה' : st.ap ? '⏸ עצירה אוטומטית: הזמן והמרחק עוצרים עד שתמשיך לרוץ' : st.cue ? '🔊 ' + st.cue : '';
   $('#lctl', o).hidden = !!st.paused; $('#lpaused', o).hidden = !st.paused;
   const ph = G.opts.phases || [], p = ph[st.phase];
+  // real progress through today's run in the header bar (it used to stay at 0)
+  const bar = $('.ov-head .bar i', o);
+  if (bar) {
+    let pct = 0;
+    if (ph.length) {
+      const tot = G.tot || (G.tot = ph.reduce((a, x) => a + phaseSecs(x), 0)) || 1;
+      let done = ph.slice(0, st.phase).reduce((a, x) => a + phaseSecs(x), 0);
+      if (p) done += p.m ? phaseSecs(p) * Math.max(0, 1 - (st.leftM || 0) / p.m) : Math.max(0, (p.s || 0) - (st.left || 0));
+      pct = done / tot * 100;
+    } else if (G.opts.route) pct = (st.dist || 0) / (G.rlen || (G.rlen = lineLen(G.opts.route))) * 100;
+    bar.style.width = Math.min(100, pct).toFixed(1) + '%';
+  }
+  set('pph', p ? (p.k === 'fast' ? '⚡ ' : p.k === 'run' ? '🏃 ' : '🚶 ') + p.n : ph.length ? '✓ סיימת' : '🛰️ ריצה חופשית');
+  set('ppt', p ? (st.leftM != null ? Math.max(0, Math.round(st.leftM)) + ' מ׳' : fmtDur(Math.max(0, st.left || 0))) : fmtDur(((st.t || 0) - (st.apMs || 0)) / 1000));
+  paceBand(o, st, ph, cp, set);
   if ($('#lph', o)) {
     if (p) {
       const fast = p.k === 'fast', run = p.k === 'run' || fast;
-      $('#lph', o).className = 'phase slim ' + (run ? 'run' : 'walk');
+      $('#lph', o).className = 'phase slim ' + (fast ? 'run fast' : run ? 'run' : phaseCls(p) === 'pre' ? 'walk pre' : 'walk');
       $('#lpn', o).textContent = fast ? '⚡ מהיר' : run ? '🏃 ריצה' : '🚶 הליכה';
       $('#lpd', o).textContent = p.n + (p.i ? ` · ${p.i} מתוך ${p.of}` : '');
       $('#lpt', o).textContent = st.leftM != null ? Math.max(0, Math.round(st.leftM)) + ' מ׳' : fmtDur(Math.max(0, st.left || 0));
       const nx = ph[st.phase + 1];
-      $('#lpx', o).textContent = nx ? 'הבא: ' + nx.n : 'אחרון';
+      $('#lpx', o).textContent = `קטע ${st.phase + 1} מתוך ${ph.length} · ` + (nx ? 'הבא: ' + nx.n : 'אחרון');
     } else { $('#lpn', o).textContent = '✓ סיימת'; $('#lpd', o).textContent = ''; $('#lpt', o).textContent = ''; $('#lpx', o).textContent = ''; }
   }
   const last = G.pts[G.pts.length - 1];
@@ -623,7 +722,32 @@ function updateGpsLive(st) {
   if (G.map && G.view === 'map' && last && (Date.now() - G.lastRender > (G.pts.length > 400 ? 3000 : 1000))) {
     G.lastRender = Date.now();
     const tr = G.pts.map(p => [p[1], p[2]]);
-    G.map.setTrack(tr); G.map.setMe(tr[tr.length - 1]);
+    let j = tr.length - 2; while (j > 0 && hav(tr[j][0], tr[j][1], tr[tr.length - 1][0], tr[tr.length - 1][1]) < 8) j--;
+    G.map.setTrack(tr); G.map.setMe(tr[tr.length - 1], j >= 0 && tr.length > 2 ? bearing(tr[j], tr[tr.length - 1]) : null);
+  }
+}
+// v3.57: target pace range for the current piece, on screen and by voice when you drift out of it for ~10 s.
+function paceBand(o, st, ph, cp, set) {
+  const lp = $('#lpace', o); if (!lp) { set('ppz', ''); return; }
+  const pr = (G.pr = G.pr || ph.map(x => phasePace(x)))[st.phase];
+  if (G.phI !== st.phase) { G.phI = st.phase; G.phAt = st.t || 0; G.pzN = 0; G.pzZ = 0; G.pS = 0; }
+  if (!pr || st.paused) { lp.hidden = true; set('ppz', ''); return; }
+  lp.hidden = false;
+  if (cp > 0) G.pS = G.pS ? G.pS * 0.75 + cp * 0.25 : cp; else G.pS = 0;
+  const settle = ((st.t || 0) - G.phAt) / 1000 < 15, z = !G.pS || settle ? 0 : G.pS < pr[0] ? 1 : G.pS > pr[1] ? -1 : 0;
+  const txt = !G.pS || settle ? '⏳ מתייצב…' : z > 0 ? '🐇 מהר מדי · תאט' : z < 0 ? '🐢 לאט מדי · תגביר' : '✓ בקצב';
+  $('#lpz', lp).textContent = txt; $('#lpr', lp).textContent = fmtPace(pr[0]) + '–' + fmtPace(pr[1]);
+  lp.className = 'lpace ' + (z > 0 ? 'fast' : z < 0 ? 'slow' : G.pS && !settle ? 'ok' : '');
+  const lo = pr[0] - 60, hi = pr[1] + 60, X = v => Math.max(0, Math.min(100, (hi - v) / (hi - lo) * 100));
+  $('.lpg-z', lp).style.cssText = `left:${X(pr[1])}%;right:${100 - X(pr[0])}%`;
+  const m = $('#lpm', lp); m.hidden = !G.pS; if (G.pS) m.style.left = X(G.pS) + '%';
+  set('ppz', G.pS && !settle ? txt : '');
+  G.pzN = z && z === G.pzZ ? G.pzN + 1 : z ? 1 : 0; G.pzZ = z;
+  if (G.pzN === 8 && Date.now() - (G.pzAt || 0) > 40000 && S.settings.paceCues !== false) {
+    G.pzAt = Date.now();
+    const say = z > 0 ? 'מהר מדי. תאט קצת.' : 'לאט מדי. תגביר קצת.';
+    if (Trk.native()) { if (!Android.runPaceNative) { vib(z > 0 ? 500 : 250); beep(z > 0 ? 880 : 440, 250); } } // the new app speaks it itself, even with the screen off
+    else if (Trk.eng) Trk.eng.say(say, z > 0 ? [500] : [250, 120, 250]);
   }
 }
 function askQuitGps() {
@@ -647,6 +771,7 @@ function finishGpsRun(partialAsked) {
   clearInterval(G.int);
   const full = Trk.stop() || { pts: G.pts, dist: 0, mv: 0, t: 0 };
   if (!full.pts || !full.pts.length) full.pts = G.pts;
+  full.end = Date.now();
   const opts = G.opts; if (G.map) G.map.destroy(); G = null; window._simRoute = null;
   native('keepScreenOn', false);
   saveRunFlow(full, opts, partialAsked);
@@ -661,6 +786,14 @@ function saveRunFlow(full, opts, partialAsked) {
     if (mark) { const t = ttTime(full.pts, mark, opts.tt); if (t) tt = { dist: opts.tt, time: Math.round(t * 10) / 10 }; }
     if (!tt && st.best[opts.tt]) tt = { dist: opts.tt, time: st.best[opts.tt] };
   }
+  // v3.57: start and end clock time, and the easy pace measured in the easy run pieces (sets the next target pace)
+  const t0 = full.start || Date.now(), t1 = full.end || (st.elapsed ? t0 + st.elapsed * 1000 : Date.now());
+  let epT = 0, epD = 0;
+  (full.marks || []).forEach((mk, i, all) => {
+    const p = (opts.phases || [])[mk[0]], nx = all[i + 1] || [0, full.t || 0, full.dist || 0];
+    if (p && p.k === 'run' && !/טמפו/.test(p.n || '') && nx[2] > mk[2]) { epT += (nx[1] - mk[1]) / 1000; epD += nx[2] - mk[2]; }
+  });
+  const ep = epD >= 300 ? Math.round(epT / epD * 1000) : 0;
   const planned = (opts.phases || []).filter(p => p.k !== 'walk').reduce((s, p) => s + (p.s || (p.m ? p.m / 2.8 : 0)), 0);
   const ranEnough = !planned || st.moving >= planned * 0.6 || (opts.tt && tt);
   // A guided run counts in full when most of the planned running happened (stopping early or skipping makes it partial).
@@ -681,6 +814,7 @@ function saveRunFlow(full, opts, partialAsked) {
   o.innerHTML = `<div class="ov-body finrun" style="padding-top:12px">
     ${full.pts && full.pts.length > 1 ? '<div class="fin-map" id="fmap"></div>' : ''}
     <div class="center"><div class="fin-ico">${tt || notes.length ? '🏆' : '🏃'}</div><h1>${tt ? `${tt.dist} מ׳ ב-${fmtDur(tt.time)}` : partial ? 'ריצה חלקית' : 'סיימת ריצה!'}</h1>
+      <p class="small muted">🕐 התחלת ב-<b>${hhmm(t0)}</b> · סיימת ב-<b>${hhmm(t1)}</b></p>
       ${partial ? '<p>פחות מהמתוכנן, אז זה נשמר כחלקי. עדיין נחשב לרצף.</p>' : ''}</div>
     <div class="stats s3 mt"><div class="stat"><b data-count="${fmtKm(st.dist)}">0</b><span>ק״מ</span></div><div class="stat"><b data-count="${fmtDur(st.moving)}">0:00</b><span>זמן תנועה</span></div><div class="stat"><b data-count="${fmtPace(st.pace)}">0:00</b><span>קצב /ק״מ</span></div></div>
     ${notes.length ? `<div class="card gain mt"><ul class="cues">${notes.map(n => `<li>${n}</li>`).join('')}</ul></div>` : ''}
@@ -708,7 +842,7 @@ function saveRunFlow(full, opts, partialAsked) {
     title = $('#rt').value.trim() || opts.title;
     const rating = pain ? 'pain' : rpe <= 4 ? 'easy' : rpe <= 6 ? 'ok' : 'hard';
     saveTrack(id, full.pts);
-    const gps = Object.assign({ id, title, kind: opts.kind, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: full.start || Date.now() }, st);
+    const gps = Object.assign({ id, title, kind: opts.kind, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
     finishRunSession({ partial, rating, gps, opts });
   };
 }
@@ -745,7 +879,7 @@ function runDetail(idx) {
   const sp = (g.splits || []).map(x => x.pace).filter(isFinite), maxSplit = Math.max(...sp, 1), minSplit = Math.min(...sp, maxSplit);
   const sw = p => 35 + 65 * (maxSplit - p) / ((maxSplit - minSplit) || 1);
   const fastest = sp.length ? Math.min(...sp) : null;
-  o.innerHTML = `<div class="ov-head"><button class="x" id="back" aria-label="חזרה">✕</button><div class="grow"><b>${esc(g.title || 'ריצה')}</b><div class="small muted">${s.date.split('-').reverse().join('/')} · ${new Date(g.start || Date.now()).toTimeString().slice(0, 5)}</div></div></div>
+  o.innerHTML = `<div class="ov-head"><button class="x" id="back" aria-label="חזרה">✕</button><div class="grow"><b>${esc(g.title || 'ריצה')}</b><div class="small muted">${s.date.split('-').reverse().join('/')} · ${g.start ? `<bdi dir="ltr">${hhmm(g.start)}–${hhmm(g.end || g.start + (g.elapsed || g.moving || 0) * 1000)}</bdi>` : ''}</div></div></div>
   <div class="ov-body act">
     ${pts.length > 1 ? '<div class="dmap" id="dmap"></div>' : routeSvg(pts, { h: 240 })}
     <div class="asum">
@@ -758,7 +892,9 @@ function runDetail(idx) {
     <div class="card"><h3>פרטים</h3><div class="agrid">
       <div><span>טיפוס</span><b>${g.gain} <small>מ׳</small></b></div>
       <div><span>קצב מתוקן שיפוע (GAP)</span><b>${fmtPace(g.gap)}</b></div>
+      ${g.start ? `<div><span>שעת התחלה</span><b>${hhmm(g.start)}</b></div><div><span>שעת סיום</span><b>${hhmm(g.end || g.start + (g.elapsed || g.moving || 0) * 1000)}</b></div>` : ''}
       <div><span>זמן כולל</span><b>${fmtDur(g.elapsed)}</b></div>
+      ${g.ep ? `<div><span>קצב בקטעי הריצה הקלה</span><b>${fmtPace(g.ep)}</b></div>` : ''}
       <div><span>קלוריות (הערכה)</span><b>${g.cal}</b></div>
       <div><span>קדנס ממוצע</span><b>${g.cad ? g.cad + ' <small>צעדים/דק׳</small>' : '–'}</b></div>
       ${g.maxCad ? `<div><span>קדנס מקסימלי</span><b>${g.maxCad}</b></div>` : ''}
@@ -893,3 +1029,6 @@ function runStatsPage() {
   $$('.effort li[data-idx]', o).forEach(li => li.onclick = () => runDetail(+li.dataset.idx));
 }
 
+
+// v3.57: the app calls this when Android shrinks it to a floating window (picture-in-picture) during a run.
+window.onPip = on => document.body.classList.toggle('pip', !!on);

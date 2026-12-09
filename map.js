@@ -58,9 +58,14 @@ class RunMap {
     while (z > 12 && (lon2x(box[3], z) - lon2x(box[1], z) > w - 2 * pad || lat2y(box[0], z) - lat2y(box[2], z) > h - 2 * pad)) z--;
     this.z = z; this.center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]; this.follow = false; this.draw();
   }
-  setRoute(r) { this.route = r && r.length ? r : null; this.kms = this.route ? kmMarks(this.route) : []; this.draw(); }
+  // segs: [{a, b, k}] metres along the route, coloured by what you do there (walk / warm-up / run / fast)
+  setRoute(r, segs) {
+    this.route = r && r.length ? r : null; this.kms = this.route ? kmMarks(this.route) : [];
+    this.segs = this.route && segs ? segs.map(g => ({ k: g.k, pts: sliceLine(this.route, g.a, g.b) })).filter(g => g.pts.length > 1) : null;
+    this.draw();
+  }
   setTrack(t, colors) { this.track = t || []; this.colors = colors || null; this.draw(); }
-  setMe(p) { this.me = p; if (this.follow && p) this.center = p.slice(); this.draw(); }
+  setMe(p, hdg) { this.me = p; this.hdg = hdg == null ? null : hdg; if (this.follow && p) this.center = p.slice(); this.draw(); }
   draw() {
     if (this._raf) return;
     this._raf = requestAnimationFrame(() => { this._raf = 0; this.paint(); });
@@ -81,9 +86,23 @@ class RunMap {
     const line = (list, cls, extra = '') => list.length > 1 ? `<polyline class="${cls}" ${extra} points="${list.map(p => P(p).join(',')).join(' ')}"/>` : '';
     let s = '';
     if (this.route) {
-      s += line(this.route, 'rm-route-bg') + line(this.route, 'rm-route');
+      s += line(this.route, 'rm-route-bg');
+      if (this.segs) s += this.segs.map(g => line(g.pts, 'rm-seg', `stroke="${SEG_COLOR[g.k] || '#fff'}"`)).join('');
+      else s += line(this.route, 'rm-route');
+      // direction chevrons every ~70 px along the route, so you know which way to go
+      const sp = this.route.map(p => P(p).map(Number));
+      let acc = 35;
+      for (let i = 1; i < sp.length; i++) {
+        const dx = sp[i][0] - sp[i - 1][0], dy = sp[i][1] - sp[i - 1][1], L = Math.hypot(dx, dy);
+        while (acc <= L) {
+          const f = acc / L, x = sp[i - 1][0] + dx * f, y = sp[i - 1][1] + dy * f;
+          if (x > -10 && y > -10 && x < w + 10 && y < h + 10) s += `<path class="rm-arrow" d="M-4,-4.5 L3.5,0 L-4,4.5" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)})"/>`;
+          acc += 70;
+        }
+        acc -= L;
+      }
       s += this.kms.map(([k, p]) => { const q = P(p); return `<g class="rm-km"><circle cx="${q[0]}" cy="${q[1]}" r="8"/><text x="${q[0]}" y="${+q[1] + 3}">${k}</text></g>`; }).join('');
-      const a = P(this.route[0]); s += `<circle class="rm-start" cx="${a[0]}" cy="${a[1]}" r="7"/>`;
+      const a = P(this.route[0]); s += `<circle class="rm-start" cx="${a[0]}" cy="${a[1]}" r="9"/><text class="rm-st" x="${a[0]}" y="${+a[1] + 3.5}">S</text>`;
     }
     if (this.track.length > 1) {
       if (this.colors) { // segments coloured by pace
@@ -92,10 +111,14 @@ class RunMap {
         this.track.forEach((p, i) => { const c = this.colors[i] || this.colors[i - 1]; if (c !== cur && seg.length) { out.push(`<polyline class="rm-track" stroke="${cur}" points="${seg.join(' ')}"/>`); seg = [seg[seg.length - 1]]; } cur = c; seg.push(P(p).join(',')); });
         if (seg.length > 1) out.push(`<polyline class="rm-track" stroke="${cur}" points="${seg.join(' ')}"/>`);
         s += `<g class="rm-trackg">${out.join('')}</g>`;
-      } else s += line(this.track, 'rm-track', 'stroke="#b6f23c"');
+      } else s += line(this.track, 'rm-track', `stroke="${this.segs ? '#ffffff' : '#b6f23c'}"${this.segs ? ' opacity=".75"' : ''}`); // over a coloured route the run so far is white
       if (!this.me) { const e = P(this.track[this.track.length - 1]), b = P(this.track[0]); s += `<circle class="rm-start" cx="${b[0]}" cy="${b[1]}" r="6"/><circle class="rm-end" cx="${e[0]}" cy="${e[1]}" r="6"/>`; }
     }
-    if (this.me) { const m = P(this.me); s += `<circle class="rm-me-halo" cx="${m[0]}" cy="${m[1]}" r="16"/><circle class="rm-me" cx="${m[0]}" cy="${m[1]}" r="7"/>`; }
+    if (this.me) {
+      const m = P(this.me); s += `<circle class="rm-me-halo" cx="${m[0]}" cy="${m[1]}" r="16"/>`;
+      s += this.hdg == null ? `<circle class="rm-me" cx="${m[0]}" cy="${m[1]}" r="7"/>`
+        : `<path class="rm-me" d="M0,-11 L7.5,8 L0,4 L-7.5,8 Z" transform="translate(${m[0]},${m[1]}) rotate(${Math.round(this.hdg)})"/>`;
+    }
     this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     this.svg.innerHTML = s;
   }
@@ -122,6 +145,32 @@ function kmMarks(list) {
     d += s;
   }
   return out;
+}
+// the part of a line between a and b metres from its start
+function sliceLine(list, a, b) {
+  const out = []; let d = 0;
+  const at = (i, x) => { const s = hav(list[i - 1][0], list[i - 1][1], list[i][0], list[i][1]), f = s ? (x - d) / s : 0; return [list[i - 1][0] + (list[i][0] - list[i - 1][0]) * f, list[i - 1][1] + (list[i][1] - list[i - 1][1]) * f]; };
+  for (let i = 1; i < list.length; i++) {
+    const s = hav(list[i - 1][0], list[i - 1][1], list[i][0], list[i][1]);
+    if (d + s >= a && d <= b) {
+      if (!out.length) out.push(d >= a ? list[i - 1] : at(i, a));
+      if (d + s <= b) out.push(list[i]); else { out.push(at(i, b)); break; }
+    }
+    d += s;
+  }
+  return out;
+}
+// Compass bearing (0 = north) from p to q, and its Hebrew name.
+function bearing(p, q) { const r = Math.PI / 180, y = Math.sin((q[1] - p[1]) * r) * Math.cos(q[0] * r), x = Math.cos(p[0] * r) * Math.sin(q[0] * r) - Math.sin(p[0] * r) * Math.cos(q[0] * r) * Math.cos((q[1] - p[1]) * r); return (Math.atan2(y, x) / r + 360) % 360; }
+const DIR_HE = ['צפון', 'צפון-מזרח', 'מזרח', 'דרום-מזרח', 'דרום', 'דרום-מערב', 'מערב', 'צפון-מערב'];
+function dirName(b) { return DIR_HE[Math.round(b / 45) % 8]; }
+function startDir(route) { const q = sliceLine(route, 0, 120); return q.length > 1 ? dirName(bearing(q[0], q[q.length - 1])) : ''; }
+// Where each phase falls on the route, scaled so the phases fill the route's real length.
+function routeSegs(route, phases) {
+  const ds = phaseDists(phases), tot = ds.reduce((a, b) => a + b, 0), L = lineLen(route);
+  if (!tot || !L) return null;
+  let a = 0;
+  return phases.map((p, i) => { const b = a + ds[i] * L / tot, g = { a, b, k: phaseCls(p) }; a = b; return g; });
 }
 function lineLen(list) { let d = 0; for (let i = 1; i < list.length; i++) d += hav(list[i - 1][0], list[i - 1][1], list[i][0], list[i][1]); return d; }
 // distance from a point to the planned route (metres), for the "off route" warning
@@ -183,11 +232,13 @@ async function planRoute(start, D, kind, seed = 0) {
   return best;
 }
 // Today's planned distance from the phases and your usual pace.
+function phaseDists(phases) {
+  const easy = 1000 / easyPace();
+  return (phases || []).map(p => p.m || (p.s || 0) * (p.k === 'walk' ? 1.4 : p.k === 'fast' ? easy * 1.25 : easy));
+}
 function plannedDistance(opts) {
   if (opts.kind === 'free') return (S.flags.freeKm || 3) * 1000;
-  const runs = S.sessions.filter(s => s.gps && s.gps.pace > 200 && s.gps.pace < 900).slice(-6);
-  const easy = runs.length ? 1000 / (runs.reduce((a, s) => a + s.gps.pace, 0) / runs.length) : 2.6;
-  return Math.round((opts.phases || []).reduce((d, p) => d + (p.m || (p.s || 0) * (p.k === 'walk' ? 1.4 : p.k === 'fast' ? easy * 1.25 : easy)), 0));
+  return Math.round(phaseDists(opts.phases).reduce((a, b) => a + b, 0));
 }
 // Where you are, for planning: the warm-up GPS fix, the phone's last known position, or the browser.
 async function hereNow() {

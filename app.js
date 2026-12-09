@@ -552,7 +552,7 @@ function renderHome() {
         : `<div class="banner"><b>🩹 פציעה (${esc(names)}): הרצף נשמר רק עם פעולה.</b><br>האימון של היום כבר מותאם, ותרגילי השיקום בתוכו. אין כוח לאימון שלם? אימון שיקום קצר (כ-${rehabMinutes()} דקות) נחשב יום אימון, ו-2 דקות עוגן שומרות על הרצף.<div class="row wrapit mt" style="gap:8px">${rehabInjuries().length ? '<button class="btn small" id="injRehab">🩹 שיקום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div></div>`;
   }
 
-  let todayCard;
+  let todayCard, todayRun = null;
   const testToday = tl <= 0 && type === 'S' && !doneToday;
   if (doneToday && !testToday) {
     let nx = null;
@@ -565,8 +565,12 @@ function renderHome() {
     const items = buildStrength();
     todayCard = `<span class="tag">היום · כוח ${abDay()}</span><h2 class="mt">אימון כוח: ${AB_NAME[abDay()]}</h2><p>${items.filter(i => i.sec === 'עיקרי').length} תרגילים · כ-${estMinutes(items)} דקות · ${phaseSets()} סטים</p>`;
   } else if (type === 'R') {
-    const rb = buildRun();
-    todayCard = `<span class="tag blue">היום · ריצה${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${esc(rb.title)}${rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : ''}</h2><p>${esc(rb.desc)} · כ-${Math.max(1, Math.round(rb.phases.reduce((s, x) => s + (x.s || (x.m ? x.m / 2.8 : 0)), 0) / 60))} דקות</p>`;
+    // v3.57 "today's run": what you run today, adapted to injuries already, before pressing start
+    const rb0 = buildRun(), ad = adaptRun(rb0, defaultCI()), rb = ad.block ? rb0 : ad.rb;
+    todayRun = { rb, ch: ad.ch };
+    todayCard = `<span class="tag blue">🏃 הריצה של היום${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${esc(rb.title)}${rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : ''}</h2><p>${esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
+      ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
+      <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">📋 כל הקטעים וקצב היעד</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
       ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר.</p>`
@@ -617,6 +621,8 @@ function renderHome() {
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
+  if ($('#runInfo') && todayRun) $('#runInfo').onclick = () => runPreviewModal(todayRun.rb, todayRun.ch);
+  if ($('#runEasy')) $('#runEasy').onclick = runLevelSheet;
   if ($('#tipNext')) $('#tipNext').onclick = () => { tipOff++; $('#tipT').textContent = personalTip(TIPS[tipIdx()]); };
   if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
   if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbIntro = true; save(); render(); };
@@ -886,7 +892,7 @@ function buildRun() {
       if (p.walk && i < p.reps - 1) phs.push({ k: 'walk', s: p.walk, n: 'הליכה' });
     }
     phs.push({ k: 'walk', s: 300, n: 'שחרור: הליכה' });
-    return { kind: 'plan', type: 'plan', week: w, plan: p, phases: phs, title: `ריצה-הליכה · שלב ${w}`, desc: `${p.reps} × ${fmt(p.run)} ריצה${p.walk ? ' + ' + fmt(p.walk) + ' הליכה' : ''}, כולל חימום ושחרור.` };
+    return { kind: 'plan', type: 'plan', week: w, plan: p, phases: warmUpPhases(phs), title: `ריצה-הליכה · רמה ${w}`, desc: `${p.reps} × ${fmt(p.run)} ריצה${p.walk ? ' + ' + fmt(p.walk) + ' הליכה' : ''}, כולל חימום ושחרור. רמה ${w} מתוך ${RUN_PLAN.length} בתוכנית ריצה-הליכה.` };
   }
   const tt = ttDue();
   if (tt) return {
@@ -921,7 +927,32 @@ function buildRun() {
     phs = phs.map(p => p.k === 'run' && p.s ? Object.assign({}, p, { s: Math.round(p.s * f / 30) * 30 }) : p);
     guard += ` קוצר ל-${Math.round(phs.reduce((s, p) => s + runSecs(p), 0) / 60)} דקות ריצה: השבוע כבר רצת ${runMinutes(0, 7)} דקות, והתקרה השבועית היא ${weeklyRunCapMin()}.`;
   }
-  return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: phs };
+  return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
+}
+// v3.57: the walk alone is not a warm-up. After it: 90 s of running drills, and for a leg injury
+// (active, returning or in its 6 prevention weeks) 90 s of that area's prevention exercises.
+const RUN_PREHAB = {
+  ankle: 'שיווי משקל על רגל אחת, 30 שניות לכל רגל, ואז 10 עליות על אצבעות',
+  foot: 'קיצור כף רגל 10 פעמים, ואז 15 עליות על אצבעות',
+  calf: '15 עליות על אצבעות איטיות, לכל רגל בנפרד',
+  shin: '30 שניות הליכה על העקבים, ואז 15 עליות על אצבעות',
+  knee: '10 סקוואטים איטיים ו-5 לאנג׳ים אחורה לכל רגל',
+  hamstring: '10 הנפות רגל קדימה-אחורה לכל רגל, ואז 10 גשרי ירכיים',
+  hip: '10 הנפות רגל לצדדים לכל רגל, ואז 6 לאנג׳ים לצד',
+  abs: '10 הנפות רגל לצדדים לכל רגל, ואז 6 לאנג׳ים לצד',
+  lowback: '8 חתול-גמל על 4, ואז 10 גשרי ירכיים'
+};
+function runPrehabAreas() {
+  const seen = new Set();
+  return (typeof injuries === 'function' ? injuries() : [])
+    .filter(x => area(x.area).leg && RUN_PREHAB[x.area] && (!x.healed || daysAgo(x.healed) < 42))
+    .filter(x => !seen.has(x.area) && seen.add(x.area)).slice(0, 2);
+}
+function warmUpPhases(phs) {
+  if (!phs.length || !/^חימום/.test(phs[0].n || '')) return phs;
+  const add = [{ k: 'walk', s: 90, n: 'חימום דינמי: הנפות רגליים, ברכיים גבוהות, עקבים לישבן', say: 'חימום דינמי. הנפות רגליים, ברכיים גבוהות ועקבים לישבן' }];
+  runPrehabAreas().forEach(x => add.push({ k: 'walk', s: 90, n: `מניעה (${area(x.area).n}): ${RUN_PREHAB[x.area]}`, say: `תרגילי מניעה ל${area(x.area).n}`, pre: true }));
+  return [phs[0], ...add, ...phs.slice(1)];
 }
 
 // ---------- pre-start (2-minute rule + why) ----------
@@ -942,7 +973,7 @@ function preStart(kind, ci) {
   }[kind];
   const why = p.why || p.whyChips.join(' · ');
   const testWarn = kind !== 'test' ? '' : didOn(dk()) ? 'כבר התאמנת היום, אז התוצאה תהיה נמוכה מהאמיתית. עדיף מבדק ביום רענן.' : testDaysLeft() > 3 ? `המבדק הקודם היה לפני ${14 - testDaysLeft()} ימים. מבדק תכוף מדי לא מראה התקדמות, והתוכנית מתעדכנת לפיו.` : '';
-  modal(`<h2>${title}</h2><p>${sub}</p>${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
+  modal(`<h2>${title}</h2><p>${sub}</p>${rb ? runPreviewHtml(rb, { compact: true }) : ''}${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
     ${kind === 'fifa' ? '<p class="small">צריך: 20 מטר של שטח פתוח. בלי ציוד ובלי רצפה.</p>' : ''}
@@ -1471,7 +1502,7 @@ function renderRunPhase() {
   const ph = R.phases[R.i], o = overlay();
   const nx = R.phases[R.i + 1];
   const leftNow = R.paused ? R.left : R.end - Date.now();
-  o.innerHTML = `${headHtml(R.title || `ריצה-הליכה · שלב ${R.week}`, R.i / R.phases.length * 100)}
+  o.innerHTML = `${headHtml(R.title || `ריצה-הליכה · רמה ${R.week}`, R.i / R.phases.length * 100)}
     <div class="ov-body">
       <div class="phase ${ph.k === 'walk' ? 'walk' : 'run'}"><div class="pn">${ph.k === 'fast' ? '⚡ מהיר' : ph.k === 'run' ? '🏃 רוץ' : '🚶 הליכה'}</div><div class="small">${esc(ph.n)}${ph.i ? ` · מקטע ${ph.i} מתוך ${ph.of}` : ''}</div>
       <div class="timer" id="rt">${fmt(leftNow / 1000)}</div></div>
@@ -1520,7 +1551,7 @@ function finishRun(partial) {
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <div class="fin-ico">🏃</div><h1>${partial ? 'ריצה חלקית נשמרת' : 'סיימת ריצה!'}</h1>
     ${forcedPartial ? '<p>דילגת על חלק גדול מזמן הריצה, אז זה נשמר כחלקי ולא מקדם שלב. בפעם הבאה אפשר ללכת במקום לדלג, וזה כבר נחשב.</p>' : ''}
-    <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${R.week}</b><span>שלב בריצה</span></div></div>
+    <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${R.week}</b><span>רמה בריצה</span></div></div>
     ${rateHtml([['easy', 'קל'], ['ok', 'בדיוק'], ['hard', 'קשה מאוד'], ['pain', 'כאב']])}</div>`;
   wireRate(rating => finishRunSession({ partial, rating, mins, opts: { kind: R.kind || 'plan', week: R.week } }));
 }
@@ -1528,9 +1559,10 @@ function finishRun(partial) {
 function runPlanProgress(partial, rating, week) {
   if (!partial && (rating === 'easy' || rating === 'ok')) {
     if (week >= RUN_PLAN.length) { S.flags.run20 = true; return 'סיימת את תוכנית הריצה: 20 דקות רצופות!'; }
-    S.run.done++;
-    if (S.run.done >= 2) { S.run.week++; S.run.done = 0; return `עולים לשלב ${S.run.week} בתוכנית הריצה.`; }
-    return 'עוד ריצה טובה אחת ועולים שלב.';
+    // v3.57: faster. "Easy" jumps two levels, "ok" one level, each after a single run.
+    const up = rating === 'easy' ? 2 : 1;
+    S.run.week = Math.min(RUN_PLAN.length, week + up); S.run.done = 0;
+    return `עולים לרמה ${S.run.week} מתוך ${RUN_PLAN.length} בתוכנית הריצה${up > 1 ? ' (קפיצה של 2 רמות, כי היה קל)' : ''}.`;
   }
   if (rating === 'hard' || rating === 'pain') return 'נחזור על השלב הזה. ככה בונים סיבולת בלי פציעות.';
   return '';
@@ -1578,7 +1610,7 @@ function renderProgress() {
     }).join('')}</ul></div>
     ${eliteCard()}
     ${runCard()}
-    ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>שלב ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. עולים שלב אחרי 2 ריצות שהרגישו טוב. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
+    ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
     <div class="card"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-25).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}</div>
     <button class="btn" id="testNow">📊 לעשות מבדק עכשיו</button>
@@ -1595,7 +1627,7 @@ function eliteCard() {
   const cur = { pull: testedPull(), push: testedPush(), t2k: bestRun(2000), t3k: bestRun(3000) };
   const row = (label, ok, txt, key) => `<li class="${ok ? 'got' : ''}"${key ? ` data-req="${key}"` : ''}><span class="n">${ok ? '✓' : '·'}</span><span>${label}: ${txt}</span></li>`;
   const reqRows = r => [
-    r.run20 ? row('ריצה רצופה של 20 דקות', !!S.flags.run20 || S.run.week > RUN_PLAN.length, S.flags.run20 ? 'הושלם' : `שלב ${Math.min(S.run.week, RUN_PLAN.length)}/${RUN_PLAN.length}`, 'run20') : '',
+    r.run20 ? row('ריצה רצופה של 20 דקות', !!S.flags.run20 || S.run.week > RUN_PLAN.length, S.flags.run20 ? 'הושלם' : `רמה ${Math.min(S.run.week, RUN_PLAN.length)}/${RUN_PLAN.length}`, 'run20') : '',
     r.pull ? row('מתח (במבדק)', cur.pull >= r.pull, `<b>${cur.pull}</b> / ${r.pull}`, 'pull') : '',
     r.push ? row('שכיבות סמיכה (במבדק)', cur.push >= r.push, `<b>${cur.push}</b> / ${r.push}`, 'push') : '',
     r.t2k ? row('2000 מ׳', cur.t2k > 0 && cur.t2k <= r.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(r.t2k)}`, 't2k') : ''

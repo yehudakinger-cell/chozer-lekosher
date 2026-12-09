@@ -34,7 +34,7 @@ function reqLines(req) {
   const cur = { pull: testedPull(), push: testedPush(), t2k: bestRun(2000) };
   const mark = ok => ok ? '✓ ' : '';
   return [
-    req.run20 ? `${mark(!!S.flags.run20 || S.run.week > RUN_PLAN.length)}20 דקות ריצה רצופה (עכשיו: שלב ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length} בריצה-הליכה)` : '',
+    req.run20 ? `${mark(!!S.flags.run20 || S.run.week > RUN_PLAN.length)}20 דקות ריצה רצופה (עכשיו: רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length} בריצה-הליכה)` : '',
     req.pull ? `${mark(cur.pull >= req.pull)}${req.pull} מתח במבדק (עכשיו: ${cur.pull})` : '',
     req.push ? `${mark(cur.push >= req.push)}${req.push} שכיבות סמיכה במבדק (עכשיו: ${cur.push})` : '',
     req.t2k ? `${mark(cur.t2k > 0 && cur.t2k <= req.t2k)}2000 מ׳ ב-${fmtDur(req.t2k)} או פחות (עכשיו: ${cur.t2k ? fmtDur(cur.t2k) : 'עוד לא נמדד'})` : ''
@@ -134,7 +134,7 @@ function infoMilestone(n) {
   infoSheet(`${n} מתח: ${esc(m.t)}`, infoList([state, `עכשיו במבדק: <b>${tp}</b>.`, tp < n ? (tl > 0 ? `המבדק הבא בעוד ${tl} ימים.` : 'הגיע זמן מבדק. הוא נמצא בבית, ב"עוד אפשרויות".') : '']));
 }
 const REQ_INFO = {
-  run20: () => ['ריצה של 20 דקות בלי הליכה.', `מגיעים לזה בסוף תוכנית ריצה-הליכה. אתה בשלב ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}.`],
+  run20: () => ['ריצה של 20 דקות בלי הליכה.', `מגיעים לזה בסוף תוכנית ריצה-הליכה. אתה ברמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}.`],
   pull: () => ['נספר רק מבדק עם מוט, לא אימון רגיל.', testDaysLeft() > 0 ? `המבדק הבא בעוד ${testDaysLeft()} ימים.` : 'הגיע זמן מבדק. הוא נמצא בבית, ב"עוד אפשרויות".'],
   push: () => ['נספר רק מבדק, לא אימון רגיל.', testDaysLeft() > 0 ? `המבדק הבא בעוד ${testDaysLeft()} ימים.` : 'הגיע זמן מבדק. הוא נמצא בבית, ב"עוד אפשרויות".'],
   t2k: () => ['הזמן הכי טוב שלך ל-2000 מ׳.', 'נמדד במבחן ריצה של 2000 מ׳, או בקטע הכי מהיר של 2000 מ׳ מתוך ריצה עם GPS.'],
