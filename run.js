@@ -801,12 +801,38 @@ function fitnessSeries(days) {
   }
   return out.slice(-days);
 }
+// Fitness chart: date labels, a labelled zero line and today's values at the right end, so it reads
+// without knowing the model (fitness = 42-day load, fatigue = 7-day load, form = fitness - fatigue).
 function fitnessSvg(ser) {
   if (ser.length < 7) return '<p class="small">הגרף יופיע אחרי שבוע של אימונים.</p>';
-  const W = 320, H = 140, p = 18, max = Math.max(10, ...ser.map(x => Math.max(x.ctl, x.atl))), min = Math.min(0, ...ser.map(x => x.tsb));
-  const x = i => p + i * (W - 2 * p) / (ser.length - 1), y = v => H - p - (v - min) / ((max - min) || 1) * (H - 2 * p);
-  const line = (k, c, w) => `<polyline fill="none" stroke="${c}" stroke-width="${w}" points="${ser.map((s, i) => x(i).toFixed(1) + ',' + y(s[k]).toFixed(1)).join(' ')}"/>`;
-  return `<div style="direction:ltr"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="${p}" x2="${W - p}" y1="${y(0)}" y2="${y(0)}" stroke="#2a3340"/>${line('tsb', '#ffd23c', 1.5)}${line('atl', '#ff9a3c', 1.5)}${line('ctl', '#49b6ff', 3)}</svg></div>`;
+  const W = 320, H = 160, pl = 8, pr = 44, pt = 10, pb = 22, max = Math.max(10, ...ser.map(x => Math.max(x.ctl, x.atl))), min = Math.min(0, ...ser.map(x => x.tsb));
+  const x = i => pl + i * (W - pl - pr) / (ser.length - 1), y = v => H - pb - (v - min) / ((max - min) || 1) * (H - pt - pb);
+  const line = (k, c, w) => `<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" points="${ser.map((s, i) => x(i).toFixed(1) + ',' + y(s[k]).toFixed(1)).join(' ')}"/>`;
+  const last = ser[ser.length - 1], n = ser.length - 1;
+  // today's labels on the right, pushed apart so they never overlap
+  const tags = [['ctl', '#49b6ff'], ['atl', '#ff9a3c'], ['tsb', '#ffd23c']].map(([k, c]) => ({ k, c, v: last[k], yy: y(last[k]) })).sort((p, q) => p.yy - q.yy);
+  for (let i = 1; i < tags.length; i++) if (tags[i].yy - tags[i - 1].yy < 11) tags[i].yy = tags[i - 1].yy + 11;
+  const dl = k => k.slice(8, 10) + '/' + k.slice(5, 7);
+  const dates = [0, Math.round(n / 2)].map(i => `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9aa4b2" text-anchor="${i ? 'middle' : 'start'}">${dl(ser[i].k)}</text>`).join('') + `<text x="${x(n).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9aa4b2" text-anchor="middle">היום</text>`;
+  return `<div style="direction:ltr"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="כושר, עייפות ורעננות ב-${ser.length} הימים האחרונים">
+    <line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="#3a4453" stroke-dasharray="3 3"/><text x="${pl + 2}" y="${y(0) - 3}" font-size="8" fill="#6f7a89">0</text>
+    ${line('tsb', '#ffd23c', 1.5)}${line('atl', '#ff9a3c', 1.5)}${line('ctl', '#49b6ff', 3)}
+    ${tags.map(t => `<circle cx="${x(n).toFixed(1)}" cy="${y(t.v).toFixed(1)}" r="3" fill="${t.c}"/><text x="${W - pr + 6}" y="${(t.yy + 3).toFixed(1)}" font-size="10" font-weight="700" fill="${t.c}">${Math.round(t.v)}</text>`).join('')}
+    ${dates}</svg></div>`;
+}
+// What the chart says today, in words. Form as % of fitness (the usual reading of this model:
+// above +5% fresh, 0 to -10% balanced, -10 to -30% building, below -30% too much).
+function fitnessVerdict(ser) {
+  const last = ser[ser.length - 1]; if (!last || ser.length < 7) return '';
+  const f = last.ctl > 1 ? Math.round(last.tsb / last.ctl * 100) : 0;
+  const ago = ser.length >= 70 ? ser[ser.length - 29] : null, trend = ago && ago.ctl > 1 ? Math.round((last.ctl - ago.ctl) / ago.ctl * 100) : null;
+  // the first 6 weeks fitness is still climbing from zero, so fatigue is always above it: no verdict yet
+  const st = ser.length < 42 ? ['🌱 בונה בסיס', 'בשבועות הראשונים הכושר עוד מתחיל מאפס, ולכן העייפות תמיד גבוהה ממנו והרעננות מתחת ל-0. זה לא אומר שאתה עייף מדי. אחרי 6 שבועות של אימונים הקריאה תהיה מדויקת.']
+    : f > 5 ? ['😌 רענן', 'התאמנת פחות לאחרונה, והגוף נח. יום טוב למבחן או לאימון קשה. אם זה נמשך שבועות, הכושר יתחיל לרדת.']
+    : f >= -10 ? ['⚖️ מאוזן', 'העומס של השבוע דומה לרגיל שלך. ממשיכים ככה.']
+    : f >= -30 ? ['💪 בונה כושר', 'השבוע עבדת יותר מהרגיל, אז אתה קצת עייף. זה המצב שבו הכושר עולה. תקין לגמרי.']
+    : ['⚠️ עומס גבוה', 'השבוע היה הרבה יותר קשה מהרגיל שלך. כדאי יום או יומיים קלים, ושינה טובה.'];
+  return `<div class="card hero mt" style="margin-bottom:0"><div class="small muted">מה זה אומר עליך היום</div><h3 style="margin:4px 0">${st[0]}</h3><p class="small" style="margin:0">${st[1]}${trend != null ? ` הכושר ${trend > 0 ? 'עלה' : trend < 0 ? 'ירד' : 'לא השתנה'}${trend ? ' ב-' + Math.abs(trend) + '%' : ''} בחודש האחרון.` : ''}</p></div>`;
 }
 function weekKey(d) { return dk(addDays(d, -d.getDay())); }
 // 12-week distance chart: a line with a dot per week, this week highlighted, km scale on the side.
@@ -849,8 +875,16 @@ function runStatsPage() {
       : `<li class="none"><span>${r.n}</span><span></span><b>—</b></li>`).join('')}</ul>
       ${longest ? `<p class="small mt">הריצה הארוכה ביותר: <b>${fmtKm(longest.gps.dist)} ק״מ</b> (${longest.date.split('-').reverse().join('/')})</p>` : '<p class="small mt">השיאים יתמלאו מהריצות עם GPS. כל ריצה נבדקת על כל המרחקים.</p>'}</div>
     <div class="card"><h3>כושר, עייפות ורעננות</h3>${fitnessSvg(ser)}
-      <div class="row small mt wrapit"><span style="color:#49b6ff">● כושר ${last ? Math.round(last.ctl) : 0}</span><span style="color:#ff9a3c">● עייפות ${last ? Math.round(last.atl) : 0}</span><span style="color:#ffd23c">● רעננות ${last ? Math.round(last.tsb) : 0}</span></div>
-      <p class="small mt">כושר = ממוצע עומס של 6 שבועות. עייפות = של שבוע. רעננות שלילית מאוד (מתחת ל-30-) = זמן להוריד עומס. מחושב מכל האימונים (ריצה וכוח) לפי מאמץ × דקות.</p></div>
+      <div class="row small mt wrapit" style="gap:12px"><span style="color:#49b6ff">● כושר</span><span style="color:#ff9a3c">● עייפות</span><span style="color:#ffd23c">● רעננות</span></div>
+      ${fitnessVerdict(ser)}
+      <details class="more mt"><summary>איך קוראים את הגרף</summary>
+        <ul class="notes small">
+          <li><b style="color:#49b6ff">כושר (הקו העבה):</b> כמה התאמנת ב-6 השבועות האחרונים. עולה לאט ויורד לאט. הוא הקו שרוצים לראות עולה לאורך חודשים.</li>
+          <li><b style="color:#ff9a3c">עייפות:</b> כמה התאמנת בשבוע האחרון. קופצת מהר אחרי שבוע קשה, ויורדת מהר אחרי כמה ימי מנוחה.</li>
+          <li><b style="color:#ffd23c">רעננות:</b> כושר פחות עייפות. מתחת לקו ה-0 = אתה עייף מהרגיל (ככה בונים כושר). מעל ה-0 = אתה נח ורענן (טוב לפני מבחן).</li>
+          <li><b>איך נראה טוב:</b> הקו הכחול עולה בהדרגה, והצהוב מתחת ל-0 רוב הזמן, אבל לא עמוק מדי. לפני מבחן 2000: כמה ימים קלים, והצהוב עולה.</li>
+          <li>המספרים הם נקודות עומס: דקות אימון × כמה קשה היה (לפי הדירוג בסוף כל אימון). הם להשוואה לעצמך, לא יחידה אמיתית.</li>
+        </ul></details></div>
     <div class="card"><h3>השנה</h3><div class="stats"><div class="stat"><b>${(year.d / 1000).toFixed(1)}</b><span>ק״מ</span></div><div class="stat"><b>${Math.round(year.t / 3600)}</b><span>שעות</span></div><div class="stat"><b>${year.g}</b><span>טיפוס</span></div><div class="stat"><b>${year.n}</b><span>ריצות</span></div></div>
       <p class="small mt">מאז ההתחלה: ${(all.d / 1000).toFixed(1)} ק״מ ב-${all.n} ריצות.</p></div>
   </div>`;

@@ -1,10 +1,10 @@
 {
- "v": "3.54",
- "code": 72,
+ "v": "3.55",
+ "code": 73,
  "shell": 2,
  "notes": [
-  "💡 60 טיפים חדשים: כדורגל, פציעות, שינה, אוכל, ריצה וגיבוש, כל אחד עם מחקר",
-  "כפתור 'עוד טיפ' בכרטיס הטיפ בבית"
+  "📈 גרף כושר, עייפות ורעננות: תאריכים, הערכים של היום, ומה זה אומר עליך במילים",
+  "הסבר 'איך קוראים את הגרף' מתחת לגרף"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -27,8 +27,8 @@
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
-  "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
+  "run.js": "69a094892b55e3282cc45fe7c39c405838b4d2d6297494568f3b04dc374ff675",
   "style.css": "5b6c79a5e4ea45e7ff7fa02afdca7b09cbdb569257534b2cb35bfe07f8a14d8d",
-  "version.js": "1088cdba47cc415d0fe4597d80920ce83d6e21d3bcd916d52edb6bce2419b8c2"
+  "version.js": "8859f8ae830fe6e0fa5bd2e6988547ff41cb7c5416f72efcbfc62b1dfddc390b"
  }
 }
