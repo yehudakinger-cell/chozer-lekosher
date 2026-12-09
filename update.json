@@ -1,10 +1,10 @@
 {
- "v": "3.55",
- "code": 73,
+ "v": "3.56",
+ "code": 74,
  "shell": 2,
  "notes": [
-  "📈 גרף כושר, עייפות ורעננות: תאריכים, הערכים של היום, ומה זה אומר עליך במילים",
-  "הסבר 'איך קוראים את הגרף' מתחת לגרף"
+  "🗺️ מסלול מתוכנן בכל ריצה: סיבוב באורך של הריצה של היום מוכן אוטומטית",
+  "האפליקציה זוכרת אם בחרת סיבוב, הלוך-חזור או בלי מסלול"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -27,8 +27,8 @@
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "1d2572624b9348958bb6dea14cac372d7de616c0e32cd3013e1b108fc12ee7b4",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
-  "run.js": "69a094892b55e3282cc45fe7c39c405838b4d2d6297494568f3b04dc374ff675",
+  "run.js": "5c08eef22b6af316d68a035dc68b36b7b8b92e9e05b644640b94a781cc68c1e3",
   "style.css": "5b6c79a5e4ea45e7ff7fa02afdca7b09cbdb569257534b2cb35bfe07f8a14d8d",
-  "version.js": "8859f8ae830fe6e0fa5bd2e6988547ff41cb7c5416f72efcbfc62b1dfddc390b"
+  "version.js": "29842144941a83d8e8185f88b57b84b2fece982a53d38a35b6f0f1cfa9ca91b1"
  }
 }

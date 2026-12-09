@@ -423,7 +423,8 @@ function gpsWarmScreen(opts) {
   native('keepScreenOn', true);
   const o = overlay();
   opts.route = null;
-  let here = null, seed = 0, kind = 'none', map = null, busy = false;
+  // the last choice is remembered; the first time it is a loop, so a route is ready without asking
+  let here = null, seed = 0, kind = ['none', 'loop', 'out'].includes(S.flags.routeKind) ? S.flags.routeKind : 'loop', map = null, busy = false;
   const km = () => fmtKm(plannedDistance(opts)).replace(/\.?0+$/, '');
   o.innerHTML = `${headHtml(opts.title, 0)}<div class="ov-body warm">
     <div id="wmap" class="wmap"></div>
@@ -431,7 +432,7 @@ function gpsWarmScreen(opts) {
     ${opts.desc ? `<div class="card" style="text-align:start"><p style="color:var(--text);margin:0">${opts.desc}</p></div>` : ''}
     <h3 class="mt">🗺️ מסלול מוכן <span class="small muted" id="rkm">${opts.kind === 'free' ? '' : '· היום בערך ' + km() + ' ק״מ'}</span></h3>
     ${opts.kind === 'free' ? `<div class="cio" id="fkm">${[2, 3, 5, 8, 10].map(k => `<button class="chip ${(S.flags.freeKm || 3) === k ? 'on' : ''}" data-km="${k}">${k} ק״מ</button>`).join('')}</div>` : ''}
-    <div class="cio" id="rk"><button class="chip on" data-rk="none">🚫 בלי מסלול</button><button class="chip" data-rk="loop">🔁 סיבוב</button><button class="chip" data-rk="out">↔ הלוך-חזור</button></div>
+    <div class="cio" id="rk">${[['loop', '🔁 סיבוב'], ['out', '↔ הלוך-חזור'], ['none', '🚫 בלי מסלול']].map(([k, n]) => `<button class="chip ${kind === k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}</div>
     <div id="rinfo" class="small"></div>
     <button class="btn primary mt" id="go">▶ התחל ריצה</button>
     <p class="small mt">אפשר לכבות את המסך ולשים את הטלפון בכיס. ההקלטה ממשיכה, וההנחיות מגיעות בקול, ברטט ובצפצוף.</p></div>`;
@@ -458,7 +459,7 @@ function gpsWarmScreen(opts) {
       info('אין חיבור לשרת המסלולים כרגע. אפשר לרוץ בלי מסלול, ה-GPS עובד גם בלי אינטרנט.');
     } finally { busy = false; }
   };
-  $$('#rk .chip', o).forEach(b => b.onclick = () => { kind = b.dataset.rk; $$('#rk .chip', o).forEach(x => x.classList.toggle('on', x === b)); seed = 0; plan(); });
+  $$('#rk .chip', o).forEach(b => b.onclick = () => { kind = S.flags.routeKind = b.dataset.rk; save(); $$('#rk .chip', o).forEach(x => x.classList.toggle('on', x === b)); seed = 0; plan(); });
   $$('#fkm .chip', o).forEach(b => b.onclick = () => { S.flags.freeKm = +b.dataset.km; save(); $$('#fkm .chip', o).forEach(x => x.classList.toggle('on', x === b)); if (kind !== 'none') plan(); });
   $('#quit', o).onclick = () => { clearInterval(iv); map.destroy(); native('gpsWarm', false); closeOverlay(); };
   const upd = () => {
