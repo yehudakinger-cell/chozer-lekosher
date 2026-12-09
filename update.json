@@ -1,18 +1,17 @@
 {
- "v": "3.53",
- "code": 71,
+ "v": "3.54",
+ "code": 72,
  "shell": 2,
  "notes": [
-  "⚽ מצב כדורגל מותאם למי שמשחק בהפסקות ובזמן הפנוי: בלי ימי קבוצה ומשחק",
-  "כפתור 'שיחקתי כדורגל' בבית: הריצה של היום קלה, ובאימון הכוח בלי קפיצות",
-  "חימום של 5 דקות לפני משחק, בלי ציוד ובלי רצפה"
+  "💡 60 טיפים חדשים: כדורגל, פציעות, שינה, אוכל, ריצה וגיבוש, כל אחד עם מחקר",
+  "כפתור 'עוד טיפ' בכרטיס הטיפ בבית"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "18c286824789583ddeea07e4908c468e7435391732fc7e8ab7096d6409fb0068",
+  "app.js": "c90d9df4af53ae8af8acbb731e451c524cb056ca39684b3ecc43a613792d5584",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "0046edfe7e0028be3990705ffab8e746f85b09533710c14bdff5c0ced50dcee5",
-  "exercises.js": "e2f263b9b95efe4e6e4de941326dff7ffbc4f44cf6641939dd64fae463d0055f",
+  "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
@@ -30,6 +29,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "ffd84cdaaf6ddc29413a3f61b5ebabd4c3a1ea12c2a6ca4d65de89215b646faf",
   "style.css": "5b6c79a5e4ea45e7ff7fa02afdca7b09cbdb569257534b2cb35bfe07f8a14d8d",
-  "version.js": "abb3f3fd138c2867f3fc7b565b9f68bcaefe8e604f30cd284cb2a21781293ca2"
+  "version.js": "1088cdba47cc415d0fe4597d80920ce83d6e21d3bcd916d52edb6bce2419b8c2"
  }
 }

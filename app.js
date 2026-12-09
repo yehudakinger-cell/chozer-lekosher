@@ -522,6 +522,10 @@ function estMinutes(items) {
   items.forEach(it => { const per = it.secs ? it.secs * (it.sides ? 2 : 1) : (it.reps || 8) * (it.ex === 'negative' ? 7 : 3) * (EX[it.ex].perSide ? 2 : 1) + 5; s += it.sets * (per + it.rest); });
   return Math.round(s / 60);
 }
+// Tip of the day, and "one more tip" steps through the rest (not saved: tomorrow starts from tomorrow's tip).
+let tipOff = 0;
+// the 60 tips added in 3.54 (from index 21) come first, one a day from 9/12/2026
+function tipIdx() { const n = TIPS.length; return ((daysBetween(new Date(2026, 11, 9), new Date()) + 21 + tipOff) % n + n) % n; }
 function renderHome() {
   const p = S.profile, today = new Date(), tk = dk(today);
   const type = p.sched[today.getDay()];
@@ -604,7 +608,7 @@ function renderHome() {
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${injuryCard()}
-    <div class="card"><div class="small muted">טיפ להיום</div><p style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[(daysBetween(new Date(2026, 0, 1), today) % TIPS.length + TIPS.length) % TIPS.length]))}</p></div>
+    <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest();
   setTimeout(askSkipReason, 500);
@@ -613,6 +617,7 @@ function renderHome() {
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
+  if ($('#tipNext')) $('#tipNext').onclick = () => { tipOff++; $('#tipT').textContent = personalTip(TIPS[tipIdx()]); };
   if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
   if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbIntro = true; save(); render(); };
   if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
