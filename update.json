@@ -1,15 +1,15 @@
 {
- "v": "3.59",
- "code": 77,
+ "v": "3.60",
+ "code": 78,
  "shell": 2,
  "notes": [
-  "ריצות ופציעות: כאב אחרי ריצה נרשם כפציעה · ריצה חופשית מותאמת לפציעות · כפתור כאב באמצע ריצה · פציעה שדווחה אחרי הצ'ק-אין נספרת · שיקום שלב 1-2 = הליכה · בלי ריצה כשפציעה חוסמת, כתוב בבית · חזרה הדרגתית אחרי הפסקה מריצה · תזכורת לפציעה שלא עודכנה · אזהרת כדורגל עם פציעה"
+  "תיקוני מנגנוני ריצה: ריצת טיימר סופרת רק זמן ריצה אמיתי, הליכה בגלל פציעה לא מקדמת רמה, הקלטה שנעצרה באמצע נשמרת, ריצה תקועה לא חוסמת עדכונים, מקום אחסון לא נגמר בגלל מפות, התראה כשאין GPS בקטע מרחק ואין קול בעברית"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "7bb003824ad13c17472fe190deef450775b9704b007a0e3ee3132a7b214aabbf",
+  "app.js": "08803cf0ee60f39b442c9766242b8c5022de0f4239224314dc693f741eb971e3",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "5bb92d08501dbfcc3b62418de9af7eb31a81c126710c8ad25d276b489eec5e9e",
+  "coach.js": "39bf614b8b340a3355c094db1ecbceb12ed6d0cf51e7bbac0c23dec97554f474",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -26,8 +26,8 @@
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
-  "run.js": "5825a00c891f56c7f2d92727f8dc7d7cb63d4470ad8a3f53e5f0360f181db132",
+  "run.js": "34a57103db86e794121f69c7727c1927eaebfb36f3891e1071060b40fb7999b7",
   "style.css": "874b987172789fb5887d252496b9ae3007fc1fc68bff88bc2f2dc2c6f9cc49e4",
-  "version.js": "e97ac56bd1018ddfccdaf63c792a7dc2d680a6ffe540b460ecd4048ca4065201"
+  "version.js": "94b000a004a32eb914457e777a497b14f639703fb8d63314f02f9bb8b88529a3"
  }
 }

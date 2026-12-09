@@ -294,6 +294,8 @@ function saveTrack(id, pts) {
     out.push([Math.round(p[0] / 100), Math.round(p[1] * 1e5), Math.round(p[2] * 1e5), p[3] == null ? null : Math.round(p[3] * 10), Math.round(p[5] * 10), Math.round(p[6] / 100), Math.round(p[7] || 0)]);
   });
   const all = loadTracks(); all[id] = out;
+  // v3.60: keep the newest 80 maps, so the tracks never squeeze out the app's own data
+  const ks = Object.keys(all).sort(); while (ks.length > 80) { const k = ks.shift(); if (k !== id) delete all[k]; }
   try { localStorage.setItem(TRACK_KEY, JSON.stringify(all)); } catch (e) {
     // storage full: drop the oldest tracks (summaries stay in the history)
     const keys = Object.keys(all).sort(); while (keys.length > 1) { delete all[keys.shift()]; try { localStorage.setItem(TRACK_KEY, JSON.stringify(all)); return; } catch (e2) { } }
@@ -573,7 +575,7 @@ function beginGpsRun(opts) {
 // Re-attach to a run that is still recording (the app was closed or reopened mid-run).
 function resumeGpsRun() {
   const a = S.active; if (!a || a.type !== 'g') return false;
-  G = { opts: a.opts, pts: [], int: null, lastRender: 0, finishing: false, t0: Date.now(), seen: true };
+  G = { opts: a.opts, pts: [], int: null, lastRender: 0, finishing: false, t0: Date.now(), seen: true, walkRest: !!a.opts.walkRest };
   native('keepScreenOn', true);
   renderGpsLive();
   G.int = setInterval(gpsTick, 1000);
@@ -585,12 +587,22 @@ function gpsTick() {
   if (!st.active) {
     if (!G.seen && Date.now() - G.t0 < 15000 && !st.err) { const c = $('#lcue'); if (c) c.textContent = 'מפעיל את ה-GPS…'; return; }
     clearInterval(G.int);
-    const opts = G.opts, had = G.seen; G = null;
-    if (had) { recoverRunPrompt(); if (!modalEl) toast('ההקלטה נעצרה. אם היו נתונים, אפשר לשמור אותם.', 4000); }
+    const opts = G.opts, had = G.seen, G0 = G; G = null;
+    if (had) {
+      const pts = G0.pts || [], ls = G0.lastSt || {};
+      if (G0.map) G0.map.destroy();
+      native('keepScreenOn', false);
+      if (recoverRunPrompt()) { const o = $('#ov'); if (o) o.remove(); }
+      else if (pts.length >= 5) {
+        const o = $('#ov'); if (o) o.remove();
+        toast('ההקלטה נעצרה באמצע. שומרים את מה שנמדד עד עכשיו.', 4000);
+        saveRunFlow({ pts, dist: ls.dist || pts[pts.length - 1][5], mv: ls.mv || pts[pts.length - 1][6], t: ls.t || pts[pts.length - 1][0], gain: ls.gain || 0, start: ls.start, end: Date.now(), marks: [] }, opts, true);
+      } else { closeOverlay(); toast('ההקלטה נעצרה ולא נמדד מספיק כדי לשמור.', 4000); }
+    }
     else gpsFailed(opts, st.err || 'ההקלטה לא התחילה תוך 15 שניות');
     return;
   }
-  G.seen = true;
+  G.seen = true; G.lastSt = st;
   const fresh = Trk.points(G.pts.length); if (fresh.length) G.pts.push(...fresh);
   if (Date.now() - (G.at || 0) > 60000) { G.at = Date.now(); S.active.at = Date.now(); save(); }
   updateGpsLive(st);
@@ -681,7 +693,7 @@ function renderGpsLive() {
         $('#pf', m).onclick = () => { closeModal(); finishGpsRun(true); };
         if ($('#pw', m)) $('#pw', m).onclick = () => {
           closeModal();
-          if (leg) { G.walkRest = true; let n = ph.length - 1 - Trk.state().phase; while (n-- > 0) Trk.skip(); }
+          if (leg) { G.walkRest = true; if (S.active && S.active.opts) { S.active.opts.walkRest = true; save(); } let n = ph.length - 1 - Trk.state().phase; while (n-- > 0) Trk.skip(); }
           if (!was) Trk.resume(); refresh();
         };
       });
@@ -728,6 +740,11 @@ function updateGpsLive(st) {
       const nx = ph[st.phase + 1];
       $('#lpx', o).textContent = `קטע ${st.phase + 1} מתוך ${ph.length} · ` + (nx ? 'הבא: ' + nx.n : 'אחרון');
     } else { $('#lpn', o).textContent = '✓ סיימת'; $('#lpd', o).textContent = ''; $('#lpt', o).textContent = ''; $('#lpx', o).textContent = ''; }
+  }
+  if (!st.paused && !(st.acc > 0)) { G.noFix = G.noFix || Date.now(); if (Date.now() - G.noFix > 20000) $('#lcue', o).textContent = p && p.m ? '📡 אין GPS: המרחק לא נמדד. אפשר ⏭ לדלג לקטע הבא' : '📡 אין GPS כרגע: הזמן נמדד, המרחק יחזור כשיהיה אות'; } else G.noFix = 0;
+  if (Trk.native() && st.voice === false && S.settings.voice !== false && (st.t || 0) > 8000 && !G.voiceWarned && !S.flags.voiceWarned) {
+    G.voiceWarned = S.flags.voiceWarned = true; save();
+    toast('אין בטלפון קול בעברית, אז ההנחיות יגיעו בצפצוף וברטט. להתקנה: הגדרות > המרת טקסט לדיבור > Google > להוריד עברית.', 7000);
   }
   const last = G.pts[G.pts.length - 1];
   if (last && G.opts.route && !st.paused) { // off the planned route for ~8 s: say so once, then show the distance
@@ -855,11 +872,13 @@ function saveRunFlow(full, opts, partialAsked) {
   $('#dr').onclick = () => modal(`<h2>למחוק את הריצה?</h2><p>אי אפשר לבטל.</p><button class="btn danger" id="y">כן, למחוק</button><button class="btn ghost" id="n">חזרה</button>`, m => {
     $('#n', m).onclick = closeModal; $('#y', m).onclick = () => { closeModal(); closeOverlay(); };
   });
+  let saved = false;
   $('#sv').onclick = () => {
+    if (saved) return; saved = true;
     title = $('#rt').value.trim() || opts.title;
     const rating = pain ? 'pain' : rpe <= 4 ? 'easy' : rpe <= 6 ? 'ok' : 'hard';
     saveTrack(id, full.pts);
-    const gps = Object.assign({ id, title, kind: opts.kind, walk: opts.walkOnly || undefined, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
+    const gps = Object.assign({ id, title, kind: opts.kind, walk: opts.walkOnly || ((opts.phases || []).length > 0 && opts.phases.every(p => p.k === 'walk')) || undefined, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
     finishRunSession({ partial, rating, gps, opts });
   };
 }
@@ -874,15 +893,16 @@ function medalsFor(best) {
   return out;
 }
 function recoverRunPrompt() {
-  if (!Trk.native() || !Android.runRecovered) return;
+  if (!Trk.native() || !Android.runRecovered) return false;
   let full = null; try { full = JSON.parse(Android.runRecovered()); } catch (e) { }
-  if (!full || !full.pts || full.pts.length < 5) { if (full) native('runClearRecovered'); return; }
+  if (!full || !full.pts || full.pts.length < 5) { if (full) native('runClearRecovered'); return false; }
   const a = S.active && S.active.type === 'g' ? S.active.opts : { kind: 'free', title: 'ריצה', phases: [] };
   modal(`<h2>ריצה שנקטעה</h2><p>הטלפון סגר את האפליקציה באמצע ריצה. נשמרו ${fmtKm(full.dist || 0)} ק״מ. לשמור אותם?</p>
     <button class="btn primary" id="y">שמור את הריצה</button><button class="btn ghost danger" id="n">מחק</button>`, m => {
     $('#y', m).onclick = () => { closeModal(); native('runClearRecovered'); saveRunFlow(full, a, true); };
     $('#n', m).onclick = () => { closeModal(); native('runClearRecovered'); S.active = null; save(); };
   });
+  return true;
 }
 
 // ---------- activity page ----------

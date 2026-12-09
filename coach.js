@@ -766,7 +766,7 @@ function coachStart(kind, ci, rb) {
       });
       return;
     }
-    const go = () => kind === 'free' ? startGpsFlow(r.rb) : isRun ? startGpsFlow(Object.assign({}, r.rb, { noProg: !!r.noProg, fallback: () => startRun(r.rb) })) : startWorkout(kind, r.items, r.noProg);
+    const go = () => kind === 'free' ? startGpsFlow(r.rb) : isRun ? startGpsFlow(Object.assign({}, r.rb, { noProg: !!r.noProg, fallback: () => startRun(Object.assign({}, r.rb, { noProg: !!r.noProg })) })) : startWorkout(kind, r.items, r.noProg);
     if (!r.ch.length) { go(); return; }
     modal(`${changesHtml(r.ch, '🎯 התאמנו להיום')}<button class="btn primary mt" id="go2">▶ מתחילים</button>`, m => {
       $('#go2', m).onclick = () => { closeModal(); go(); };

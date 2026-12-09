@@ -37,7 +37,17 @@ let S = load();
 let saveWarned = 0;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = 0; }
-  catch (e) { if (Date.now() - saveWarned > 60000) { saveWarned = Date.now(); setTimeout(() => toast('השמירה נכשלה: אין מקום בטלפון. מחק מסלולי ריצה ישנים או עשה גיבוי.'), 0); } }
+  catch (e) {
+    // v3.60: run tracks share the same storage. Drop the oldest maps (the run summaries stay) before giving up.
+    try {
+      const all = loadTracks(), keys = Object.keys(all).sort();
+      while (keys.length > 2) {
+        for (let n = Math.max(1, keys.length >> 3); n > 0 && keys.length > 2; n--) delete all[keys.shift()];
+        try { localStorage.setItem(TRACK_KEY, JSON.stringify(all)); localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = 0; setTimeout(() => toast('המקום בטלפון התמלא: נמחקו מפות של ריצות ישנות. הסיכומים שלהן נשמרו.', 4000), 0); return; } catch (e2) { }
+      }
+    } catch (e3) { }
+    if (Date.now() - saveWarned > 60000) { saveWarned = Date.now(); setTimeout(() => toast('השמירה נכשלה: אין מקום בטלפון. מחק מסלולי ריצה ישנים או עשה גיבוי.'), 0); }
+  }
 }
 
 // ---------- utils ----------
@@ -1022,7 +1032,7 @@ function closeOverlay() {
 // Save the in-progress workout/run so a phone call or Android killing the app loses nothing.
 function persistActive(fin, partial) {
   if (W) S.active = { type: 'w', kind: W.kind, items: W.items, i: W.i, t0: W.t0, log: W.log, test: W.test, skipped: W.skipped, hist: W.hist, noProg: !!W.noProg, fin: !!fin, partial: !!partial, at: Date.now() };
-  else if (R) S.active = { type: 'r', title: R.title, kind: R.kind, week: R.week, runType: R.type, plan: R.plan, phases: R.phases, i: R.i, left: R.paused ? R.left : R.end - Date.now(), t0: R.t0, skippedRun: R.skippedRun, fin: !!fin, partial: !!partial, at: Date.now() };
+  else if (R) S.active = { type: 'r', title: R.title, kind: R.kind, week: R.week, runType: R.type, plan: R.plan, phases: R.phases, i: R.i, left: R.paused ? R.left : R.end - Date.now(), t0: R.t0, skippedRun: R.skippedRun, skipAll: R.skipAll || 0, noProg: !!R.noProg, eliteType: R.eliteType, fin: !!fin, partial: !!partial, at: Date.now() };
   save();
 }
 function offerResume() {
@@ -1043,7 +1053,7 @@ function offerResume() {
 }
 function restoreActive(a) {
   native('keepScreenOn', true);
-  if (a.type === 'r') R = { title: a.title, kind: a.kind, week: a.week, type: a.runType, plan: a.plan, phases: a.phases, i: a.i, end: Date.now() + a.left, paused: true, left: a.left, t0: a.t0, int: null, lastBeep: null, skippedRun: a.skippedRun || 0, lastSave: 0 };
+  if (a.type === 'r') R = { title: a.title, kind: a.kind, week: a.week, type: a.runType, plan: a.plan, phases: a.phases, i: a.i, end: Date.now() + a.left, paused: true, left: a.left, t0: a.t0, int: null, lastBeep: null, skippedRun: a.skippedRun || 0, skipAll: a.skipAll || 0, noProg: !!a.noProg, eliteType: a.eliteType, lastSave: 0 };
   else W = { kind: a.kind, items: a.items, steps: flatten(a.items), i: a.i, t0: a.t0, log: a.log || {}, test: a.test || {}, skipped: a.skipped || {}, hist: a.hist || [], int: null, mode: 'work', noProg: !!a.noProg };
 }
 function flatten(items) {
@@ -1478,10 +1488,16 @@ function finishTest(mins) {
 let R = null;
 function startRun(prebuilt) {
   const b = prebuilt || buildRun();
-  R = { ...b, i: 0, end: Date.now() + b.phases[0].s * 1000, paused: false, left: 0, t0: Date.now(), int: null, lastBeep: null, skippedRun: 0, lastSave: 0 };
+  R = { ...b, i: 0, end: Date.now() + b.phases[0].s * 1000, paused: false, left: 0, t0: Date.now(), int: null, lastBeep: null, skippedRun: 0, skipAll: 0, lastSave: 0 };
   native('keepScreenOn', true);
   renderRunPhase();
   R.int = setInterval(runTick, 200);
+}
+// v3.60: seconds actually done: finished phases minus what was skipped, plus the current phase. Pauses and the app being closed do not count.
+function runActiveSecs() {
+  if (!R) return 0;
+  const cur = R.phases[R.i], left = R.paused ? R.left / 1000 : (R.end - Date.now()) / 1000;
+  return Math.max(0, R.phases.slice(0, R.i).reduce((s, p) => s + p.s, 0) - (R.skipAll || 0) + (cur ? Math.max(0, cur.s - Math.max(0, left)) : 0));
 }
 function runTick() {
   if (!R || R.paused || R.done) return;
@@ -1530,13 +1546,15 @@ function renderRunPhase() {
   };
   $('#skipP').onclick = () => {
     const cur = R.phases[R.i];
-    if (cur.k !== 'walk') R.skippedRun += Math.max(0, (R.paused ? R.left : R.end - Date.now()) / 1000);
+    const rest = Math.max(0, (R.paused ? R.left : R.end - Date.now()) / 1000);
+    if (cur.k !== 'walk') R.skippedRun += rest;
+    R.skipAll = (R.skipAll || 0) + rest;
     R.paused = false; nextRunPhase(false);
   };
   if (!R.paused) runTick(); else { const te = $('#tot'); if (te) te.textContent = fmt(R.phases.slice(R.i + 1).reduce((s, p) => s + p.s, 0) + R.left / 1000); }
 }
 function askQuitRun() {
-  const ranMin = Math.round((Date.now() - R.t0) / 60000);
+  const ranMin = Math.round(runActiveSecs() / 60);
   modal(`<h2>לעצור את הריצה?</h2><p>${ranMin >= 5 ? `עשית כבר ${ranMin} דקות. אפשר לשמור את זה, וזה נחשב.` : 'אולי רק עוד מקטע אחד? אפשר גם ללכת במקום לרוץ.'}</p>
     <button class="btn primary" id="cont">ממשיך</button>
     ${ranMin >= 3 ? `<button class="btn" id="saveP">שמור וסיים</button>` : ''}
@@ -1553,15 +1571,16 @@ function finishRun(partial) {
   const forcedPartial = !partial && R.skippedRun > runTotal * 0.3;
   partial = partial || forcedPartial;
   persistActive(true, partial);
-  const mins = Math.min(180, Math.max(1, Math.round((Date.now() - R.t0) / 60000)));
+  const mins = Math.min(180, Math.max(1, Math.round(runActiveSecs() / 60)));
   const o = overlay();
   finishFx(!partial);
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <div class="fin-ico">🏃</div><h1>${partial ? 'ריצה חלקית נשמרת' : 'סיימת ריצה!'}</h1>
     ${forcedPartial ? '<p>דילגת על חלק גדול מזמן הריצה, אז זה נשמר כחלקי ולא מקדם שלב. בפעם הבאה אפשר ללכת במקום לדלג, וזה כבר נחשב.</p>' : ''}
-    <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${R.week}</b><span>רמה בריצה</span></div></div>
+    <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div>${R.kind === 'plan' || !R.kind ? `<div class="stat"><b>${R.week}</b><span>רמה בריצה</span></div>` : ''}</div>
     ${rateHtml([['easy', 'קל'], ['ok', 'בדיוק'], ['hard', 'קשה מאוד'], ['pain', 'כאב']])}</div>`;
-  wireRate(rating => finishRunSession({ partial, rating, mins, opts: { kind: R.kind || 'plan', week: R.week } }));
+  const allWalk = R.phases.every(p => p.k === 'walk');
+  wireRate(rating => finishRunSession({ partial, rating, mins, opts: { kind: R.kind || 'plan', week: R.week, noProg: !!R.noProg || allWalk, eliteType: R.eliteType } }));
 }
 // Run/walk plan progression: up a stage after 2 runs that felt easy or right.
 function runPlanProgress(partial, rating, week) {
@@ -1896,6 +1915,6 @@ if (S.onboarded) {
   if (eliteCheck()) { save(); setTimeout(() => toast('🎖️ עלית לשלב ' + elitePhase() + ': ' + ELITE[elitePhase() - 1].name, 4000), 800); }
   syncReminder();
   if (S.active && S.active.type === 'g' && Trk.isActive()) resumeGpsRun();
-  else { offerResume(); recoverRunPrompt(); }
+  else { if (!recoverRunPrompt() && S.active && S.active.type === 'g') { S.active = null; save(); } offerResume(); }
 }
 setTimeout(whatsNew, 1200);
