@@ -283,7 +283,7 @@ function addInjury(p, d) {
   const same = activeInjuries().find(x => injKey(x) === injKey(p));
   if (!same) { const x = Object.assign({ id: Date.now(), healed: null }, p, { d }); delete x.stage; rehabInit(x); injuries().push(x); return false; }
   const prev = rehabStage(same);
-  Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d, stage: prev, stageAt: same.stageAt });
+  Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d, stage: prev, stageAt: same.stageAt, checked: d });
   rehabInit(same, prev);
   return true;
 }
@@ -306,14 +306,17 @@ function mergeSameInjuries() {
 function reportInjury() {
   painPicker({}, p => {
     const again = !NOT_INJURY(p) && addInjury(p, today());
-    C().pains.push(Object.assign({}, p, { d: today(), ex: null })); save();
+    C().pains.push(Object.assign({}, p, { d: today(), ex: null }));
+    // v3.59: today's check-in may already be saved; the new injury joins it so today's run and workout see it
+    const t = C().checkins.find(x => x.d === today());
+    if (t && !NOT_INJURY(p)) { t.pains = (t.pains || []).filter(x => injKey(x) !== injKey(p)).concat([Object.assign({}, p)]); if (t.body !== 'sick') t.body = 'pain'; }
+    save();
     toast(NOT_INJURY(p) ? 'נשמר. זה לא נרשם כפציעה.' : again ? 'הפציעה הזו כבר רשומה. עדכנתי אותה לפי מה שסימנת עכשיו.' : 'נשמר. האימונים מותאמים עד שתסמן "החלמתי".', 3200); syncReminder(); render();
   });
 }
 function painNow(it) {
   painPicker({}, p => {
     recordPain(p, it.ex);
-    if (isAcute(p) && !NOT_INJURY(p)) addInjury(p, today());
     save();
     const blocked = new Set(area(p.area).ex.concat([it.ex]));
     const cur = W.steps[W.i].ii;

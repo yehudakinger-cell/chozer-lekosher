@@ -1,15 +1,15 @@
 {
- "v": "3.58",
- "code": 76,
+ "v": "3.59",
+ "code": 77,
  "shell": 2,
  "notes": [
-  "מסכי ריצה: צללים נקיים במקום זוהר"
+  "ריצות ופציעות: כאב אחרי ריצה נרשם כפציעה · ריצה חופשית מותאמת לפציעות · כפתור כאב באמצע ריצה · פציעה שדווחה אחרי הצ'ק-אין נספרת · שיקום שלב 1-2 = הליכה · בלי ריצה כשפציעה חוסמת, כתוב בבית · חזרה הדרגתית אחרי הפסקה מריצה · תזכורת לפציעה שלא עודכנה · אזהרת כדורגל עם פציעה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "ca5e60db33885d1a6e475733f92ba27c8ba4c24e36c6772eda72e8ae194155f1",
+  "app.js": "7bb003824ad13c17472fe190deef450775b9704b007a0e3ee3132a7b214aabbf",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "0046edfe7e0028be3990705ffab8e746f85b09533710c14bdff5c0ced50dcee5",
+  "coach.js": "5bb92d08501dbfcc3b62418de9af7eb31a81c126710c8ad25d276b489eec5e9e",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -18,16 +18,16 @@
   "fonts/karantina-lat.woff2": "e25d8653a0b302d15fc973ee094b31752938b82f84b3e75e8f1c51fc589a1e6a",
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
-  "football.js": "f30884fce857a4060b23883d19a20f243e6c21ba59bc0a9b5860a51f35b9d0c8",
+  "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "cf0327cfde288dd7950704b730ec631d6f900b9effc1a1441c08b3453a745bdf",
-  "injuries.js": "84e404be0afead2e9e68b420e79d6b7f7c9ff1d696cbd26f725b962abc225708",
+  "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
-  "run.js": "26caf574acd4f1d560dc2698cd8d18321d4a0070ea6a4c6d741560aa93733269",
-  "style.css": "7858a9accb112ada2e200f9931221f96d21e3682b1b23dd702ca878e85ed93b8",
-  "version.js": "4d26eae2b17599162deba504c929e11f3f4777c6ee3608ee2ca696e2d099eeb9"
+  "run.js": "5825a00c891f56c7f2d92727f8dc7d7cb63d4470ad8a3f53e5f0360f181db132",
+  "style.css": "874b987172789fb5887d252496b9ae3007fc1fc68bff88bc2f2dc2c6f9cc49e4",
+  "version.js": "e97ac56bd1018ddfccdaf63c792a7dc2d680a6ffe540b460ecd4048ca4065201"
  }
 }

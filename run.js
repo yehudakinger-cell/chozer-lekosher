@@ -393,7 +393,7 @@ function easyPace() {
   if (ep.length) return median(ep);
   const b = bestRun(2000);
   if (b) return b / 2 * 1.3;
-  const fr = S.sessions.filter(s => s.gps && s.gps.kind === 'free' && s.gps.pace > 200 && s.gps.pace < 900).slice(-5).map(s => s.gps.pace);
+  const fr = S.sessions.filter(s => s.gps && s.gps.kind === 'free' && !s.gps.walk && s.gps.pace > 200 && s.gps.pace < 900).slice(-5).map(s => s.gps.pace);
   return fr.length ? median(fr) : 420;
 }
 const r5 = x => Math.round(x / 5) * 5;
@@ -565,7 +565,7 @@ function beginGpsRun(opts) {
   try { r = Trk.start(cfg); } catch (e) { r = String(e && e.message || e); }
   if (r !== 'ok') { gpsFailed(opts, r); return; }
   G = { opts, pts: [], int: null, lastRender: 0, finishing: false, t0: Date.now(), seen: false };
-  S.active = { type: 'g', opts: { kind: opts.kind, title: opts.title, phases: opts.phases, week: opts.week, target: opts.target, tt: opts.tt, eliteType: opts.eliteType, type: opts.type, noProg: opts.noProg, route: opts.route || null }, at: Date.now() };
+  S.active = { type: 'g', opts: { kind: opts.kind, title: opts.title, phases: opts.phases, week: opts.week, target: opts.target, tt: opts.tt, eliteType: opts.eliteType, type: opts.type, noProg: opts.noProg, walkOnly: opts.walkOnly, route: opts.route || null }, at: Date.now() };
   save();
   renderGpsLive();
   G.int = setInterval(gpsTick, 1000);
@@ -646,7 +646,7 @@ function renderGpsLive() {
       </div>
       <div class="lgrid"><div><b data-k="a">--:--</b><span>קצב ממוצע</span></div><div><b data-k="g">0</b><span>טיפוס מ׳</span></div><div><b data-k="c">–</b><span>קדנס</span></div></div>
     </div>
-    <div class="lmeta small muted"><span>GPS <b data-k="gps">–</b></span><span id="lcue"></span></div>
+    <div class="lmeta small muted"><span>GPS <b data-k="gps">–</b></span><span id="lcue"></span><button class="lpain" id="lpain">🩹 כואב לי</button></div>
     <div class="lctl" id="lctl">
       <button class="rbtn" id="llap"><i aria-hidden="true">🏁</i><span>הקפה</span></button>
       <button class="rbig" id="lpause" aria-label="השהה">❚❚</button>
@@ -670,6 +670,23 @@ function renderGpsLive() {
   $('#llap', o).onclick = () => { Trk.lap(); toast('הקפה נרשמה'); };
   if ($('#lskip', o)) $('#lskip', o).onclick = () => Trk.skip();
   $('#lfin', o).onclick = () => finishGpsRun(true);
+  // v3.59: pain mid-run. Pauses, saves it (as an injury when it is one), then: stop, or walk the rest.
+  $('#lpain', o).onclick = () => {
+    const was = Trk.state().paused; Trk.pause(); refresh();
+    painPicker({}, p => {
+      recordPain(p, null); G.opts.painDone = true; if (S.active && S.active.opts) S.active.opts.painDone = true; save();
+      const leg = area(p.area).leg, stop = isAcute(p) || boneRisk(p), ph = G.opts.phases || [];
+      modal(`<h2>🩹 ${esc(area(p.area).n)}</h2><p>${stop ? 'כאב כזה הוא סימן לעצור. מסיימים עכשיו, וחוזרים בהליכה רגועה. נרשם כפציעה, והאימונים הבאים יותאמו.' : leg ? 'כאב קל: אפשר להמשיך בהליכה עד הסוף, או לסיים. אם הכאב עולה, עוצרים.' : 'כאב קל שלא ברגליים: אפשר להמשיך בזהירות. אם הוא עולה, עוצרים.'}</p>
+        <button class="btn primary" id="pf">⏹ לסיים ולשמור</button>${stop ? '' : `<button class="btn" id="pw">${leg ? '🚶 להמשיך בהליכה' : '▶ להמשיך'}</button>`}`, m => {
+        $('#pf', m).onclick = () => { closeModal(); finishGpsRun(true); };
+        if ($('#pw', m)) $('#pw', m).onclick = () => {
+          closeModal();
+          if (leg) { G.walkRest = true; let n = ph.length - 1 - Trk.state().phase; while (n-- > 0) Trk.skip(); }
+          if (!was) Trk.resume(); refresh();
+        };
+      });
+    }, () => { if (!was) Trk.resume(); refresh(); });
+  };
   setView(G.view);
 }
 function updateGpsLive(st) {
@@ -683,7 +700,7 @@ function updateGpsLive(st) {
   set('g', Math.round(st.gain || 0));
   set('c', st.cad > 0 ? st.cad : '–');
   set('gps', st.acc > 0 ? (st.acc <= 15 ? '●●●' : st.acc <= 30 ? '●●○' : '●○○') : '○○○');
-  $('#lcue', o).textContent = st.paused ? 'מושהה' : st.ap ? '⏸ עצירה אוטומטית: הזמן והמרחק עוצרים עד שתמשיך לרוץ' : st.cue ? '🔊 ' + st.cue : '';
+  $('#lcue', o).textContent = G.walkRest && !st.paused ? '🚶 ממשיכים בהליכה בגלל הכאב' : st.paused ? 'מושהה' : st.ap ? '⏸ עצירה אוטומטית: הזמן והמרחק עוצרים עד שתמשיך לרוץ' : st.cue ? '🔊 ' + st.cue : '';
   $('#lctl', o).hidden = !!st.paused; $('#lpaused', o).hidden = !st.paused;
   const ph = G.opts.phases || [], p = ph[st.phase];
   // real progress through today's run in the header bar (it used to stay at 0)
@@ -798,7 +815,7 @@ function saveRunFlow(full, opts, partialAsked) {
   const ranEnough = !planned || st.moving >= planned * 0.6 || (opts.tt && tt);
   // A guided run counts in full when most of the planned running happened (stopping early or skipping makes it partial).
   const partial = !ranEnough;
-  let rpe = 5, pain = false, title = opts.title;
+  let rpe = 5, pain = !!opts.painDone, title = opts.title;
   // Achievements first (what the run proved), then the one question, then the optional extras.
   const medals = medalsFor(st.best), prevRuns = S.sessions.filter(s => s.gps), notes = [];
   if (prevRuns.length) {
@@ -821,7 +838,7 @@ function saveRunFlow(full, opts, partialAsked) {
     ${spl.length > 1 ? `<div class="card"><h3>ק״מ אחר ק״מ</h3><div class="kmbars">${spl.map((x, i) => `<div class="kb${x.pace === spMin ? ' best' : ''}" style="--w:${(30 + 70 * (spMax - x.pace) / ((spMax - spMin) || 1)).toFixed(0)}%;--d:${400 + i * 90}ms"><span>${x.len < 1000 ? (x.len / 1000).toFixed(1) : x.k}</span><i></i><b>${fmtPace(x.pace)}${x.pace === spMin ? ' ⚡' : ''}</b></div>`).join('')}</div></div>` : ''}
     <label class="f">כמה קשה היה? (קובע את הריצה הבאה)</label>
     <div class="rpe"><input type="range" min="1" max="10" value="5" id="rpe"><div class="row sp small muted"><span>קל</span><span id="rpev">5 · בינוני</span><span>מקסימלי</span></div></div>
-    <button class="chip" id="pain">🩹 היה כאב (גב / ברך / כתף / כף רגל)</button>
+    <button class="chip${pain ? ' on' : ''}" id="pain">🩹 היה כאב (גב / ברך / כתף / כף רגל)</button>
     <button class="btn primary mt" id="sv">שמור ריצה ✓</button>
     <details class="more"><summary>שם לריצה / מחיקה</summary>
       <input id="rt" value="${esc(title)}" aria-label="שם לריצה">
@@ -842,7 +859,7 @@ function saveRunFlow(full, opts, partialAsked) {
     title = $('#rt').value.trim() || opts.title;
     const rating = pain ? 'pain' : rpe <= 4 ? 'easy' : rpe <= 6 ? 'ok' : 'hard';
     saveTrack(id, full.pts);
-    const gps = Object.assign({ id, title, kind: opts.kind, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
+    const gps = Object.assign({ id, title, kind: opts.kind, walk: opts.walkOnly || undefined, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
     finishRunSession({ partial, rating, gps, opts });
   };
 }

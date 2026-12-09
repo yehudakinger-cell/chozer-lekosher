@@ -16,6 +16,17 @@ function togglePlayed() {
   const f = fb(), k = today();
   f.played = f.played.includes(k) ? f.played.filter(x => x !== k) : f.played.concat(k).filter(x => daysAgo(x) < 60);
   save(); render();
+  // v3.59: playing with a leg injury that is not yet back on the field (rehab stage 4) is worth a word, and a question
+  const early = playedToday() && activeInjuries().filter(x => area(x.area).leg && rehabStage(x) < 4 && !NOT_INJURY(x));
+  if (early && early.length) {
+    const x = early[0];
+    modal(`<h2>⚽ שיחקת עם ${esc(painName(x))}</h2><p>האזור בשלב ${rehabStage(x)} בשיקום (${esc(stageName(x))}). כדורגל מלא, עם ספרינטים ושינויי כיוון, מתאים משלב 4. עד אז הוא העומס שהכי מחזיר פציעות.</p><p>איך הרגיש?</p>
+      <button class="btn" id="fbOk">בסדר, לא כאב</button><button class="btn" id="fbHurt">כאב או החמיר</button>`, m => {
+      $('#fbOk', m).onclick = () => { closeModal(); toast('טוב לשמוע. מחר בבוקר כדאי לבדוק שלא החמיר.', 3500); };
+      $('#fbHurt', m).onclick = () => { closeModal(); setStage(x, Math.max(1, rehabStage(x) - 1)); save(); syncReminder(); render(); toast(`חזרה לשלב ${rehabStage(x)} בשיקום. זה חלק רגיל מהשיקום, לא כישלון.`, 3800); };
+    });
+    return;
+  }
   toast(playedToday() ? 'נרשם: שיחקת כדורגל היום. הריצה של היום קלה, ובאימון הכוח בלי קפיצות.' : 'בוטל', 3800);
 }
 // jumps, landings and cutting: the game already had plenty of them

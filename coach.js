@@ -120,10 +120,20 @@ function defaultCI() {
   const healedAt = a => ((C().injuries || []).filter(x => x.healed && x.area === a).map(x => x.healed).sort().pop() || '');
   const recent = C().pains.filter(p => daysAgo(p.d) <= 2 && p.sev >= 2 && p.d > healedAt(p.area));
   const act = (C().injuries || []).filter(x => !x.healed && !(x.stage >= 5));
-  if (act.length) { ci.body = 'pain'; ci.pains = act.map(x => ({ area: x.area, type: x.type, sev: x.sev, when: x.when, d: x.d, site: x.site, mech: x.mech, label: x.label, side: x.side, stage: x.stage })); ci.carried = true; }
+  const asPain = x => ({ area: x.area, type: x.type, sev: x.sev, when: x.when, d: x.d, site: x.site, mech: x.mech, label: x.label, side: x.side, stage: x.stage });
+  if (act.length) { ci.body = 'pain'; ci.pains = act.map(asPain); ci.carried = true; }
   else if (recent.length) { ci.body = 'pain'; ci.pains = [recent[recent.length - 1]]; ci.carried = true; }
   const t = C().checkins.find(x => x.d === today());
-  if (t) Object.assign(ci, JSON.parse(JSON.stringify(t)), { carried: false });
+  if (t) {
+    Object.assign(ci, JSON.parse(JSON.stringify(t)), { carried: false });
+    // v3.59: an injury reported, moved to another rehab stage or healed after today's check-in counts today too
+    const healed = (C().injuries || []).filter(x => x.healed === today()).map(injKey);
+    ci.pains = (ci.pains || []).filter(p => !healed.includes(injKey(p)) || act.some(x => injKey(x) === injKey(p)))
+      .map(p => { const x = act.find(y => injKey(y) === injKey(p)); return x ? Object.assign({}, p, asPain(x)) : p; });
+    act.forEach(x => { if (!ci.pains.some(p => injKey(p) === injKey(x))) ci.pains.push(asPain(x)); });
+    if (ci.pains.length && ci.body !== 'sick') ci.body = 'pain';
+    else if (!ci.pains.length && ci.body === 'pain') ci.body = 'ok';
+  }
   return ci;
 }
 function checkinHtml(ci) {
@@ -303,11 +313,15 @@ function adaptRun(rb, ci) {
   const rd = readiness(ci);
   const fresh = legPain.filter(p => freshInj(p));
   const bone = legPain.filter(p => boneRisk(p));
-  const toWalk = worst === 2 || legPain.some(p => p.type === 'sharp') || fresh.length > 0 || bone.length > 0;
+  // v3.59: rehab stages 1-2 come before running (each leg track's stage 3 test is "15 minutes of easy running"), whatever the severity
+  const early = legPain.filter(p => p.stage && p.stage <= 2 && rehabTrack(p));
+  const toWalk = worst === 2 || legPain.some(p => p.type === 'sharp') || fresh.length > 0 || bone.length > 0 || early.length > 0;
+  if (early.length && !fresh.length && !bone.length) ch.push({ t: `שיקום שלב ${Math.min(...early.map(p => p.stage))}: עוד לא רצים`, why: 'ריצה חוזרת בשלב 3 (חיזוק), אחרי שהליכה מהירה לא כואבת. עד אז הליכה מהירה, ותרגילי השיקום בנפרד.' });
   if (bone.length) ch.push({ t: 'חשד לשבר מאמץ: בלי ריצה עד שנבדקים', why: 'כאב בנקודה על העצם מעומס ריצה יכול להיות שבר מאמץ, גם כשהוא חלש. ממשיכים לרוץ עליו והוא מחמיר. הליכה שלא כואבת כן, ורופא בהקדם.' });
   if (fresh.length) ch.push({ t: 'פציעה טרייה ברגל: שבוע בלי ריצה', why: 'בשבוע הראשון אחרי נקע, קרע, נפילה או נפיחות הרקמה עוד מחלימה. הליכה כן, ריצה לא. אחרי שבוע, אם הולכים בלי כאב, חוזרים לריצה קלה.' });
   if (toWalk) {
-    o.phases = o.phases.map(p => p.k === 'walk' ? p : { k: 'walk', s: Math.round((p.s || (p.m ? p.m / 2.8 : 300)) * 0.8), n: 'הליכה מהירה במקום ריצה' });
+    // the drills and prevention exercises of the warm-up load the injured leg too: out
+    o.phases = o.phases.filter(p => !p.pre && !/^חימום דינמי/.test(p.n || '')).map(p => p.k === 'walk' ? p : { k: 'walk', s: Math.round((p.s || (p.m ? p.m / 2.8 : 300)) * 0.8), n: 'הליכה מהירה במקום ריצה' });
     o.noTT = true; o.tt = undefined;
     ch.push({ t: 'הליכה מהירה במקום ריצה', why: `כאב ב${legPain.map(p => area(p.area).n).join(', ')}: פחות מכות על הרגל, אותה שגרה. כשהכאב יורד, חוזרים בהדרגה (Gabbett 2016).` });
   } else if (legPain.length) {
@@ -341,10 +355,16 @@ function adaptRun(rb, ci) {
 
 // ---------- pain picker ----------
 // painPicker() lives in injuries.js.
-function recordPain(p, ex) {
-  const c = C(), rec = Object.assign({}, p, { d: today(), ex: ex || null });
+function recordPain(p, ex, d) {
+  const c = C(), rec = Object.assign({}, p, { d: d || today(), ex: ex || null });
   c.pains.push(rec);
   const a = area(p.area), ch = [];
+  // v3.59: an acute pain, or a point pain on a bone from running, is an injury wherever it was reported
+  // (after a run, in exercise feedback, mid-run). Before, only two of the five ways saved it, so the next run was not adapted.
+  if (!NOT_INJURY(p) && (isAcute(p) || boneRisk(p))) {
+    const again = addInjury(p, d || today());
+    ch.push({ t: `${again ? 'עודכנה הפציעה' : 'נרשם כפציעה'}: ${a.n}`, why: 'האימונים והריצות מותאמים עד שתסמן "החלמתי" בבית.' });
+  }
   const again = c.pains.filter(x => x.area === p.area && daysAgo(x.d) <= 21).length;
   if (ex) {
     const used = new Set(), to = pickAlt(ex, new Set(a.ex), used);
@@ -535,8 +555,7 @@ function onSkipReason(k, v) {
     out.push({ t: 'היום ההוא לא נחשב פספוס', why: v === 'sick' ? 'מנוחה כשחולים זו ההחלטה הנכונה. הרצף נשמר. כשחוזרים: יום-יומיים קלים.' : 'מנוחה עם כאב זו ההחלטה הנכונה. הרצף נשמר.' });
     if (v === 'pain') {
       const fromPicker = () => painPicker({}, p => {
-        out.push(...recordPain(p, null));
-        if (isAcute(p) && !NOT_INJURY(p)) { const again = addInjury(p, k); out.push({ t: `${again ? 'עודכנה הפציעה' : 'נרשם כפציעה'}: ${area(p.area).n}`, why: 'האימונים מותאמים עד שתסמן "החלמתי" בבית. הרצף נשמר באימון המותאם, או ב-2 דקות עוגן בלי האזור הפצוע.' }); }
+        out.push(...recordPain(p, null, k));
         finish();
       }, finish);
       const last = c.pains.filter(p => daysAgo(p.d) <= 7).slice(-1)[0];
@@ -734,8 +753,11 @@ function coachStart(kind, ci, rb) {
   }
   proceed();
   function proceed() {
-    const isRun = kind === 'run';
-    const r = isRun ? adaptRun(rb, ci) : adaptStrength(kind === 'mini' ? buildMini() : buildStrength(), ci, kind);
+    const isRun = kind === 'run' || kind === 'free';
+    // v3.59: a free run goes through the same injury rules: one long run piece stands for it
+    const base = kind === 'free' ? { kind: 'free', type: 'free', title: 'ריצה חופשית', phases: [{ k: 'run', s: 1800, n: 'ריצה חופשית' }] } : rb;
+    const r = isRun ? adaptRun(base, ci) : adaptStrength(kind === 'mini' ? buildMini() : buildStrength(), ci, kind);
+    if (kind === 'free' && !r.block) { const walk = r.rb.phases.length > 0 && r.rb.phases.every(p => p.k === 'walk'); r.rb = Object.assign({}, r.rb, { phases: [], title: walk ? 'הליכה חופשית' : 'ריצה חופשית', walkOnly: walk || undefined, noTT: undefined }); }
     if (isRun && r.block) {
       const rs = adaptStrength(buildStrength(), ci, 'strength');
       modal(`${changesHtml(r.ch, '🎯 התאמנו להיום')}<button class="btn primary mt" id="str">💪 אימון כוח במקום (בלי רגליים)</button><button class="btn ghost" id="rest">מנוחה היום</button>`, m => {
@@ -744,7 +766,7 @@ function coachStart(kind, ci, rb) {
       });
       return;
     }
-    const go = () => isRun ? startGpsFlow(Object.assign({}, r.rb, { noProg: !!r.noProg, fallback: () => startRun(r.rb) })) : startWorkout(kind, r.items, r.noProg);
+    const go = () => kind === 'free' ? startGpsFlow(r.rb) : isRun ? startGpsFlow(Object.assign({}, r.rb, { noProg: !!r.noProg, fallback: () => startRun(r.rb) })) : startWorkout(kind, r.items, r.noProg);
     if (!r.ch.length) { go(); return; }
     modal(`${changesHtml(r.ch, '🎯 התאמנו להיום')}<button class="btn primary mt" id="go2">▶ מתחילים</button>`, m => {
       $('#go2', m).onclick = () => { closeModal(); go(); };
@@ -798,3 +820,26 @@ function injuryCard() {
     ${!act.length && !ret.length ? '<p class="small">נפצעת באימון, בכדורגל או סתם ביום-יום? מדווחים כאן, והתוכנית מתאימה את עצמה עד שתחלים.</p>' : ''}</div>`;
 }
 // reportInjury() and painNow() live in injuries.js.
+
+// v3.59: an injury nobody updated for 10 days still changes every workout and run. Ask about it.
+function staleInjury() {
+  const last = x => [x.d, x.stageAt, x.checked].filter(Boolean).sort().pop();
+  const x = activeInjuries().find(y => !NOT_INJURY(y) && last(y) && daysAgo(last(y)) >= 10);
+  return x ? { x, days: daysAgo(last(x)), since: daysAgo(x.d) } : null;
+}
+function staleBanner() {
+  const s = staleInjury(); if (!s) return '';
+  const x = s.x;
+  return `<div class="banner stale"><b>🩹 ${esc(painName(x))}: איך זה עכשיו?</b><br>${s.days} ימים בלי עדכון. פציעה פתוחה ממשיכה לשנות את האימונים והריצות, אז כדאי שהיא תהיה מעודכנת.
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="stHeal">✓ החלמתי</button>${rehabTrack(x) ? '<button class="btn small" id="stStage">שלבי השיקום</button>' : ''}<button class="btn small ghost" id="stStill">עדיין כואב</button></div></div>`;
+}
+function wireStale() {
+  const s = staleInjury(); if (!s || !$('#stStill')) return;
+  const x = s.x;
+  $('#stHeal').onclick = () => healInjury(x.id);
+  if ($('#stStage')) $('#stStage').onclick = () => rehabSheet(x.id);
+  $('#stStill').onclick = () => {
+    x.checked = today(); save(); render();
+    toast(s.since >= 21 ? `כבר ${s.since} ימים. כאב שלא משתפר 3 שבועות כדאי לבדוק אצל רופא או פיזיותרפיסט.` : 'עודכן. נשאל שוב בעוד 10 ימים.', 4200);
+  };
+}

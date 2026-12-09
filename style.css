@@ -634,3 +634,7 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .pp-row { display: flex; gap: 12px; font-size: 13px; color: var(--muted); }
 .pp-row b { color: var(--text); font-size: 16px; }
 .pp-z { font-size: 13px; font-weight: 700; }
+/* v3.59 pain button on the live run screen */
+.lpain { flex: none; padding: 5px 10px; border-radius: 999px; background: rgba(255,93,93,.12); border: 1px solid rgba(255,93,93,.35); color: #ffb3b3; font-size: 12.5px; font-weight: 700; }
+.lmeta { align-items: center; }
+.stale { border-color: rgba(255,181,71,.4); }
