@@ -638,3 +638,32 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .lpain { flex: none; padding: 5px 10px; border-radius: 999px; background: rgba(255,93,93,.12); border: 1px solid rgba(255,93,93,.35); color: #ffb3b3; font-size: 12.5px; font-weight: 700; }
 .lmeta { align-items: center; }
 .stale { border-color: rgba(255,181,71,.4); }
+
+/* v3.61: the set screen fits one phone screen: picture shrinks, every button stays in view */
+.ov-body.wk { display: flex; flex-direction: column; min-height: calc(100dvh - 92px); padding-bottom: 8px; }
+.ov-body.wk > h2 { margin: 0 0 6px; font-size: 24px; }
+.wk .demo { flex: 1 1 auto; min-height: 96px; display: flex; flex-direction: column; justify-content: center; }
+.wk .demo-svg { max-height: 25vh; }
+.wk .demo-label { padding-bottom: 6px; min-height: 0; font-size: 13px; }
+.wk .counter { margin: 6px 0; }
+.wk .counter button { width: 56px; height: 56px; }
+.wk .counter .v { font-size: 66px; }
+.wk .tring { width: min(190px, 46vw); margin: 4px auto 6px; }
+.wk .tring .timer { font-size: clamp(46px, 14vw, 66px); }
+.wk .btn { margin-top: 6px; }
+.wk .wnote { margin: 8px 0 0; padding: 8px 12px; }
+.sidepill { display: inline-block; background: var(--acc); color: #10140a; border-radius: 99px; padding: 1px 10px; font-weight: 800; }
+.wtools { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; margin-top: auto; padding-top: 10px; }
+.wtools button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 52px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: 12px; }
+.wtools i { font-style: normal; font-size: 18px; line-height: 1; }
+.wk.rest .tring { width: min(170px, 42vw); }
+.nextc { display: flex; gap: 12px; align-items: center; padding: 10px; }
+.nextc .demo { flex: 0 0 96px; height: 96px; min-height: 0; }
+.nextc .demo-svg { max-height: 96px; }
+.nextq { font-size: 17px; color: var(--text); }
+.spv h3 { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }
+.spv ul { list-style: none; margin: 0; padding: 0; }
+.spv li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft, var(--line)); }
+.spv-n { background: none; border: 0; color: var(--text); text-align: start; padding: 0; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
+.spv li b { white-space: nowrap; color: var(--acc); font-size: 14px; }
+@media (max-height: 700px) { .wk .demo-svg { max-height: 17vh; } .wk .tring { width: min(150px, 40vw); } .wk .tring .timer { font-size: 46px; } .wk .counter .v { font-size: 54px; } .wk .counter button { width: 50px; height: 50px; } }

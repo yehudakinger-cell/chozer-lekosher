@@ -527,9 +527,27 @@ function wireOnboarding() {
 }
 
 // ---------- home ----------
+// v3.61: today's strength workout as a list (already adapted to injuries), to read in the morning
+function strengthPreviewHtml(items) {
+  const secs = [...new Set(items.map(x => x.sec))];
+  const dose = it => { const side = it.sides || EX[it.ex].perSide; return `${it.sets > 1 ? it.sets + ' סטים · ' : ''}${it.reps ? it.reps + ' חזרות' : it.secs + ' שניות'}${side ? ' בכל צד' : ''}`; };
+  return `<div class="spv">${secs.map(s => `<h3>${esc(s)}</h3><ul>${items.filter(x => x.sec === s).map(it => `<li><button class="spv-n" data-k="${it.ex}">${esc(EX[it.ex].name)}</button><b>${dose(it)}</b></li>`).join('')}</ul>`).join('')}</div>`;
+}
+function strengthPreviewModal() {
+  const ad = adaptStrength(buildStrength(), defaultCI(), 'strength'), items = ad.items;
+  const sets = items.filter(x => x.sec === 'עיקרי').reduce((a, x) => a + x.sets, 0);
+  modal(`<div class="row sp"><h2 style="margin:0">💪 אימון כוח ${abDay()}: ${AB_NAME[abDay()]}</h2><button class="btn small" id="closeM" aria-label="סגירה">✕</button></div>
+    <p class="small">כ-${estMinutes(items)} דקות · ${sets} סטים עיקריים · לחיצה על תרגיל מראה איך עושים אותו</p>
+    ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
+    ${strengthPreviewHtml(items)}
+    <p class="small muted">"בכל צד": קודם ימין, אחר כך שמאל, והשניים יחד הם סט אחד. היעדים יכולים להשתנות מעט לפי הצ'ק-אין לפני האימון.</p>`, m => {
+    $('#closeM', m).onclick = closeModal;
+    $$('.spv-n', m).forEach(b => b.onclick = () => exDetail(b.dataset.k));
+  });
+}
 function estMinutes(items) {
   let s = 0;
-  items.forEach(it => { const per = it.secs ? it.secs * (it.sides ? 2 : 1) : (it.reps || 8) * (it.ex === 'negative' ? 7 : 3) * (EX[it.ex].perSide ? 2 : 1) + 5; s += it.sets * (per + it.rest); });
+  items.forEach(it => { const per = it.secs ? it.secs * (it.sides || EX[it.ex].perSide ? 2 : 1) : (it.reps || 8) * (it.ex === 'negative' ? 7 : 3) * (EX[it.ex].perSide ? 2 : 1) + 5; s += it.sets * (per + it.rest); });
   return Math.round(s / 60);
 }
 // Tip of the day, and "one more tip" steps through the rest (not saved: tomorrow starts from tomorrow's tip).
@@ -573,7 +591,8 @@ function renderHome() {
     todayCard = `<span class="tag">היום · מבדק</span><h2 class="mt">מבדק במקום אימון כוח</h2><p>חימום קצר, ואז מקסימום מתח ומקסימום שכיבות. כ-10 דקות. התוכנית תתעדכן לפי התוצאות.</p>`;
   } else if (type === 'S') {
     const items = buildStrength();
-    todayCard = `<span class="tag">היום · כוח ${abDay()}</span><h2 class="mt">אימון כוח: ${AB_NAME[abDay()]}</h2><p>${items.filter(i => i.sec === 'עיקרי').length} תרגילים · כ-${estMinutes(items)} דקות · ${phaseSets()} סטים</p>`;
+    todayCard = `<span class="tag">היום · כוח ${abDay()}</span><h2 class="mt">אימון כוח: ${AB_NAME[abDay()]}</h2><p>${items.filter(i => i.sec === 'עיקרי').length} תרגילים · כ-${estMinutes(items)} דקות · ${phaseSets()} סטים</p>
+      <button class="btn small mt" id="strInfo">📋 מה יש באימון היום</button>`;
   } else if (type === 'R') {
     // v3.57 "today's run": what you run today, adapted to injuries already, before pressing start
     const rb0 = buildRun(), ad = adaptRun(rb0, defaultCI()), rb = ad.block ? rb0 : ad.rb;
@@ -633,6 +652,7 @@ function renderHome() {
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
   if ($('#runInfo') && todayRun) $('#runInfo').onclick = () => runPreviewModal(todayRun.rb, todayRun.ch);
+  if ($('#strInfo')) $('#strInfo').onclick = () => strengthPreviewModal();
   if ($('#runEasy')) $('#runEasy').onclick = runLevelSheet;
   if ($('#tipNext')) $('#tipNext').onclick = () => { tipOff++; $('#tipT').textContent = personalTip(TIPS[tipIdx()]); };
   if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
@@ -824,6 +844,7 @@ function buildStrength() {
     if (H.shoulder) it.push({ ex: 'pushplus', sec: M, reps: tgt('pushplus', 10), sets: acc, rest: 30, note: H.wrist ? WRIST_NOTE : '' }, { ex: 'extrot', sec: M, reps: tgt('extrot', 10), sets: acc, rest: 30 });
     it.push({ ex: 'yraise', sec: M, reps: tgt('yraise', 12), sets: H.shoulder ? acc : n, rest: 30 });
     if (H.wrist) it.push({ ex: 'wristext', sec: M, reps: tgt('wristext', 12), sets: 2, rest: 20 });
+    if (!fbOn()) it.push({ ex: 'slrdl', sec: M, reps: tgt('slrdl', 8), sets: n, rest: 30, note: 'שתי רגליים בשבוע: ביום A לאנג׳ וגשר, היום דדליפט על רגל אחת.' });
     if (ph >= 2) it.push({ ex: 'bearcrawl', sec: M, secs: [0, 0, 30, 40, 50][ph], sets: 2, rest: 45 });
     if (ph >= 2) it.push({ ex: 'carry', sec: M, secs: [0, 0, 40, 60, 75][ph], sets: n, rest: 60, note: 'משקל: שני תיקים / בקבוקים גדולים, או תיק כבד על הגב.' });
   }
@@ -1059,7 +1080,8 @@ function restoreActive(a) {
 function flatten(items) {
   const st = [];
   items.forEach((it, ii) => {
-    const sides = it.sides ? ['צד ימין', 'צד שמאל'] : [null];
+    // v3.61: one rule for every one-side exercise: right, then left, and the two together are one set
+    const sides = it.sides || (EX[it.ex] && EX[it.ex].perSide) ? ['צד ימין', 'צד שמאל'] : [null];
     for (let s = 1; s <= it.sets; s++) sides.forEach(side => st.push({ it, ii, set: s, side }));
   });
   return st;
@@ -1108,13 +1130,14 @@ function renderStep() {
       <button class="btn primary" id="doneSet">✓ סיימתי: <span id="cvb">0 חזרות</span></button>`;
   } else if (it.reps) {
     const amrap = it.amrap && st.set === it.sets;
-    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, ולהשאיר בערך חזרה אחת בכוח. מינימום: ${it.reps}.</div>` : ''}<span class="small muted">${amrap ? 'כמה עשית?' : `יעד: ${it.reps}${ex.perSide ? ' לכל צד' : ''}. כמה עשית בפועל?`}</span></div>
+    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, חזרה אחת לפני כשל. מינימום ${it.reps}.</div>` : ''}<span class="small muted">${amrap ? '' : `יעד: ${it.reps}${st.side ? ' בצד הזה' : ''}. כמה עשית בפועל?`}</span></div>
       ${counterHtml(it.reps)}
       <button class="btn primary" id="doneSet">✓ עשיתי <span id="cvb">${repsWord(it.reps)}</span></button>`;
   } else {
+    // v3.61: the clock starts by itself after a short count-in (it was easy to forget the start button)
     body = `${ringWrap(`<div class="timer" id="tv">${fmt(it.secs)}</div>`)}
-      <button class="btn primary" id="startT">▶ התחל טיימר</button>
-      <button class="btn ghost" id="doneSet">סיימתי</button>`;
+      <div class="center small acc" id="prep" aria-live="polite"></div>
+      <div class="row" style="gap:8px"><button class="btn primary grow" id="startT">▶ עכשיו</button><button class="btn grow" id="holdT">⏸ רגע</button><button class="btn ghost grow" id="doneSet">✓ סיימתי</button></div>`;
   }
   // Chunk the session into its parts (warm-up, core, main...): "1 of 3" feels doable, "1 of 17" does not.
   const secs = [...new Set(W.items.map(x => x.sec))], si = secs.indexOf(it.sec);
@@ -1130,13 +1153,18 @@ function renderStep() {
       <h2 class="center">${esc(ex.name)}</h2>
       <div class="demo" id="demo"></div>
       <div class="setdots">${Array.from({ length: it.sets }, (_, k) => `<i class="${k + 1 < st.set ? 'f' : k + 1 === st.set ? 'c' : ''}"></i>`).join('')}</div>
-      <div class="center muted">${isTest ? 'מבדק' : `סט ${st.set} מתוך ${it.sets}`}${st.side ? ' · ' + st.side : ''}</div>
+      <div class="center muted">${isTest ? 'מבדק' : `סט ${st.set} מתוך ${it.sets}`}${st.side ? ` · <b class="sidepill">${st.side === 'צד ימין' ? '① ימין' : '② שמאל'}</b> <span class="small">(ימין + שמאל = סט אחד)</span>` : ''}</div>
       ${body}
-      ${it.note ? `<div class="banner small">${esc(it.note)}</div>` : ''}
-      <ul class="cues">${ex.cues.slice(0, 3).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-      <div class="row"><button class="btn small grow" id="easy">קשה מדי?</button><button class="btn small grow" id="more">הסבר מלא</button></div>
-      <div class="row mt">${W.hist.length ? '<button class="btn small grow" id="undo">↩ חזרה לסט הקודם</button>' : ''}${isTest ? '' : '<button class="btn small grow" id="skipEx">⏭ דלג על התרגיל</button><button class="btn small grow" id="painEx">כואב לי</button>'}</div>
+      ${it.note ? `<div class="banner small wnote">${esc(it.note)}</div>` : ''}
+      <div class="wtools">
+        <button id="easy"><i>🪶</i><span>קשה מדי?</span></button>
+        <button id="more"><i>📖</i><span>הסבר</span></button>
+        <button id="ytEx"><i>▶</i><span>סרטון</span></button>
+        ${W.hist.length ? '<button id="undo"><i>↩</i><span>סט קודם</span></button>' : ''}
+        ${isTest ? '' : '<button id="skipEx"><i>⏭</i><span>דלג</span></button><button id="painEx"><i>🩹</i><span>כואב</span></button>'}
+      </div>
     </div>`;
+  o.querySelector('.ov-body').classList.add('wk');
   o.scrollTop = 0;
   new DemoAnim($('#demo'), it.ex);
   wireQuit();
@@ -1146,13 +1174,29 @@ function renderStep() {
     if ($('#lower', m)) $('#lower', m).onclick = () => { it.reps = Math.max(1, it.reps - 2); if (it.sec === 'עיקרי') S.prog[it.ex] = { t: it.reps }; save(); closeModal(); toast(`היעד ירד ל-${it.reps}. זה חכם, לא חלש.`); renderStep(); };
   });
   $('#more').onclick = () => exDetail(it.ex);
+  $('#ytEx').onclick = () => openYt(it.ex);
   if ($('#undo')) $('#undo').onclick = undoLast;
   if ($('#skipEx')) $('#skipEx').onclick = () => askSkipExercise(it, ex);
   if ($('#painEx')) $('#painEx').onclick = () => painNow(it);
   const cv = $('#cv'), cvb = $('#cvb');
   $$('.counter button', o).forEach(b => b.onclick = () => { const v = Math.max(0, +cv.textContent + +b.dataset.d); cv.textContent = v; if (cvb) cvb.textContent = repsWord(v); vib(10); cv.classList.remove('bump'); void cv.offsetWidth; cv.classList.add('bump'); });
   let timerStarted = false;
-  if ($('#startT')) $('#startT').onclick = () => { timerStarted = true; startTimer(it.secs, $('#tv'), () => completeSet(it.secs)); };
+  const go = () => { timerStarted = true; const p = $('#prep'); if (p) p.textContent = ''; const h = $('#holdT'); if (h) h.hidden = true; startTimer(it.secs, $('#tv'), () => completeSet(it.secs)); };
+  if ($('#startT')) {
+    $('#startT').onclick = go;
+    // count-in: 5 s (3 s when switching to the second side), with a beep on each of the last 3
+    let n = st.side === 'צד שמאל' ? 3 : 5;
+    const prep = $('#prep'), tick = () => { if (prep) prep.textContent = `השעון מתחיל לבד בעוד ${n}…`; };
+    tick();
+    const id = setInterval(() => {
+      if (!W || W.int !== id) { clearInterval(id); return; }
+      n--; if (n <= 0) { go(); return; }
+      if (n <= 3) beep(560, 70);
+      tick();
+    }, 1000);
+    W.int = id;
+    $('#holdT').onclick = () => { stopTimer(); if (prep) prep.textContent = 'השעון מחכה. לוחצים "עכשיו" כשמוכנים.'; $('#holdT').hidden = true; };
+  }
   // A timed set ended early: count it only if the timer ran.
   $('#doneSet').onclick = () => completeSet(cv ? +cv.textContent : (timerStarted ? it.secs : 0));
 }
@@ -1191,9 +1235,11 @@ function completeSet(value, confirmed) {
   }
   stopTimer();
   const st = W.steps[W.i], it = st.it;
-  W.hist.push({ i: W.i, ex: it.ex, test: it.test || null });
+  const h = { i: W.i, ex: it.ex, test: it.test || null };
   if (it.test) W.test[it.test] = value;
-  else (W.log[it.ex] = W.log[it.ex] || []).push(value);
+  else if (st.side === 'צד ימין') { W.sideV = value; h.noLog = true; } // logged once with the left side
+  else { h.rv = W.sideV; (W.log[it.ex] = W.log[it.ex] || []).push(st.side && W.sideV != null ? Math.min(W.sideV, value) : value); W.sideV = null; }
+  W.hist.push(h);
   vib(40);
   if (W.i >= W.steps.length - 1) { finishWorkout(false); return; }
   const rest = st.side === 'צד ימין' ? 5 : it.rest;
@@ -1205,7 +1251,7 @@ function undoLast() {
   if (!h) return;
   if (h.skipEx) delete W.skipped[h.skipEx];
   else if (h.test) delete W.test[h.test];
-  else if (W.log[h.ex]) W.log[h.ex].pop();
+  else if (!h.noLog && W.log[h.ex]) { W.log[h.ex].pop(); if (h.rv != null) W.sideV = h.rv; }
   W.i = h.i;
   toast('חזרת לסט הקודם');
   renderStep();
@@ -1229,20 +1275,24 @@ function renderRest(secs) {
   stopTimer();
   W.mode = 'rest';
   persistActive();
-  const next = W.steps[W.i], ex = EX[next.it.ex];
+  const next = W.steps[W.i], ex = EX[next.it.ex], ni = next.it;
+  const prev = W.steps[W.i - 1], swap = prev && prev.it === ni && next.side === 'צד שמאל';
+  const amrapN = ni.amrap && next.set === ni.sets && !next.side;
+  const what = ni.test ? 'מקסימום חזרות' : ni.reps ? (amrapN ? `כמה שיותר (מינימום ${ni.reps})` : `${repsWord(ni.reps)}${next.side ? ' בצד הזה' : ''}`) : `${ni.secs} שניות${next.side ? ' בצד הזה' : ''}`;
+  const tips = TIPS.filter(t => W.kind === 'run' || !/ריצ/.test(t));
   const o = overlay();
   let end = Date.now() + secs * 1000, total = secs;
   o.innerHTML = `${headHtml('מנוחה', W.i / W.steps.length * 100)}
-    <div class="ov-body center">
-      <h2>מנוחה</h2>
+    <div class="ov-body center wk rest">
+      <h2>${swap ? 'מחליפים צד' : 'מנוחה'}</h2>
       ${ringWrap(`<div class="timer" id="rv">${fmt(secs)}</div>`)}
       <div class="row" style="justify-content:center;gap:10px"><button class="btn small" id="plus"><bdi>+15</bdi> שניות</button><button class="btn small" id="skip">דלג ⟵</button></div>
       <button class="btn small mt" id="undo">↩ ביטול הסט האחרון</button>
       ${W.steps.length - W.i <= Math.max(3, W.steps.length / 3) ? `<p class="acc" style="margin:12px 0 0"><b>${W.steps.length - W.i === 1 ? 'עוד סט אחד וסיימת' : `עוד ${W.steps.length - W.i} סטים וסיימת`}</b></p>` : ''}
-      <div class="card mt" style="text-align:start"><div class="small muted">הבא בתור${next.set > 1 ? ` · סט ${next.set}` : ''}${next.side ? ' · ' + next.side : ''}</div><h3 style="margin:4px 0 8px">${esc(ex.name)}</h3><div class="demo" id="demo"></div></div>
-      <p class="small">${esc(rnd(TIPS))}</p>
+      <div class="card mt nextc" style="text-align:start"><div class="demo" id="demo"></div><div><div class="small muted">הבא בתור · סט ${next.set} מתוך ${ni.sets}${next.side ? ' · ' + next.side : ''}</div><h3 style="margin:4px 0 4px">${esc(ex.name)}</h3><div class="nextq">🎯 <b>${what}</b></div></div></div>
+      <p class="small">${esc(personalTip(rnd(tips)))}</p>
     </div>`;
-  new DemoAnim($('#demo'), next.it.ex);
+  new DemoAnim($('#demo'), next.it.ex, { noLabel: true });
   wireQuit();
   let lastBeep = null;
   const id = setInterval(() => {
@@ -1580,7 +1630,8 @@ function finishRun(partial) {
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div>${R.kind === 'plan' || !R.kind ? `<div class="stat"><b>${R.week}</b><span>רמה בריצה</span></div>` : ''}</div>
     ${rateHtml([['easy', 'קל'], ['ok', 'בדיוק'], ['hard', 'קשה מאוד'], ['pain', 'כאב']])}</div>`;
   const allWalk = R.phases.every(p => p.k === 'walk');
-  wireRate(rating => finishRunSession({ partial, rating, mins, opts: { kind: R.kind || 'plan', week: R.week, noProg: !!R.noProg || allWalk, eliteType: R.eliteType } }));
+  const ro = { kind: R.kind || 'plan', week: R.week, noProg: !!R.noProg || allWalk, eliteType: R.eliteType };
+  wireRate(rating => finishRunSession({ partial, rating, mins, opts: ro }));
 }
 // Run/walk plan progression: up a stage after 2 runs that felt easy or right.
 function runPlanProgress(partial, rating, week) {
@@ -1736,22 +1787,23 @@ function renderLibrary() {
   $$('[data-thumb]').forEach(el => new DemoAnim(el, el.dataset.thumb, { noLabel: true, still: true }));
   $$('.lib-item').forEach(b => b.onclick = () => exDetail(b.dataset.k));
 }
+function openYt(k) {
+  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(EX[k].yt || EX[k].name);
+  if (window.Android && Android.openUrl) Android.openUrl(url); else window.open(url, '_blank');
+}
 function exDetail(k) {
   const ex = EX[k];
   modal(`<div class="row sp"><span class="tag">${esc(ex.tag)}</span><button class="btn small" id="closeM" aria-label="סגירה">✕</button></div>
     <h2 class="mt">${esc(ex.name)}</h2>
     <div class="demo" id="mdemo"></div>
+    <button class="btn mt" id="yt">▶ סרטון הדגמה ביוטיוב</button>
     <p class="mt" style="color:var(--text)">${esc(ex.why)}</p>
     <h3>איך עושים</h3><ul class="cues">${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
     <h3>טעויות נפוצות</h3><ul class="cues bad">${ex.mistakes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-    <div class="stats"><div class="stat"><span>קל יותר</span><div style="margin-top:4px">${esc(ex.easier)}</div></div><div class="stat"><span>קשה יותר</span><div style="margin-top:4px">${esc(ex.harder)}</div></div></div>
-    <button class="btn mt" id="yt">▶ סרטוני הדגמה ביוטיוב</button>`, m => {
+    <div class="stats"><div class="stat"><span>קל יותר</span><div style="margin-top:4px">${esc(ex.easier)}</div></div><div class="stat"><span>קשה יותר</span><div style="margin-top:4px">${esc(ex.harder)}</div></div></div>`, m => {
     new DemoAnim($('#mdemo', m), k);
     $('#closeM', m).onclick = closeModal;
-    $('#yt', m).onclick = () => {
-      const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.yt);
-      if (native('openUrl', url) === null && !(window.Android && Android.openUrl)) window.open(url, '_blank');
-    };
+    $('#yt', m).onclick = () => openYt(k);
   });
 }
 
