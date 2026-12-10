@@ -1,13 +1,13 @@
 {
- "v": "3.63",
- "code": 81,
+ "v": "3.64",
+ "code": 82,
  "shell": 2,
  "notes": [
-  "האפליקציה כבר לא שומרת עותק נתונים בשביל המחשב"
+  "טיפ להיום בסדר מעורבב במקום לפי הסדר"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "a3e23289b5750e740a3613bc9add62fec227575ff578acb338aa51f50c86d255",
+  "app.js": "76ec39410e336cca97a05a4fc7cc1f458b470f0c8b0e89e7dcdc112c9b55cc19",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "39bf614b8b340a3355c094db1ecbceb12ed6d0cf51e7bbac0c23dec97554f474",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "34a57103db86e794121f69c7727c1927eaebfb36f3891e1071060b40fb7999b7",
   "style.css": "e24d9cc7e42e092e18776ce6d47cb3c122dafb2103a5ccea268995635717397f",
-  "version.js": "3e78f473993e281179d0a9321247b47e45fb94e8b1f9676880fbeb9cdf06c018"
+  "version.js": "830877c34d00ab80dacabbb83532c656dbc23103a395c760770aa41a7dfa014a"
  }
 }

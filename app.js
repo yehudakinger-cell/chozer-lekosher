@@ -553,7 +553,16 @@ function estMinutes(items) {
 // Tip of the day, and "one more tip" steps through the rest (not saved: tomorrow starts from tomorrow's tip).
 let tipOff = 0;
 // the 60 tips added in 3.54 (from index 21) come first, one a day from 9/12/2026
-function tipIdx() { const n = TIPS.length; return ((daysBetween(new Date(2026, 11, 9), new Date()) + 21 + tipOff) % n + n) % n; }
+// v3.64: tips come in a shuffled order (a new shuffle each round), not 1, 2, 3... Same tip all day; no repeats until all were shown.
+function tipOrder(seed) {
+  const a = TIPS.map((_, i) => i); let s = (seed * 7919 + 104729) % 233280;
+  for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function tipIdx() {
+  const n = TIPS.length, d = daysBetween(new Date(2026, 11, 9), new Date()) + tipOff;
+  return tipOrder(Math.floor(d / n) + 3)[((d % n) + n) % n];
+}
 function renderHome() {
   const p = S.profile, today = new Date(), tk = dk(today);
   const type = p.sched[today.getDay()];
