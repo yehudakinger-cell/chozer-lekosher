@@ -1,13 +1,13 @@
 {
- "v": "3.65",
- "code": 83,
+ "v": "3.66",
+ "code": 84,
  "shell": 2,
  "notes": [
-  "הריצה של היום מראש: מסלול על המפה, מרחק וזמן, כל קטע עם שעון, קילומטר וקצב יעד, מה מצופה ממך ומתי מסיימים. המסלול נשמר ומחכה כשמתחילים"
+  "בבית כתוב עוד כמה זמן המבדק הבא, ובלחיצה: באיזה יום ומה עושים בו"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "b5aa3fbd9495f0c456941f3e8567fdb47ab6348aeb345e87d2cd311a6606551f",
+  "app.js": "4949d27cd25374c887731e89a41e8d761fdd04a9a39f9d7a8da86a558bbeeff0",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "39bf614b8b340a3355c094db1ecbceb12ed6d0cf51e7bbac0c23dec97554f474",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "d3e4cc8070ab8e15af7a178dce28ab96dc6f33247d7786c8faef59922a7b00fe",
-  "version.js": "d7e86835c5c3e0d89b846e1b7564639affc9a7d6923bd052da48712c9d369d35"
+  "version.js": "014e06600a277398e6c159adc23b10d6573f986494a9939e68f48417378936da"
  }
 }

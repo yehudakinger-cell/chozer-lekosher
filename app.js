@@ -191,6 +191,27 @@ function hasBar() { return S.profile.bar !== false; }
 function bestRow() { return S.tests.reduce((m, t) => Math.max(m, t.row || 0), 0); }
 const NOBAR_NOTE = 'בלי מוט: שולחן אוכל כבד ויציב. לבדוק שהוא לא זז לפני שנתלים עליו.';
 function bestPush() { return S.tests.reduce((m, t) => Math.max(m, t.push), 0); }
+// v3.66: the actual day of the next strength test: 14 days after the last one, on the first strength day from then.
+function nextTestDay() {
+  const t = S.tests[S.tests.length - 1], now = new Date();
+  const due = t ? addDays(parseDk(t.date), 14) : now, from = due > now ? due : now;
+  for (let i = 0; i < 14; i++) {
+    const x = addDays(from, i);
+    if (S.profile.sched[x.getDay()] !== 'S') continue;
+    if (dk(x) === dk() && didOn(dk())) continue; // already trained today: the test waits for the next strength day
+    return { d: x, days: daysBetween(now, x) };
+  }
+  return { d: from, days: daysBetween(now, from) };
+}
+function testWhenTxt() { const n = nextTestDay(); return n.days <= 0 ? 'היום' : n.days === 1 ? 'מחר' : `בעוד ${n.days} ימים`; }
+function testInfoModal() {
+  const n = nextTestDay(), first = !S.tests.some(t => !t.initial);
+  modal(`<h2>📊 המבדק הבא: ${testWhenTxt()}</h2>
+    <p>ביום ${DAYNAMES[n.d.getDay()]}, ${n.d.getDate()}/${n.d.getMonth() + 1}, במקום אימון הכוח. כ-10 דקות: חימום, מקסימום ${hasBar() ? 'מתח' : 'חתירה מתחת לשולחן'} נקי, 3 דקות מנוחה, ומקסימום שכיבות סמיכה.</p>
+    <p class="small">${first ? 'עוד לא עשית מבדק אמיתי: המספרים מההתחלה היו הערכה שלך. אחרי שבועיים של למידת הטכניקה, המבדק הראשון קובע את היעדים האמיתיים.' : 'מבדק כל שבועיים: מספיק זמן כדי לראות התקדמות, והיעדים באימונים מתעדכנים לפיו.'}</p>
+    <p class="small">מבדק כוח בא כל 14 יום. מבחן ריצה של 2000 מ׳ מתחיל רק משלב 2.</p>
+    <button class="btn primary" id="ok">הבנתי</button>`, m => { $('#ok', m).onclick = closeModal; });
+}
 function testDaysLeft() { const t = S.tests[S.tests.length - 1]; if (!t) return 0; return 14 - daysBetween(parseDk(t.date), new Date()); }
 // 3 sets only after 6 strength workouts AND at least 2 in the last 14 days (a long break drops back to 2).
 function phaseSets() {
@@ -624,7 +645,7 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
     ${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
@@ -645,7 +666,7 @@ function renderHome() {
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
     </div>
     <div class="card"><div class="row sp"><h3 class="goal">המטרה הבאה: ${ms.n} מתח</h3><span class="small muted">עכשיו: ${bp}</span></div>
-      <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt"><span class="goal">${esc(ms.t)}</span>${tl > 0 ? ` · מבדק הבא בעוד ${tl} ימים` : ''}</p></div>
+      <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt"><span class="goal">${esc(ms.t)}</span>${tl > 0 ? ` · מבדק הבא ${testWhenTxt()}` : ''}</p></div>
     <div class="card"><div class="row sp"><h3>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</h3></div>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
@@ -660,6 +681,7 @@ function renderHome() {
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
+  if ($('#testChip')) $('#testChip').onclick = testInfoModal;
   if ($('#runInfo') && todayRun) $('#runInfo').onclick = () => todayRunSheet(todayRun.rb, todayRun.ch);
   if ($('#strInfo')) $('#strInfo').onclick = () => strengthPreviewModal();
   if ($('#runEasy')) $('#runEasy').onclick = runLevelSheet;
