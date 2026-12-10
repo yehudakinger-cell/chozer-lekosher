@@ -35,7 +35,14 @@ function load() {
 }
 let S = load();
 let saveWarned = 0;
+// v3.61: a read-only copy for the developer computer (the app with this feature writes it a few seconds after changes)
+let snapT = null;
+function snapshotSoon() {
+  if (!(window.Android && Android.saveSnapshot) || snapT) return;
+  snapT = setTimeout(() => { snapT = null; try { Android.saveSnapshot(JSON.stringify({ v: (window.APP_VER || {}).v || '', at: new Date().toISOString(), S })); } catch (e) { } }, 4000);
+}
 function save() {
+  snapshotSoon();
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = 0; }
   catch (e) {
     // v3.60: run tracks share the same storage. Drop the oldest maps (the run summaries stay) before giving up.
@@ -1961,6 +1968,7 @@ function whatsNew() {
 // ---------- boot ----------
 if (S.onboarded && (mergeSameInjuries() | ensureStages())) save();
 render();
+snapshotSoon();
 native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
 if (S.onboarded) {
   // results reached before this version (or by logging) still unlock the next phase
