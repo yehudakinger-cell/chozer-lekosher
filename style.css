@@ -667,3 +667,7 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .spv-n { background: none; border: 0; color: var(--text); text-align: start; padding: 0; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .spv li b { white-space: nowrap; color: var(--acc); font-size: 14px; }
 @media (max-height: 700px) { .wk .demo-svg { max-height: 17vh; } .wk .tring { width: min(150px, 40vw); } .wk .tring .timer { font-size: 46px; } .wk .counter .v { font-size: 54px; } .wk .counter button { width: 50px; height: 50px; } }
+
+/* v3.65: today's run sheet */
+.ov-body.tday .wmap { height: 34vh; min-height: 200px; margin: 10px 0 8px; }
+.tday .rp-list li b { color: var(--text); }

@@ -447,6 +447,88 @@ function runPreviewModal(rb, ch) {
     <p class="small">קצב היעד הוא טווח, בדקות לקילומטר. בזמן הריצה המסך וקול אומרים לך אם אתה מהר מדי או לאט מדי.</p>
     <button class="btn ghost mt" id="c">סגור</button>`, m => { $('#c', m).onclick = closeModal; });
 }
+// v3.65: the route planned for today is kept, so the route seen in the morning is the one you run.
+async function todayRoute(here, D, kind, seed, fresh) {
+  const t = S.flags.todayRoute;
+  if (!fresh && t && t.date === dk() && t.kind === kind && Math.abs(t.D - D) < D * 0.05 && hav(t.start[0], t.start[1], here[0], here[1]) < 250) return Object.assign({ reused: true }, t);
+  const rt = await planRoute(here, D, kind, seed);
+  S.flags.todayRoute = { date: dk(), kind, seed, D, start: here, coords: rt.coords, dist: rt.dist, overlap: rt.overlap }; save();
+  return S.flags.todayRoute;
+}
+// v3.65: today's run in full before it starts: the route on the map, the clock and distance of every piece,
+// the target pace, what is expected in each piece, and when you finish if you leave now.
+function todayRunSheet(rb, ch) {
+  const ph = rb.phases || [], E = easyPace(), ds = phaseDists(ph);
+  const tot = ph.reduce((s, p) => s + phaseSecs(p), 0), runS = ph.filter(p => p.k !== 'walk').reduce((s, p) => s + phaseSecs(p), 0);
+  const Dp = plannedDistance(rb), km = m => (m / 1000).toFixed(1);
+  const expect = p => p.tt ? 'מבחן: הכי מהר שאתה יכול לכל המרחק. מתחילים חזק אבל לא בספרינט.'
+    : p.k === 'fast' ? 'מהיר ובשליטה: צעדים קצרים ומהירים, נשימה כבדה זה בסדר.'
+    : p.k === 'run' ? (/טמפו/.test(p.n || '') ? 'טמפו: "קשה בנוח". אפשר להגיד כמה מילים, לא משפטים.' : 'קצב שיחה: אפשר לדבר במשפטים מלאים. לא מצליח? מאטים.')
+    : p.pre || /דינמי|מניעה|תרגיל/.test(p.n || '') ? 'עוצרים במקום ועושים את התרגילים, רגוע ובשליטה.' : /^חימום/.test(p.n || '') ? 'הליכה מהירה לחימום: להגיע לריצה עם שרירים חמים.'
+    : 'הליכה מהירה, לא עוצרים. נושמים עמוק ומתאוששים.';
+  const pace = p => { const r = phasePace(p, E); return r ? `<small class="rp-pace">קצב יעד ${paceRangeTxt(r)} לק״מ</small>` : ''; };
+  const len = p => p.m ? p.m + ' מ׳' : (p.s % 60 ? fmtDur(p.s) : p.s / 60 + ' דק׳');
+  let t = 0, d = 0, i = 0;
+  const rows = groupPhases(ph).map(g => {
+    const cnt = g.n > 1 ? 2 * g.n - 1 : 1; let gs = 0, gd = 0;
+    for (let j = 0; j < cnt; j++) { gs += phaseSecs(ph[i + j]); gd += ds[i + j]; }
+    const r = `<li><i class="rp-d ${phaseCls(g.A)}"></i><div><div class="small muted"><bdi dir="ltr">${fmtDur(t)}–${fmtDur(t + gs)}</bdi> · ק״מ <bdi dir="ltr">${km(d)}–${km(d + gd)}</bdi></div>
+      <b>${g.n > 1 ? g.n + ' פעמים: ' : ''}${esc(g.A.n)} · ${len(g.A)}</b>${pace(g.A)}<div class="small">${expect(g.A)}</div>${g.n > 1 ? `<div class="small">וביניהן: ${esc(g.B.n)} · ${len(g.B)}</div>` : ''}</div></li>`;
+    t += gs; d += gd; i += cnt; return r;
+  }).join('');
+  const avg = Dp > 0 ? tot / Dp * 1000 : 0;
+  const o = overlay();
+  o.innerHTML = `${headHtml('הריצה של היום', 0)}<div class="ov-body tday">
+    <h2 style="margin:4px 0 2px">${esc(rb.title)}</h2><p class="small" style="margin:0">${esc(rb.desc || '')}</p>
+    <div class="rp-sum tsum mt"><div><b id="tdist">${km(Dp)}</b><span>ק״מ</span></div><div><b>${Math.round(tot / 60)}</b><span>דקות בסך הכל</span></div><div><b>${Math.max(1, Math.round(runS / 60))}</b><span>דקות ריצה</span></div></div>
+    <p class="small center">🕐 יוצאים עכשיו? מסיימים בערך ב-<b id="tend">${hhmm(Date.now() + tot * 1000)}</b> · קצב ממוצע כולל הליכה <bdi dir="ltr">${fmtPace(avg)}</bdi> לק״מ</p>
+    <div id="tmap" class="wmap"></div>
+    <div class="cio" id="trk">${[['loop', '🔁 סיבוב'], ['out', '↔ הלוך-חזור']].map(([k, n]) => `<button class="chip" data-rk="${k}">${n}</button>`).join('')}</div>
+    <div id="tinfo" class="small"></div>
+    ${ch && ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
+    <h3 class="mt">שלב אחרי שלב</h3>
+    <div class="rp-tl" aria-hidden="true">${ph.map(p => `<i class="${phaseCls(p)}" style="flex:${Math.max(phaseSecs(p), 25)}"></i>`).join('')}</div>
+    <ol class="rp-list">${rows}</ol>
+    <div class="card mt"><h3>מה מצופה ממך</h3><ul class="cues">
+      <li>לעשות את כל הקטעים לפי הסדר. האפליקציה אומרת בקול מתי לרוץ ומתי ללכת, אפשר לשים את הטלפון בכיס.</li>
+      ${runS ? '<li>בריצה: הקצב בטווח היעד, או לפי התחושה אם אין יעד. המסך והקול אומרים אם אתה מהר מדי או לאט מדי.</li>' : ''}
+      <li>אם עשית לפחות 60% מזמן הריצה, האימון נחשב מלא. פחות מזה נשמר כחלקי, ועדיין נחשב לרצף.</li>
+      ${rb.kind === 'plan' ? `<li>בסוף מדרגים כמה קשה היה: "קל" מקפיץ 2 רמות, "בדיוק" רמה אחת, "קשה" נשארים ברמה ${rb.week}.</li>` : ''}
+      <li>כאב חד באמצע? כפתור "🩹 כואב לי" במסך הריצה, ועוברים להליכה או מסיימים.</li></ul></div>
+    <button class="btn primary mt" id="tclose">הבנתי</button></div>`;
+  const map = new RunMap($('#tmap', o), { zoom: 15 });
+  let here = null, kind = S.flags.routeKind === 'out' ? 'out' : 'loop', seed = (S.flags.todayRoute && S.flags.todayRoute.date === dk() && S.flags.todayRoute.seed) || 0, busy = false, tries = 0;
+  const info = h => { const e = $('#tinfo', o); if (e) e.innerHTML = h; };
+  const mark = () => $$('#trk .chip', o).forEach(b => b.classList.toggle('on', b.dataset.rk === kind));
+  const plan = async fresh => {
+    if (!here || busy) return; busy = true;
+    info('<span class="spin"></span> מחשב מסלול של ' + km(Dp) + ' ק״מ מהמקום שלך…');
+    try {
+      const rt = await todayRoute(here, Dp, kind, seed, fresh);
+      if (!document.body.contains(o)) return;
+      map.setRoute(rt.coords, ph.length ? routeSegs(rt.coords, ph) : null); map.fit(rt.coords.concat([here]));
+      const sd = startDir(rt.coords);
+      $('#tdist', o).textContent = km(rt.dist);
+      info(`<div class="rline"><span>${rt.kind === 'loop' ? '🔁 סיבוב' : '↔ הלוך-חזור'} · <b>${km(rt.dist)} ק״מ</b>${rt.kind === 'loop' && rt.overlap > 0.3 ? ' · חלק מהדרך חוזר על עצמו' : ''}</span><button class="chip" id="again">🔀 מסלול אחר</button></div>${sd ? `<div class="rdir">🧭 יוצאים מ-<b>S</b> לכיוון <b>${sd}</b>. הצבעים על הקו: איפה הולכים ואיפה רצים. זה המסלול שיחכה לך כשתתחיל.</div>` : ''}`);
+      $('#again', o).onclick = () => { seed++; plan(true); };
+    } catch (e) { info('אין חיבור לשרת המסלולים כרגע. כשתתחיל את הריצה ננסה שוב, וה-GPS עובד גם בלי אינטרנט.'); }
+    finally { busy = false; }
+  };
+  $$('#trk .chip', o).forEach(b => b.onclick = () => { kind = S.flags.routeKind = b.dataset.rk; save(); mark(); seed = 0; plan(false); });
+  mark();
+  const close = () => { clearInterval(iv); map.destroy(); closeOverlay(); };
+  $('#quit', o).onclick = close; $('#tclose', o).onclick = close;
+  if (window.Android && Android.locationAllowed && !Android.locationAllowed()) {
+    info('<button class="btn small" id="perm">📍 לאשר מיקום כדי לראות את המסלול</button>');
+    $('#perm', o).onclick = () => { window.onRunPerm = ok => { window.onRunPerm = null; if (ok) { native('gpsWarm', true); } }; Android.requestRunPermissions(); };
+  } else { native('gpsWarm', true); info('⏳ מחפש את המיקום שלך…'); }
+  // the position can take a few seconds; the map plans as soon as there is one
+  const iv = setInterval(async () => {
+    if (!document.body.contains(o)) { clearInterval(iv); return; }
+    if (here || ++tries > 25) { if (!here && tries > 25) info('לא נמצא מיקום. המסלול יחושב כשתתחיל את הריצה.'); clearInterval(iv); return; }
+    const p = await hereNow(); if (p && !here) { here = p; map.setMe(p); plan(false); }
+  }, 1200);
+}
 // "Too easy": jump to the right walk-run level in one tap, or straight to continuous running.
 function runLevelSheet() {
   const L = [[3, 'דקה או שתיים, ואז צריך ללכת'], [5, 'בערך 5 דקות'], [8, 'בערך 10 דקות'], [99, '20 דקות ומעלה']];
@@ -526,7 +608,8 @@ function gpsWarmScreen(opts) {
     const D = plannedDistance(opts);
     info('<span class="spin"></span> מחשב מסלול של ' + fmtKm(D) + ' ק״מ…');
     try {
-      const rt = await planRoute(here, D, kind, seed);
+      const rt = await todayRoute(here, D, kind, seed, !!again);
+      if (rt.reused) seed = rt.seed || 0;
       if (kind === 'none') return;
       opts.route = rt.coords; map.setRoute(rt.coords, (opts.phases || []).length ? routeSegs(rt.coords, opts.phases) : null); map.fit(rt.coords.concat([here]));
       const loopy = rt.kind === 'loop' && rt.overlap > 0.3 ? ' · חלק מהדרך חוזר על עצמו' : '';

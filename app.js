@@ -609,7 +609,7 @@ function renderHome() {
     if (ad.block) todayCard = `<span class="tag blue">🏃 הריצה של היום</span><h2 class="mt">היום בלי ריצה</h2><p><b>${esc(ad.ch[0].t)}.</b> ${esc(ad.ch[0].why)}</p><p class="small">בלחיצה למטה: אימון כוח בלי רגליים במקום, או מנוחה.</p>`;
     else todayCard = `<span class="tag blue">🏃 הריצה של היום${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${esc(rb.title)}${rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : ''}</h2><p>${esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
       ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
-      <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">📋 כל הקטעים וקצב היעד</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
+      <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
       ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר.</p>`
@@ -660,7 +660,7 @@ function renderHome() {
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
-  if ($('#runInfo') && todayRun) $('#runInfo').onclick = () => runPreviewModal(todayRun.rb, todayRun.ch);
+  if ($('#runInfo') && todayRun) $('#runInfo').onclick = () => todayRunSheet(todayRun.rb, todayRun.ch);
   if ($('#strInfo')) $('#strInfo').onclick = () => strengthPreviewModal();
   if ($('#runEasy')) $('#runEasy').onclick = runLevelSheet;
   if ($('#tipNext')) $('#tipNext').onclick = () => { tipOff++; $('#tipT').textContent = personalTip(TIPS[tipIdx()]); };
