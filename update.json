@@ -1,15 +1,15 @@
 {
- "v": "3.77",
- "code": 95,
+ "v": "3.78",
+ "code": 96,
  "shell": 2,
  "notes": [
-  "שיפורים 11-20: הגבלת ריצה ארוכה, האצות, חזרה אחרי מחלה, אזהרת עומס, סיכום שבוע"
+  "שיפורים 21-30: תאריך גיבוש וטייפרינג, ספירה לאחור, בדיקת הרגל, טיפ צעדים, מבדק מוקדם"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "dd04e2eb972d925e6759b73fe57850a95136d668e3f0c18dcbed90d9dffe8614",
+  "app.js": "2771470e2eceaae182de62e26ee2891cf3077f6afcfd6010181ff5a2a98668fb",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "9f87c4535c6fe3c2223b823ae106a33e37fed1fdcc47bc9ecb5261b78a3f7eef",
+  "coach.js": "35fc0647e098512c768ffcc5b02acb8ee7f487c5b074be3ed573777ef1ef5106",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "fd8ee6ff9d02c0ef390e630b3604c789d861ead4e4511884f7cd642ed3acb01e"
+  "version.js": "806201a9eace617c8d5baca1bb09a275246499f18adb9406a18f819c2aa97c01"
  }
 }

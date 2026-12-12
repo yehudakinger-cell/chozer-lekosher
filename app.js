@@ -246,7 +246,13 @@ function testInfoModal() {
     <p class="small">מבדק כוח בא כל 14 יום. מבחן ריצה של 2000 מ׳ מתחיל רק משלב 2.</p>
     <button class="btn primary" id="ok">הבנתי</button>`, m => { $('#ok', m).onclick = closeModal; });
 }
-function testDaysLeft() { const t = S.tests[S.tests.length - 1]; if (!t) return 0; return 14 - daysBetween(parseDk(t.date), new Date()); }
+function testDaysLeft() {
+  const t = S.tests[S.tests.length - 1]; if (!t) return 0;
+  const age = daysBetween(parseDk(t.date), new Date());
+  // v3.78: a workout set well above the test (3+ pull-ups or 5+ push-ups) after a week = test now, targets are lagging
+  if (age >= 7 && typeof bestSetEver === 'function' && (bestSetEver('pullup') >= (t.pull || 0) + 3 || bestSetEver('pushup') >= (t.push || 0) + 5)) return 0;
+  return 14 - age;
+}
 // 3 sets only after 6 strength workouts AND at least 2 in the last 14 days (a long break drops back to 2).
 function phaseSets() {
   const str = S.sessions.filter(s => s.type === 'strength' && !s.partial);
@@ -418,6 +424,7 @@ function render() {
   // same tab re-render (a toggle, a save) keeps the scroll position; only a new tab starts at the top
   const keepY = tab === lastTab ? window.scrollY : 0;
   ({ home: renderHome, progress: renderProgress, library: renderLibrary, settings: renderSettings })[tab]();
+  if (tab === 'progress') wireHabitCheck();
   window.scrollTo(0, keepY);
   // a new tab slides in card by card and its numbers count up; re-renders of the same tab stay still
   if (tab !== lastTab) {
@@ -737,7 +744,7 @@ function renderHome() {
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
         ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
-        ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>` : ''}
+        ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>${hardYesterday() ? '<p class="small muted" style="margin:6px 0 0">אתמול היה אימון קשה. מבדק אחרי יום מנוחה נותן מספר מדויק יותר.</p>' : ''}` : ''}
         ${fbOn() ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
@@ -749,6 +756,7 @@ function renderHome() {
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
       ${streakGoalHtml(ci)}
     </div>
+    ${gibCard()}
     <div class="card" id="goalsCard"><h3>🎯 המטרות שלך</h3>
       <div class="exg"><div class="row sp small"><span><b>${ms.n} מתח</b> · ${esc(ms.t)}</span><span><b>${bp}</b> / ${ms.n}</span></div><div class="bar"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div></div>
       ${moreGoalsHtml()}
@@ -762,6 +770,7 @@ function renderHome() {
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci);
+  if ($('#shareWk')) $('#shareWk').onclick = () => { const t = $('#weekSum').innerText.split('\n').slice(0, 7).join(' ').replace(/\s+/g, ' '); navigator.share({ text: 'השבוע שלי באימונים: ' + t }).catch(() => {}); };
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
@@ -874,7 +883,7 @@ function proteinG() { return Math.round((S.profile.weight || 60) * 1.6); }
 function easyHr() { const a = age(); return a == null ? null : Math.round((208 - 0.7 * a) * 0.75); }
 function personalTip(t) {
   if (t === '{SLEEP}') return `שינה של ${sleepNeed()} שעות בלילה בגילך = יותר כוח ופחות פציעות (AASM).`;
-  if (t === '{PROTEIN}') return `חלבון: בערך ${proteinG()} גרם ביום לפי המשקל שלך (1.6 גרם לק״ג), מחולק על פני הארוחות. ביצים, עוף, קטניות, מוצרי חלב.`;
+  if (t === '{PROTEIN}') return `חלבון: בערך ${proteinG()} גרם ביום לפי המשקל שלך (1.6 גרם לק״ג). הכי טוב בחלוקה ל-4 ארוחות של כ-${Math.round((S.profile.weight || 60) * 0.4)} גרם (Schoenfeld & Aragon 2018). ביצים, עוף, קטניות, מוצרי חלב.`;
   return t;
 }
 // Body history: every change of weight or height in settings is kept with its date.
@@ -1068,7 +1077,7 @@ function buildRun() {
   const easyMin = Math.min([0, 0, 35, 40, 45][ph], [0, 0, 20, 30, 35][ph] + step * 2);
   const reps = (n, fast, rest, label) => { const a = []; for (let i = 0; i < n; i++) { a.push(Object.assign({ k: 'fast', i: i + 1, of: n }, fast)); if (i < n - 1) a.push(rest); } return a; };
   let phs, desc;
-  if (type === 'easy') { phs = [WU, { k: 'run', s: easyMin * 60, n: 'ריצה קלה: קצב שיחה' }, CD]; desc = `${easyMin} דקות ריצה קלה. אם אי אפשר לדבר במשפטים, מאטים.${easyHr() ? ` עם שעון דופק: עד ${easyHr()} פעימות.` : ''}`; }
+  if (type === 'easy') { phs = [WU, ...cadSplit(easyMin * 60, 'ריצה קלה: קצב שיחה'), CD]; desc = `${easyMin} דקות ריצה קלה. אם אי אפשר לדבר במשפטים, מאטים.${easyHr() ? ` עם שעון דופק: עד ${easyHr()} פעימות.` : ''}`; }
   else if (type === 'strides') { phs = [WU, { k: 'run', s: 900, n: 'ריצה קלה' }, ...reps(6, { s: 20, n: 'האצה: 90% מהירות, רגוע' }, { k: 'walk', s: 60, n: 'הליכה' }), CD]; desc = '15 דקות קלות, ואז 6 האצות של 20 שניות. משפרות טכניקה ומהירות בלי עייפות.'; }
   else if (type === 'fartlek') { phs = [WU, { k: 'run', s: 300, n: 'ריצה קלה' }, ...reps(6, { s: 60, n: 'מהיר: קשה אבל בשליטה' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 180, n: 'ריצה קלה' }, CD]; desc = '6 פעמים: דקה מהר, 2 דקות קל. לומדים לרוץ מהר ולהתאושש תוך כדי ריצה.'; }
   else if (type === 'i400') { const n = ph === 2 ? 4 : ph >= 4 ? 8 : 6; phs = [WU, { k: 'run', s: 480, n: 'ריצה קלה לחימום' }, ...reps(n, { m: 400, s: 110, n: '400 מ׳ בקצב היעד ל-2000' }, { k: 'walk', s: 90, n: 'הליכה' }), CD]; desc = `${n} × 400 מ׳ מהיר עם 90 שניות הליכה. ה-GPS מודד כל קטע.`; }
@@ -1101,6 +1110,8 @@ function buildRun() {
   }
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
+// v3.78: a long easy run is split after 5 minutes, so the voice can give one cadence cue (Heiderscheit 2011)
+function cadSplit(s, n) { return s <= 600 ? [{ k: 'run', s, n }] : [{ k: 'run', s: 300, n }, { k: 'run', s: s - 300, n, say: 'טיפ: צעדים קצרים ומהירים יותר, כאילו הקרקע חמה. זה מוריד עומס מהברכיים.' }]; }
 function longestRunMin(days) { return S.sessions.filter(s => s.type === 'run' && s.runType !== 'ruck' && !(s.gps && s.gps.walk) && daysAgo(s.date) <= days).reduce((m, s) => Math.max(m, s.mins || 0), 0); }
 // v3.57: the walk alone is not a warm-up. After it: 90 s of running drills, and for a leg injury
 // (active, returning or in its 6 prevention weeks) 90 s of that area's prevention exercises.
@@ -1848,6 +1859,7 @@ function renderProgress() {
     ${eliteCard()}
     ${exGoalsCard()}
     ${weekSetsCard()}
+    ${habitCheckCard()}
     ${runCard()}
     ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
@@ -1917,7 +1929,31 @@ function weekSummaryCard() {
   if (!a.n && !b.n) return '';
   const cmp = (x, y) => x > y ? ' <span class="acc">▲</span>' : '';
   return `<div class="card" id="weekSum"><h3>📅 סיכום השבוע</h3><div class="stats"><div class="stat"><b>${a.n}</b><span>ימי אימון${cmp(a.n, b.n)}</span></div><div class="stat"><b>${a.min}</b><span>דקות${cmp(a.min, b.min)}</span></div>${a.km ? `<div class="stat"><b>${a.km.toFixed(1)}</b><span>ק״מ</span></div>` : ''}</div>
-    <p class="small mt">שבוע שעבר: ${b.n} ימים, ${b.min} דקות. מעקב אחרי ההתקדמות בעצמך מגדיל את הסיכוי להגיע למטרה (Harkin 2016).</p></div>`;
+    <p class="small mt">שבוע שעבר: ${b.n} ימים, ${b.min} דקות. מעקב אחרי ההתקדמות בעצמך מגדיל את הסיכוי להגיע למטרה (Harkin 2016).</p>
+    ${navigator.share ? `<button class="btn small" id="shareWk">↗ לשתף חבר</button><p class="small muted" style="margin:6px 0 0">מי שמשתף מישהו קרוב מתמיד יותר (Carron 1996).</p>` : ''}</div>`;
+}
+// v3.78: days to the gibush (null when none or past)
+function hardYesterday() { const y = dk(addDays(new Date(), -1)); return S.sessions.some(s => s.date === y && (s.type === 'strength' || s.type === 'test' || (s.type === 'run' && !['easy', 'plan'].includes(s.runType)))); }
+function gibDays() { const g = S.profile.gibush; if (!g) return null; const n = -daysAgo(g); return n >= 0 ? n : null; }
+function taperOn() { const n = gibDays(); return n != null && n <= 10; }
+// #23 the countdown on the home screen, with what the time is for (a near goal with a date drives effort; Locke & Latham 2002)
+function gibCard() {
+  const n = gibDays(); if (n == null) return '';
+  const msg = n === 0 ? 'היום. נשימה, קצב שווה, ולא לוותר באמצע. עשית את העבודה.' : n <= 2 ? 'יומיים אחרונים: מנוחה, שינה ארוכה, ואוכל רגיל עם פחמימות. לא מנסים שום דבר חדש.' : n <= 10 ? 'טייפרינג: פחות סטים וריצות קצרות יותר, באותה עצימות. ככה מגיעים רעננים (Bosquet 2007).' : n <= 42 ? 'השבועות החשובים: עקביות. כל אימון עכשיו נספר.' : 'יש זמן לבנות בסיס. אימונים קבועים, בלי לקפוץ בעומס.';
+  return `<div class="card" id="gibCard"><div class="row sp"><h3>🎖️ גיבוש</h3><span class="big acc">${n}</span></div><p class="small" style="margin:0">${n === 0 ? '' : 'ימים לגיבוש. '}${msg}</p></div>`;
+}
+const SRBAI = ['אני מתאמן בלי לחשוב על זה', 'אני מתאמן באופן אוטומטי', 'אני מתחיל להתאמן לפני שאני שם לב', 'האימון הוא משהו שאני פשוט עושה'];
+function habitCheckCard() {
+  const h = S.habitCheck = S.habitCheck || [], last = h[h.length - 1];
+  if (S.sessions.length < 8 || (last && daysAgo(last.d) < 30)) return h.length ? `<div class="card"><h3>🧠 כמה ההרגל אוטומטי</h3><p class="small">${h.map(x => `${x.d.split('-').reverse().slice(0, 2).join('/')}: <b>${x.v.toFixed(1)}</b>/5`).join(' · ')}. נבדק פעם בחודש (Gardner 2012).</p></div>` : '';
+  return `<div class="card" id="habitCheck"><h3>🧠 בדיקת הרגל חודשית</h3><p class="small">4 משפטים, 1 = לא נכון, 5 = נכון מאוד. ככה רואים אם האימון הופך להרגל (Gardner 2012).</p>
+    ${SRBAI.map((q, i) => `<div class="small mt">${q}</div><div class="cio">${[1, 2, 3, 4, 5].map(v => `<button class="chip" data-hq="${i}" data-v="${v}">${v}</button>`).join('')}</div>`).join('')}
+    <button class="btn small mt" id="hqSave">שמור</button></div>`;
+}
+function wireHabitCheck() {
+  const ans = {};
+  $$('[data-hq]').forEach(b => b.onclick = () => { ans[b.dataset.hq] = +b.dataset.v; $$(`[data-hq="${b.dataset.hq}"]`).forEach(x => x.classList.toggle('on', x === b)); });
+  if ($('#hqSave')) $('#hqSave').onclick = () => { const v = Object.values(ans); if (v.length < 4) { toast('ענה על כל 4 המשפטים', 2000); return; } S.habitCheck.push({ d: dk(), v: v.reduce((a, b) => a + b, 0) / 4 }); save(); render(); toast('נשמר. נבדוק שוב בעוד חודש.', 2200); };
 }
 function exGoalsCard() {
   const best = {};
@@ -2063,6 +2099,8 @@ function renderSettings() {
       <label class="f">גובה (ס״מ: מזהה תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
       <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
+    <div class="card"><h3>🎖️ גיבוש</h3><p class="small">יש תאריך? 10 ימים לפני, האימונים מתקצרים כדי להגיע רענן (טייפרינג).</p>
+      <label class="f">תאריך הגיבוש</label><input type="date" id="sGib" value="${p.gibush || ''}"></div>
     <div class="card"><h3>⚽ כדורגל</h3>
       <div class="row sp"><div class="grow"><div>אני משחק כדורגל בהפסקות ובזמן הפנוי</div><div class="small muted">חיזוקים למפשעה, לירך האחורית, לקרסול ולשוק באימוני הכוח, ספרינטים בריצות, חימום של 5 דקות לפני משחק, וכפתור "שיחקתי כדורגל" בבית</div></div><button class="toggle ${fbOn() ? 'on' : ''}" id="tFb" role="switch" aria-checked="${fbOn()}" aria-label="אני משחק כדורגל"></button></div>
       ${fbOn() ? '<button class="btn small mt" id="fifaNow">⚽ חימום לפני כדורגל</button>' : ''}
@@ -2101,6 +2139,7 @@ function renderSettings() {
   bind('#sWhy', v => p.why = v);
   bind('#sWhen', v => p.when = v || p.when);
   bind('#sWhere', v => p.where = v || p.where);
+  bind('#sGib', v => { p.gibush = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; });
   bind('#sBirth', v => { if (/^\d{4}-\d{2}-\d{2}$/.test(v)) p.birth = v; });
   bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } });
   bind('#sCm', v => { const n = parseInt(v, 10); if (n >= 120 && n <= 220) { p.height = n; recordBody(); } });

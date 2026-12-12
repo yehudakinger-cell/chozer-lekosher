@@ -243,6 +243,12 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.78: taper before the gibush: about half the sets, same reps; the last 2 days only a short session
+  if (kind === 'strength' && typeof taperOn === 'function' && taperOn()) {
+    const n = gibDays();
+    out.forEach(x => { if (isMain(x) && x.sets) { x.sets = n <= 2 ? 1 : Math.max(1, Math.round(x.sets * 0.6)); x.amrap = false; } });
+    ch.push({ t: `טייפרינג: ${n} ימים לגיבוש`, why: 'מורידים את כמות הסטים בכ-40%, ושומרים על אותן חזרות. ככה העייפות יורדת והכוח נשאר (Bosquet 2007).' });
+  }
   // v3.77: sick below the neck in the last 10 days, and now not: one set less, no near-max set for the first week back
   if (kind === 'strength' && afterIllness()) {
     out.forEach(x => { if (isMain(x) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; } });
@@ -396,6 +402,12 @@ function adaptRun(rb, ci) {
     ch.push({ t: hadFast ? 'בלי קטעים מהירים, וקצר ב-30%' : 'ריצה קצרה ב-30%', why: `${rd.why.join(' + ')}: עייפות פוגעת בעיקר באימונים עצימים (Fullagar 2015). ריצה קלה שומרת על הבסיס.` });
   } else if (rd.r === 1) {
     ch.push({ t: 'אותה ריצה, אבל אם הקצב כבד, מאטים', why: `${rd.why[0]}. הקצב היום יכול להיות איטי מהרגיל, וזה בסדר.` });
+  }
+  if (typeof taperOn === 'function' && taperOn() && !toWalk) {
+    const n = gibDays();
+    o.phases.forEach(p => { if (p.k === 'run' && p.s > 300) p.s = Math.round(p.s * (n <= 2 ? 0.4 : 0.6) / 30) * 30; });
+    if (n <= 2) o.phases = o.phases.filter((p, i, a) => p.k !== 'fast' || a.slice(0, i).filter(q => q.k === 'fast').length < 2);
+    ch.push({ t: `טייפרינג: ריצה קצרה יותר (${n} ימים לגיבוש)`, why: 'פחות נפח, אותה מהירות בקטעים. רגליים רעננות ביום הגיבוש (Bosquet 2007).' });
   }
   if (afterIllness() && !toWalk) {
     o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } if (p.k === 'run' && p.s > 600) p.s = Math.round(p.s * 0.7 / 30) * 30; });
@@ -690,7 +702,7 @@ function askHarder(done) {
 function modeBanner() {
   const c = C(), t = today(), dm = k => k.split('-').reverse().slice(0, 2).join('/');
   const rows = [];
-  if (c.shortUntil && c.shortUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>✂️ <b>אימונים קצרים עד ${dm(c.shortUntil)}</b>${c.shortWhy ? ` (${esc(c.shortWhy)})` : ''}</span><button class="btn small ghost" id="modeShortOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
+  if (c.shortUntil && c.shortUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>✂️ <b>אימונים קצרים עד ${dm(c.shortUntil)}</b>${c.shortWhy ? ` (${esc(c.shortWhy)})` : ''}${/מבחנים/.test(c.shortWhy || '') ? '<br><span class="small">אימון קצר לפני למידה משפר ריכוז וזיכרון לשעה-שעתיים (Ludyga 2020).</span>' : ''}</span><button class="btn small ghost" id="modeShortOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
   if (c.deloadUntil && c.deloadUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>🪶 <b>שבוע קל עד ${dm(c.deloadUntil)}</b>: סט אחד פחות</span><button class="btn small ghost" id="modeLightOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
   if (c.boostUntil && c.boostUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>💪 <b>סט נוסף עד ${dm(c.boostUntil)}</b>: ביקשת אימון קשה יותר</span><button class="btn small ghost" id="modeBoostOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
   return rows.length ? `<div class="banner small">${rows.join('<div class="hr"></div>')}</div>` : '';
