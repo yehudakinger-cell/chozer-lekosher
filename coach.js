@@ -233,6 +233,16 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (isMain(x) && x.sets && !x.kg && x.ex !== 'nordic' && x.ex !== 'broadjump') x.sets = Math.min(5, x.sets + 1); });
     ch.push({ t: 'סט נוסף בכל תרגיל עיקרי', why: `ביקשת אימון קשה יותר. עד ${c.boostUntil.split('-').reverse().slice(0, 2).join('/')}. אפשר לבטל מהבית.` });
   }
+  // v3.74: strength yesterday too (an extra workout instead of the anchor). Pull-ups and push-ups are in both A and B,
+  // so the same muscles would work two days in a row at full load. Keep the workout (the habit and the weekly volume
+  // matter most: Schoenfeld 2016/2019), but one set less there and no near-max set: a muscle needs ~48 h to recover
+  // from hard sets close to failure (Morán-Navarro 2017).
+  const yk = dk(addDays(new Date(), -1));
+  if (kind === 'strength' && S.sessions.some(s => s.date === yk && s.type === 'strength')) {
+    let hit = false;
+    out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
+    if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
+  }
   // short mode (no time / exams): keep the main work, trim the rest
   const shortOn = c.shortUntil && c.shortUntil >= today();
   if (shortOn) {
