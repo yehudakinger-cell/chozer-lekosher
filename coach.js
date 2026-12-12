@@ -245,8 +245,17 @@ function adaptStrength(items, ci, kind) {
   // return after an injury: the area's exercises at half the sets in week 1, one set less in week 2, no all-out sets
   returning().forEach(x => {
     const wk1 = daysAgo(x.healed) < 7, a = area(x.area), set = new Set(a.ex);
+    const sideK = x.side === 'R' ? 'צד ימין' : x.side === 'L' ? 'צד שמאל' : null;
     let hit = false;
-    out.forEach(it => { if (set.has(it.ex) && it.sets) { it.sets = wk1 ? Math.max(1, Math.ceil(it.sets / 2)) : Math.max(1, it.sets - 1); it.amrap = false; hit = true; } });
+    out.forEach(it => {
+      if (!set.has(it.ex) || !it.sets) return;
+      hit = true; it.amrap = false;
+      // v3.71: a one-side exercise and a one-side injury: only the injured side is lighter
+      if (sideK && it.reps && (it.sides || EX[it.ex].perSide)) {
+        it.weak = sideK; it.weakReps = Math.max(1, Math.round(it.reps * (wk1 ? 0.5 : 0.75)));
+        it.note = [`${sideK === 'צד ימין' ? 'ימין' : 'שמאל'} (הצד שנפצע): ${it.weakReps} חזרות. הצד השני: ${it.reps}.`, it.note].filter(Boolean).join(' · ');
+      } else it.sets = wk1 ? Math.max(1, Math.ceil(it.sets / 2)) : Math.max(1, it.sets - 1);
+    });
     if (hit) ch.push({ t: `${a.n}: חזרה הדרגתית (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: 'אחרי פציעה העומס חוזר בהדרגה: חצי מהסטים בשבוע הראשון, סט אחד פחות בשני. כאב חוזר? מדווחים שוב.' });
   });
   // planned deload: one lighter week after about 7 weeks of steady work, even without a slump, so years of
@@ -385,7 +394,7 @@ function recordPain(p, ex, d) {
 
 // ---------- per-exercise feedback after a workout ----------
 const FB_OPTS = [['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']];
-function fbExercises(items) { return [...new Set(items.filter(x => (x.sec === 'עיקרי' || x.sec === '5 דקות') && !(W && W.skipped[x.ex])).map(x => x.ex))]; }
+function fbExercises(items) { return [...new Set(items.filter(x => EX[x.ex] && !(W && W.skipped[x.ex])).map(x => x.ex))]; } // v3.71: every exercise, not only the main ones
 function exFeedbackHtml(items) {
   const list = fbExercises(items);
   if (!list.length) return '';
@@ -865,19 +874,28 @@ function injuries() { const c = C(); return c.injuries = c.injuries || []; }
 function activeInjuries() { return injuries().filter(x => !x.healed); }
 // Return to training: 14 days after "healed", the area's exercises come back gradually
 // (graded return to load; Ardern et al. 2016 return-to-sport consensus).
-function returning() { return injuries().filter(x => x.healed && !x.rtp && daysAgo(x.healed) < 14); }
+function returning() { const m = {}; injuries().filter(x => x.healed && !x.rtp && daysAgo(x.healed) < 14).forEach(x => { const k = x.area + '|' + (x.side || ''); if (!m[k] || m[k].healed < x.healed) m[k] = x; }); return Object.values(m); } // v3.71: one per area and side
 // Healed in the last 6 weeks, with a rehab track: the area's prevention exercises stay in strength sessions.
 function preventing() { const seen = new Set(); return injuries().filter(x => x.healed && daysAgo(x.healed) < 42 && rehabTrack(x)).filter(x => { const k = rehabTrack(x).k; if (seen.has(k)) return false; seen.add(k); return true; }); }
 
 function isAcute(p) { return p.sev >= 2 || p.type === 'sharp' || p.type === 'swell' || painRed(p); }
+// v3.71: an injury reported by mistake (or twice) can be deleted, after a yes
+function deleteInjury(id) {
+  const x = injuries().find(i => i.id === id); if (!x) return;
+  modal(`<h2>למחוק את "${esc(painName(x))}"?</h2><p>מתאים לפציעה שדווחה בטעות או פעמיים. המחיקה לא ניתנת לביטול, והתוכנית תחזור להיות כמו בלי הפציעה הזו.</p>
+    <button class="btn danger mt" id="delY">🗑️ כן, למחוק</button><button class="btn ghost" id="delN">ביטול</button>`, m => {
+    $('#delY', m).onclick = () => { const c = C(); c.injuries = injuries().filter(i => i.id !== id); closeModal(); save(); syncReminder(); render(); toast('הפציעה נמחקה.', 2200); };
+    $('#delN', m).onclick = () => closeModal();
+  });
+}
 function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.rtp = rehabStage(x) >= 5; x.healed = today(); save(); syncReminder(); toast(x.rtp ? 'סיימת שיקום מלא! 6 שבועות של תרגילי מניעה לאזור נכנסים לאימוני הכוח.' : rehabTrack(x) ? 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה, ותרגילי מניעה נכנסים ל-6 שבועות.' : 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3800); render(); } }
 function injuryCard() {
   const act = activeInjuries(), ret = returning();
   return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>
     ${act.length ? `<ul class="chg">${act.map(x => { const t = rehabTrack(x), s = rehabStage(x); return t
-      ? `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · שיקום: שלב ${s} מתוך 5, ${esc(stageName(x))}.</span><div class="rbar"><i style="width:${s * 20}%"></i></div><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="preStart('rehab')">🩹 שיקום היום</button><button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button></div></li>`
-      : `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><button class="btn small mt" onclick="healInjury(${x.id})">החלמתי</button></li>`; }).join('')}</ul>` : ''}
-    ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(area(x.area).n)} (עוד ${14 - daysAgo(x.healed)} ימים)`).join(', ')}.</p>` : ''}
+      ? `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · שיקום: שלב ${s} מתוך 5, ${esc(stageName(x))}.</span><div class="rbar"><i style="width:${s * 20}%"></i></div><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="preStart('rehab')">🩹 שיקום היום</button><button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></li>`
+      : `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></li>`; }).join('')}</ul>` : ''}
+    ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(painName(x))} (עוד ${14 - daysAgo(x.healed)} ימים) <button class="btn small ghost" style="padding:4px 8px" onclick="deleteInjury(${x.id})" aria-label="מחיקה">🗑️</button>`).join(' · ')}.</p>` : ''}
     ${preventing().length ? `<p class="small">🛡️ מניעה אחרי פציעה: ${preventing().map(x => `${esc(rehabTrack(x).n)} (עוד ${Math.ceil((42 - daysAgo(x.healed)) / 7)} שבועות)`).join(', ')}. התרגילים נכנסים לאימוני הכוח.</p>` : ''}
     ${!act.length && !ret.length ? '<p class="small">נפצעת באימון, בכדורגל או סתם ביום-יום? מדווחים כאן, והתוכנית מתאימה את עצמה עד שתחלים.</p>' : ''}</div>`;
 }

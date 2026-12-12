@@ -674,3 +674,7 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 /* v3.65: today's run sheet */
 .ov-body.tday .wmap { height: 34vh; min-height: 200px; margin: 10px 0 8px; }
 .tday .rp-list li b { color: var(--text); }
+
+/* v3.71: per-exercise goals */
+.exg { margin-top: 10px; }
+.exg .bar { margin-top: 4px; }

@@ -219,6 +219,8 @@ function lastTest() { return S.tests[S.tests.length - 1] || { pull: 0, push: 0 }
 function bestPull() { return S.tests.reduce((m, t) => Math.max(m, t.pull), 0); }
 // Tests done without a bar carry the last pull-up number forward; only real pull-up tests count as tested.
 function testedPull() { return S.tests.filter(t => !t.initial && !t.noBar).reduce((m, t) => Math.max(m, t.pull), 0); }
+// v3.71: the best set ever logged in a workout (goals show it next to the tested number)
+function bestSetEver(ex) { return S.sessions.reduce((m, s) => s.log && s.log[ex] && s.log[ex].length ? Math.max(m, ...s.log[ex]) : m, 0); }
 function hasBar() { return S.profile.bar !== false; }
 function bestRow() { return S.tests.reduce((m, t) => Math.max(m, t.row || 0), 0); }
 const NOBAR_NOTE = 'בלי מוט: שולחן אוכל כבד ויציב. לבדוק שהוא לא זז לפני שנתלים עליו.';
@@ -669,7 +671,7 @@ function renderHome() {
   const anchorToday = (S.anchors || []).includes(tk);
   checkEarnback(); applyFreezes();
   const ci = chainInfo(), st = ST();
-  const bp = bestPull();
+  const bp = Math.max(bestPull(), bestSetEver('pullup'));
   const ms = MILESTONES.find(m => m.n > bp) || MILESTONES[MILESTONES.length - 1];
   const tl = testDaysLeft();
   const dayIdx = daysBetween(startDate(), today) + 1;
@@ -1242,10 +1244,11 @@ function renderStep() {
       <p class="center small">לחץ + אחרי כל חזרה, או כוון את המספר בסוף.</p>
       <button class="btn primary" id="doneSet">✓ סיימתי: <span id="cvb">0 חזרות</span></button>`;
   } else if (it.reps) {
+    const weak = st.side && it.weak === st.side, R = weak ? it.weakReps : it.reps;
     const amrap = it.amrap && st.set === it.sets;
-    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, חזרה אחת לפני כשל. מינימום ${it.reps}.</div>` : ''}<span class="small muted">${amrap ? '' : `יעד: ${it.reps}${st.side ? ' בצד הזה' : ''}. כמה עשית בפועל?`}</span></div>
-      ${counterHtml(it.reps)}
-      <button class="btn primary" id="doneSet">✓ עשיתי <span id="cvb">${repsWord(it.reps)}</span></button>`;
+    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, חזרה אחת לפני כשל. מינימום ${R}.</div>` : ''}${weak ? '<div class="banner small">🩹 הצד שנפצע: פחות חזרות, בלי כאב.</div>' : ''}<span class="small muted">${amrap ? '' : `יעד: ${R}${st.side ? ' בצד הזה' : ''}. כמה עשית בפועל?`}</span></div>
+      ${counterHtml(R)}
+      <button class="btn primary" id="doneSet">✓ עשיתי <span id="cvb">${repsWord(R)}</span></button>`;
   } else {
     // v3.61: the clock starts by itself after a short count-in (it was easy to forget the start button)
     body = `${ringWrap(`<div class="timer" id="tv">${fmt(it.secs)}</div>`)}
@@ -1351,7 +1354,11 @@ function completeSet(value, confirmed) {
   const h = { i: W.i, ex: it.ex, test: it.test || null };
   if (it.test) W.test[it.test] = value;
   else if (st.side === 'צד ימין') { W.sideV = value; h.noLog = true; } // logged once with the left side
-  else { h.rv = W.sideV; (W.log[it.ex] = W.log[it.ex] || []).push(st.side && W.sideV != null ? Math.min(W.sideV, value) : value); W.sideV = null; }
+  else {
+    // v3.71: with one side lighter after an injury, the healthy side's number is the one that counts for progress
+    const both = st.side && W.sideV != null;
+    h.rv = W.sideV; (W.log[it.ex] = W.log[it.ex] || []).push(!both ? value : it.weak ? (it.weak === 'צד ימין' ? value : W.sideV) : Math.min(W.sideV, value)); W.sideV = null;
+  }
   W.hist.push(h);
   vib(40);
   if (W.i >= W.steps.length - 1) { finishWorkout(false); return; }
@@ -1795,7 +1802,7 @@ function finishRunSession({ partial, rating, gps, opts, mins }) {
 // ---------- progress ----------
 function renderProgress() {
   const n = trainDays(), mins = S.sessions.reduce((s, x) => s + (x.mins || 0), 0), anchorsN = (S.anchors || []).length;
-  const bp = bestPull();
+  const bp = Math.max(bestPull(), bestSetEver('pullup'));
   const tests = S.tests;
   appEl.innerHTML = `<div class="wrap">
     <h1>ההתקדמות שלך</h1><p>רק אתה מול עצמך.</p>
@@ -1809,6 +1816,7 @@ function renderProgress() {
       return `<li class="${got ? 'got' : ''} ${next ? 'next' : ''}" data-ms="${m.n}"><span class="n">${m.n}</span><span>${esc(m.t)}${est ? ' <span class="small muted">(לפי ההערכה, המבדק יאשר)</span>' : ''}</span></li>`;
     }).join('')}</ul></div>
     ${eliteCard()}
+    ${exGoalsCard()}
     ${runCard()}
     ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
@@ -1822,14 +1830,26 @@ function renderProgress() {
   $$('.hist').forEach(b => b.onclick = () => sessionDetail(+b.dataset.idx));
 }
 // The road to elite combat fitness: what unlocks the next phase, measured only by real tests.
+// v3.71: a goal for every exercise: your best set against the target where the harder version starts
+function exGoalsCard() {
+  const best = {};
+  S.sessions.forEach(s => s.log && Object.entries(s.log).forEach(([ex, v]) => { if (EX[ex] && v.length && EX[ex].type !== 'time') best[ex] = Math.max(best[ex] || 0, ...v); }));
+  const goal = ex => ex === 'pullup' ? ELITE_GOAL.pull : ex === 'pushup' ? ELITE_GOAL.push : CAPS[ex] || null;
+  const rows = Object.entries(best).map(([ex, b]) => [ex, b, goal(ex)]).filter(r => r[2] && r[1] > 0).sort((a, b) => b[1] / b[2] - a[1] / a[2]);
+  if (!rows.length) return '';
+  return `<div class="card" id="exGoals"><h3>🎯 יעד בכל תרגיל</h3><p class="small">הסט הכי טוב שלך בכל תרגיל מול היעד שלו. מתח ושכיבות: היעד לגיבוש. בשאר: כשמגיעים ליעד עוברים לגרסה קשה יותר.</p>
+    ${rows.map(([ex, b, g]) => `<div class="exg"><div class="row sp small"><span>${esc(EX[ex].name)}</span><span>${b >= g ? '✓ ' : `עוד ${g - b} · `}<b>${b}</b> / ${g}</span></div><div class="bar"><i style="width:${Math.min(100, b / g * 100)}%"></i></div></div>`).join('')}</div>`;
+}
 function eliteCard() {
   const ph = elitePhase(), next = ELITE[ph];
   const cur = { pull: testedPull(), push: testedPush(), t2k: bestRun(2000), t3k: bestRun(3000) };
+  const wb = { pull: bestSetEver('pullup'), push: bestSetEver('pushup') };
+  const wbt = k => wb[k] > cur[k] ? ` <span class="small muted">(באימון: ${wb[k]}. נספר רשמית אחרי מבדק)</span>` : '';
   const row = (label, ok, txt, key) => `<li class="${ok ? 'got' : ''}"${key ? ` data-req="${key}"` : ''}><span class="n">${ok ? '✓' : '·'}</span><span>${label}: ${txt}</span></li>`;
   const reqRows = r => [
     r.run20 ? row('ריצה רצופה של 20 דקות', !!S.flags.run20 || S.run.week > RUN_PLAN.length, S.flags.run20 ? 'הושלם' : `רמה ${Math.min(S.run.week, RUN_PLAN.length)}/${RUN_PLAN.length}`, 'run20') : '',
-    r.pull ? row('מתח (במבדק)', cur.pull >= r.pull, `<b>${cur.pull}</b> / ${r.pull}`, 'pull') : '',
-    r.push ? row('שכיבות סמיכה (במבדק)', cur.push >= r.push, `<b>${cur.push}</b> / ${r.push}`, 'push') : '',
+    r.pull ? row('מתח (במבדק)', cur.pull >= r.pull, `<b>${cur.pull}</b> / ${r.pull}${wbt('pull')}`, 'pull') : '',
+    r.push ? row('שכיבות סמיכה (במבדק)', cur.push >= r.push, `<b>${cur.push}</b> / ${r.push}${wbt('push')}`, 'push') : '',
     r.t2k ? row('2000 מ׳', cur.t2k > 0 && cur.t2k <= r.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(r.t2k)}`, 't2k') : ''
   ].join('');
   const G_ = ELITE_GOAL;
@@ -1840,7 +1860,7 @@ function eliteCard() {
     ${next ? `<h3 class="mt goal">כדי לעלות לשלב ${next.n} (${next.name})</h3><ul class="ladder">${reqRows(next.req)}</ul>` : '<div class="banner good mt">אתה בשלב העילית. מכאן: לשמור על הכושר, לא להיפצע, ולהתקרב ליעדי הגיבוש.</div>'}
     ${hasBar() ? '' : '<div class="banner small mt">בלי מוט אי אפשר לבדוק מתח, ולכן אי אפשר לעלות לשלב 3. חתירה מתחת לשולחן בונה בסיס, אבל למתח צריך מוט: מוט למשקוף (בערך 60-120 ₪), או מתקן כושר בפארק.</div>'}
     <h3 class="mt goal">יעד: מוכן לגיבוש</h3>
-    <ul class="ladder">${row('מתח', cur.pull >= G_.pull, `<b>${cur.pull}</b> / ${G_.pull}`, 'pull')}${row('שכיבות סמיכה', cur.push >= G_.push, `<b>${cur.push}</b> / ${G_.push}`, 'push')}${row('2000 מ׳', cur.t2k > 0 && cur.t2k <= G_.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(G_.t2k)}`, 't2k')}${row('3000 מ׳', cur.t3k > 0 && cur.t3k <= G_.t3k, `<b>${cur.t3k ? fmtDur(cur.t3k) : '—'}</b> / ${fmtDur(G_.t3k)}`, 't3k')}</ul>
+    <ul class="ladder">${row('מתח', cur.pull >= G_.pull, `<b>${cur.pull}</b> / ${G_.pull}${wbt('pull')}`, 'pull')}${row('שכיבות סמיכה', cur.push >= G_.push, `<b>${cur.push}</b> / ${G_.push}${wbt('push')}`, 'push')}${row('2000 מ׳', cur.t2k > 0 && cur.t2k <= G_.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(G_.t2k)}`, 't2k')}${row('3000 מ׳', cur.t3k > 0 && cur.t3k <= G_.t3k, `<b>${cur.t3k ? fmtDur(cur.t3k) : '—'}</b> / ${fmtDur(G_.t3k)}`, 't3k')}</ul>
     <p class="small mt">בלי כפיפות בטן: הן לא ניבאו הצלחה בגיבוש, והצבא האמריקאי החליף אותן בפלאנק. את הבטן בונים כאן עם McGill ופלאנק צד. אין מספרים רשמיים לגיבוש; היעדים מבוססים על בוחן בר-אור והמלצות הכנה לגיבוש.</p></div>`;
 }
 function runCard() {

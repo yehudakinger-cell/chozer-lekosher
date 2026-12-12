@@ -1,15 +1,15 @@
 {
- "v": "3.70",
- "code": 88,
+ "v": "3.71",
+ "code": 89,
  "shell": 2,
  "notes": [
-  "אימון קל מדי: שאלה מה עושים, סט נוסף או יעדים גבוהים יותר; יעד קופץ כשעושים הרבה מעליו"
+  "מטרות סופרות גם סטים מאימון; יעד בכל תרגיל; משוב על כל התרגילים; חזרה מפציעה בצד אחד; מחיקת פציעה כפולה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "4371747b92e60fe6d48a7205196963ed9ea0d094783968da319f03095c168b70",
+  "app.js": "2da35a67209bb17ac44308f39f8af38d7721a2b82553548d259548e1636328cf",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "588d05efa1f4fddf0eee95825bdcbcfca3b612e23c68f589abc49930eaa7d091",
+  "coach.js": "389db8c8812c8457a8143d09e24903f269c80c107f41a0c303919606c641ddab",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
-  "style.css": "c95ba6c35abb5bc7dffb365479ad311be87fb742fc89edcaabda70093fa04366",
-  "version.js": "209c145ad63ae640ccf93795506bfca7e16303f555933ef146a458e50577b979"
+  "style.css": "f5767cd9be5d1f746fbc5ae34bf375d6b2bc543feed935c74fd4a91510cd4c6e",
+  "version.js": "9760fbf29b01e4c31b8e1d4754421ee77a425b0a204f28a6fbe8751ee7a25aff"
  }
 }
