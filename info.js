@@ -86,7 +86,10 @@ function infoStreak() {
     'פספוס אחד לא שובר. שני ימי אימון צמודים שפוספסו מאפסים את הרצף.',
     ci.consec === 1 ? '<b>שים לב:</b> פספסת את יום האימון האחרון. האימון הבא שומר על הרצף.' : '',
     injLine,
-    `השיא שלך: <b>${ci.best}</b>.`
+    `השיא שלך: <b>${ci.best}</b>.`,
+    ST().freezes ? `🧊 יש לך <b>${ST().freezes}</b> ${ST().freezes === 1 ? 'הקפאה' : 'הקפאות'}: אם פספוס שני ברצף היה שובר את הרצף, הקפאה שומרת עליו לבד.` : '🧊 הקפאה מקבלים כשמגיעים ליעד רצף. היא שומרת על הרצף לבד ביום שהיה שובר אותו.',
+    ST().goal ? `🎯 היעד שלך: <b>${ST().goal}</b> ימים. עוד ${Math.max(0, ST().goal - ci.chain)}.` : '🎯 עוד לא בחרת יעד רצף. בוחרים בכרטיס "השבוע" בבית.',
+    'רצף נשבר? אם היה לפחות 3, אפשר להחזיר אותו: 2 אימונים ב-5 הימים שאחרי.'
   ])}`, [todayAct(), ci.consec >= 1 ? miniAct() : null]);
 }
 
@@ -154,7 +157,7 @@ function infoDay(k, habitIdx) {
   const ses = S.sessions.filter(s => s.date === k);
   const anc = (S.anchors || []).includes(k);
   const beforeStart = S.profile.start && k < S.profile.start;
-  const missed = !beforeStart && k < today && !ses.length && !anc && sched !== '-' && !excused(k);
+  const missed = !beforeStart && k < today && !ses.length && !anc && sched !== '-' && !excused(k) && !covered(k);
   let lines = [], acts = [];
   if (beforeStart) lines.push('לפני שהתחלת את התוכנית.');
   else if (ses.length) ses.forEach(s => lines.push(`✓ ${INFO_SESSION[s.type] || 'אימון'}${s.gps && s.gps.dist ? ` · ${(s.gps.dist / 1000).toFixed(1)} ק״מ` : ''}${s.mins ? ` · ${s.mins} דקות` : ''}${s.partial ? ' · חלקי' : ''}${s.logged ? ' · נרשם ידנית' : ''}`));
@@ -163,6 +166,7 @@ function infoDay(k, habitIdx) {
   else if (k === today) lines.push(sched === '-' ? 'היום מנוחה.' : `היום: ${TYPE_NAME[sched]}. עוד לא עשית.`);
   else if (sched === '-') lines.push('יום מנוחה.');
   else if (excused(k)) lines.push('🛌 יום שסומן כמוצדק, או פציעה חזקה. לא נחשב פספוס.');
+  else if (covered(k)) lines.push('🧊 פספוס שנשמר: הקפאה או החזרת רצף. לא נחשב פספוס.');
   else if (injuredOn(k)) lines.push('🩹 יום אימון עם פציעה, בלי פעולה. נחשב פספוס.');
   else lines.push(`פספוס: היה מתוכנן ${TYPE_NAME[sched]}.`);
   if (missed) lines.push('<span class="small">פספוס אחד לא שובר את הרצף. רק שני פספוסים צמודים.</span>');

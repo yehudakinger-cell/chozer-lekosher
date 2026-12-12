@@ -171,17 +171,49 @@ function recordSchedChange() {
   if (h.length && h[h.length - 1].from === today) h[h.length - 1].sched = S.profile.sched.slice();
   else h.push({ from: today, sched: S.profile.sched.slice() });
 }
-function chainInfo() {
-  if (!S.profile.start) return { chain: 0, consec: 0, best: 0 };
-  let chain = 0, consec = 0, best = 0;
+// v3.69: streak tools, from what keeps people coming back to Duolingo (its web app code has streak goals,
+// streak freezes and a streak "earnback"): a goal you choose and commit to, a freeze you earn by reaching it,
+// and a way to win back a streak that just broke. A day saved by a freeze or won back counts like an excused day.
+function ST() { const s = S.streak || (S.streak = {}); s.freezes = s.freezes || 0; s.cover = s.cover || []; s.hit = s.hit || []; return s; }
+const covered = k => !!(S.streak && S.streak.cover && S.streak.cover.includes(k));
+const STREAK_GOALS = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365];
+// walks the days like the chain does; onBreak(k, chain) may save the day (returns true)
+function chainWalk(onBreak) {
+  let chain = 0, consec = 0, best = 0, lost = 0, lostK = null;
   const start = startDate(), today = new Date(), n = daysBetween(start, today);
   for (let i = 0; i <= n; i++) {
     const d = addDays(start, i), k = dk(d);
     if (didOn(k)) { chain++; consec = 0; }
-    else if (isSched(d) && i < n && !excused(k) && !(injuredOn(k) && (S.anchors || []).includes(k))) { consec++; if (consec >= 2) chain = 0; }
+    else if (isSched(d) && i < n && !excused(k) && !covered(k) && !(injuredOn(k) && (S.anchors || []).includes(k))) {
+      if (consec + 1 >= 2 && chain > 0 && onBreak && onBreak(k, chain)) { best = Math.max(best, chain); continue; }
+      consec++; if (consec >= 2) { if (chain > 0) { lost = chain; lostK = k; } chain = 0; }
+    }
     best = Math.max(best, chain);
   }
-  return { chain, consec, best };
+  return { chain, consec, best, lost, lostK };
+}
+function chainInfo() {
+  if (!S.profile.start) return { chain: 0, consec: 0, best: 0, lost: 0, lostK: null };
+  return chainWalk(null);
+}
+// a freeze is used by itself on the day that would break the chain (a second missed training day in a row)
+function applyFreezes() {
+  const st = ST(); if (!st.freezes || !S.profile.start) return;
+  // only days after the freeze was earned: an old break from before is history
+  let used = false;
+  chainWalk(k => { if (!st.freezes || k < (st.since || dk())) return false; st.cover.push(k); st.freezes--; st.saved = k; used = true; return true; });
+  if (used) save();
+}
+// winning a broken streak back: 2 workouts within 5 days covers the missed days that broke it
+function checkEarnback() {
+  const st = ST(), e = st.earn; if (!e) return;
+  const done = new Set(S.sessions.filter(s => s.date >= e.from && s.date <= e.until).map(s => s.date)).size;
+  e.done = done;
+  if (done >= 2) {
+    const prev = S.sessions.filter(s => s.date < e.k).map(s => s.date).sort().pop() || S.profile.start;
+    for (let d = addDays(parseDk(prev), 1); dk(d) < e.from; d = addDays(d, 1)) { const k = dk(d); if (isSched(d) && !didOn(k) && !excused(k) && !covered(k)) st.cover.push(k); }
+    st.earn = null; st.won = e.lost; st.no = e.k; save();
+  } else if (dk() > e.until) { st.earn = null; st.no = e.k; save(); }
 }
 function lastTest() { return S.tests[S.tests.length - 1] || { pull: 0, push: 0 }; }
 function bestPull() { return S.tests.reduce((m, t) => Math.max(m, t.pull), 0); }
@@ -584,6 +616,50 @@ function tipIdx() {
   const n = TIPS.length, d = daysBetween(new Date(2026, 11, 9), new Date()) + tipOff;
   return tipOrder(Math.floor(d / n) + 3)[((d % n) + n) % n];
 }
+// v3.69: streak goal row on the week card
+function streakGoalHtml(ci) {
+  const st = ST();
+  if (!st.goal) {
+    const opts = STREAK_GOALS.filter(g => g > ci.chain).slice(0, 3);
+    return `<div class="hr"></div><div class="sgoal"><div class="small"><b style="color:var(--text)">🎯 יעד רצף:</b> לכמה ימי אימון ברצף אתה מתחייב? מגיעים ליעד = מקבלים 🧊 הקפאה ששומרת על הרצף ביום רע.</div>
+      <div class="cio wrapit mt">${opts.map(g => `<button class="chip" data-sgoal="${g}">${g} ימים</button>`).join('')}</div></div>`;
+  }
+  const left = st.goal - ci.chain;
+  return `<div class="hr"></div><div class="sgoal"><div class="row sp small"><span><b style="color:var(--text)">🎯 יעד: ${st.goal} ימי אימון ברצף</b></span><span class="muted">עוד ${left}</span></div>
+    <div class="bar mt"><i style="width:${Math.min(100, ci.chain / st.goal * 100)}%"></i></div>
+    <div class="small muted mt">בסוף: 🧊 הקפאה${st.freezes ? ` · יש לך עכשיו ${st.freezes} מתוך 2` : ''}</div></div>`;
+}
+// v3.69: freeze used, a broken streak that can be won back, or one that is being won back
+function streakBanner(ci) {
+  const st = ST(), dm = k => `${DAYNAMES[parseDk(k).getDay()]} ${parseDk(k).getDate()}/${parseDk(k).getMonth() + 1}`;
+  if (st.won) return `<div class="banner good"><b>🔁 החזרת את הרצף!</b> ${st.won} הימים חזרו, והרצף ממשיך מהם.</div>`;
+  if (st.saved) return `<div class="banner good"><b>🧊 הקפאה שמרה על הרצף</b> ביום ${dm(st.saved)}. ${st.freezes ? `נשארו ${st.freezes}.` : 'אין יותר הקפאות: את הבאה מרוויחים ביעד הרצף הבא.'}</div>`;
+  if (st.earn) return `<div class="banner"><b>🔁 מחזירים את הרצף של ${st.earn.lost}:</b> ${st.earn.done || 0} מתוך 2 אימונים, עד יום ${dm(st.earn.until)}.</div>`;
+  if (ci.lost >= 3 && ci.chain < ci.lost && ci.lostK && daysBetween(parseDk(ci.lostK), new Date()) <= 3 && st.no !== ci.lostK)
+    return `<div class="banner"><b>💔 הרצף של ${ci.lost} נשבר.</b> אפשר להחזיר אותו: 2 אימונים ב-5 הימים הקרובים, והימים שפוספסו לא ייחשבו.
+      <div class="row mt" style="gap:8px"><button class="btn small" id="earnYes">🔁 אני בפנים</button><button class="btn small ghost" id="earnNo">לא, רצף חדש</button></div></div>`;
+  return '';
+}
+function wireStreak(ci) {
+  const st = ST();
+  // one-time messages are shown once
+  if (st.won || st.saved) { st.won = null; st.saved = null; save(); }
+  $$('[data-sgoal]').forEach(b => b.onclick = () => { st.goal = +b.dataset.sgoal; save(); render(); toast(`🎯 התחייבת ל-${st.goal} ימי אימון ברצף.`, 2600); });
+  if ($('#earnYes')) $('#earnYes').onclick = () => { st.earn = { k: ci.lostK, lost: ci.lost, from: dk(), until: dk(addDays(new Date(), 4)), done: 0 }; save(); render(); toast('2 אימונים ב-5 ימים, והרצף חוזר.', 2600); };
+  if ($('#earnNo')) $('#earnNo').onclick = () => { st.no = ci.lostK; save(); render(); };
+  // goal reached: a freeze, and the next goal to choose
+  if (st.goal && ci.chain >= st.goal) {
+    const g = st.goal; st.hit.push({ g, d: dk() }); if (!st.freezes) st.since = dk(); st.freezes = Math.min(2, st.freezes + 1); st.goal = 0; save();
+    setTimeout(() => {
+      const opts = STREAK_GOALS.filter(x => x > ci.chain).slice(0, 3);
+      modal(`<div class="center"><div style="font-size:52px">🎯</div><h2>הגעת ליעד: ${g} ימי אימון ברצף!</h2><p>קיבלת <b>🧊 הקפאה</b>. אם יום אחד לא תצליח להתאמן, והרצף היה נשבר, היא תשמור עליו לבד. אפשר להחזיק עד 2.</p></div>
+        <h3>היעד הבא?</h3><div class="cio wrapit">${opts.map(x => `<button class="chip" data-ng="${x}">${x} ימים</button>`).join('')}</div><button class="btn ghost mt" id="ngLater">אחר כך</button>`, m => {
+        $$('[data-ng]', m).forEach(b => b.onclick = () => { st.goal = +b.dataset.ng; save(); render(); toast(`🎯 היעד הבא: ${st.goal} ימים.`, 2400); });
+        $('#ngLater', m).onclick = () => { closeModal(); render(); };
+      });
+    }, 350);
+  }
+}
 // v3.67: today's run as the home card shows it, so its tiles and the "today" tag can open the full sheet
 let homeRun = null;
 function renderHome() {
@@ -591,7 +667,8 @@ function renderHome() {
   const type = p.sched[today.getDay()];
   const doneToday = didOn(tk);
   const anchorToday = (S.anchors || []).includes(tk);
-  const ci = chainInfo();
+  checkEarnback(); applyFreezes();
+  const ci = chainInfo(), st = ST();
   const bp = bestPull();
   const ms = MILESTONES.find(m => m.n > bp) || MILESTONES[MILESTONES.length - 1];
   const tl = testDaysLeft();
@@ -649,8 +726,8 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+    ${streakBanner(ci)}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -668,6 +745,7 @@ function renderHome() {
       ${ci.chain === 0 && ci.best > 0
         ? `<div class="row sp"><div><div class="small muted">רצף חדש</div><div class="big acc">0</div></div><div class="grow small muted" style="padding-inline-start:14px">האימון הבא פותח רצף חדש, ו-5 דקות מספיקות. השיא שלך: <b>${ci.best}</b>. אתה יודע לעשות את זה.</div></div>`
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
+      ${streakGoalHtml(ci)}
     </div>
     <div class="card"><div class="row sp"><h3 class="goal">המטרה הבאה: ${ms.n} מתח</h3><span class="small muted">עכשיו: ${bp}</span></div>
       <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt"><span class="goal">${esc(ms.t)}</span>${tl > 0 ? ` · מבדק הבא ${testWhenTxt()}` : ''}</p></div>
@@ -678,7 +756,7 @@ function renderHome() {
     ${injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
-  wireSuggest(); wireStale(); wireModes();
+  wireSuggest(); wireStale(); wireModes(); wireStreak(ci);
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
@@ -751,9 +829,9 @@ function weekStrip() {
     const did = didOn(k), past = d < parseDk(dk(today)), isToday = k === dk(today);
     const beforeStart = S.profile.start && d < startDate();
     const anc = (S.anchors || []).includes(k);
-    const exc = !did && excused(k);
-    const cls = did ? 'done' : anc ? 'anchor' : (t !== '-' && past && !beforeStart && !exc ? 'miss' : '');
-    return `<div class="day ${cls} ${isToday ? 'today' : ''}" data-k="${k}"><b>${DAYS[i]}</b>${did ? '✓' : anc ? '⚓' : exc ? '🛌' : TYPE_NAME[t]}</div>`;
+    const exc = !did && excused(k), cov = !did && covered(k);
+    const cls = did ? 'done' : anc ? 'anchor' : (t !== '-' && past && !beforeStart && !exc && !cov ? 'miss' : '');
+    return `<div class="day ${cls} ${isToday ? 'today' : ''}" data-k="${k}"><b>${DAYS[i]}</b>${did ? '✓' : anc ? '⚓' : exc ? '🛌' : cov ? '🧊' : TYPE_NAME[t]}</div>`;
   }).join('')}</div>`;
 }
 function habitGrid() {

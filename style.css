@@ -253,6 +253,9 @@ ul.effort { list-style: none; padding: 0; margin: 0; }
 .hchip { padding: 5px 10px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .hchip b { color: var(--text); }
 .hchip.on { color: var(--acc); border-color: var(--acc); }
+/* v3.69: the streak flame is grey until today's workout is done */
+.hchip.dim { filter: grayscale(1); opacity: .6; }
+.sgoal .chip { margin: 0; }
 .whyline { margin: 12px 0 0; font-size: 14px; text-align: center; }
 .whyline b { color: var(--text); font-weight: 600; }
 details.more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
