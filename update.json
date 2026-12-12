@@ -1,15 +1,15 @@
 {
- "v": "3.78",
- "code": 96,
+ "v": "3.79",
+ "code": 97,
  "shell": 2,
  "notes": [
-  "שיפורים 21-30: תאריך גיבוש וטייפרינג, ספירה לאחור, בדיקת הרגל, טיפ צעדים, מבדק מוקדם"
+  "שיפורים 31-40: רמזי מיקוד, בחירה, תוכנית גיבוי, שיא בסט, שעה קבועה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "2771470e2eceaae182de62e26ee2891cf3077f6afcfd6010181ff5a2a98668fb",
+  "app.js": "ffbd597f84c8511ed72ef0df5873f73c1e9ddde6c8ff9b81852cf5009bc662e9",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "35fc0647e098512c768ffcc5b02acb8ee7f487c5b074be3ed573777ef1ef5106",
+  "coach.js": "cc3d078806e00903b9886d28b222c14cac986a6a8f88807be653dcfcd31fae6a",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "806201a9eace617c8d5baca1bb09a275246499f18adb9406a18f819c2aa97c01"
+  "version.js": "10760673a6e1a9ce8971f1fa41797b5ed64d6c8e1617582be06dbf28a5dd8815"
  }
 }

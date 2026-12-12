@@ -698,6 +698,27 @@ function askHarder(done) {
     $('#hdNo', m).onclick = () => go([]);
   });
 }
+const COPING = {
+  tired: ['גרסת 5 הדקות במקום כלום', 'רק החימום, ואז מחליטים', 'אימון מוקדם יותר ביום'],
+  time: ['גרסת 5 הדקות', 'אימון מיד כשחוזרים הביתה', 'לקבוע שעה ביומן'],
+  motiv: ['רק 2 דקות ואז מחליטים', 'מוזיקה שאני אוהב', 'להזכיר לעצמי למה'],
+  forgot: ['תזכורת בשעה קבועה', 'בגדי אימון בולטים מהערב', 'לחבר לדבר קבוע (אחרי ארוחה)'],
+  exams: ['5 דקות כהפסקה בין חומר לחומר', 'אימון קצר לפני למידה', 'אימון אחרי המבחן'],
+  social: ['אימון בבוקר לפני האירוע', 'גרסת 5 הדקות', 'להזיז ליום למחרת מראש']
+};
+function copingBanner() {
+  const c = C(), s = c.skips[c.skips.length - 1];
+  if (!s || daysAgo(s.d) > 3 || !COPING[s.v]) return '';
+  c.coping = c.coping || {};
+  const name = (SKIP_OPTS.find(o => o[0] === s.v) || [, ''])[1].replace(/^\S+\s/, '');
+  if (c.coping[s.v]) return c.skips.filter(x => x.v === s.v).length >= 2 ? `<div class="banner small">📌 התוכנית שלך כש"${esc(name)}": <b>${esc(c.coping[s.v])}</b></div>` : '';
+  return `<div class="banner small" id="copB"><b>📌 בפעם הבאה ש"${esc(name)}", מה תעשה?</b><br><span class="small">תוכנית מראש למכשול מגדילה את הסיכוי להתאמן בכל זאת (Sniehotta 2005).</span>
+    <div class="cio wrapit mt">${COPING[s.v].map(t => `<button class="chip" data-cop="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`;
+}
+function wireCoping() {
+  const c = C(), s = c.skips[c.skips.length - 1];
+  $$('[data-cop]').forEach(b => b.onclick = () => { c.coping[s.v] = b.dataset.cop; save(); render(); toast('נשמר. בפעם הבאה זה יופיע כאן.', 2400); });
+}
 // a short or light period that is on: always visible on the home screen, and one tap turns it off
 function modeBanner() {
   const c = C(), t = today(), dm = k => k.split('-').reverse().slice(0, 2).join('/');

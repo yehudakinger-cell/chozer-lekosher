@@ -723,7 +723,7 @@ function renderHome() {
       <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
-      ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר.</p>`
+      ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר. הליכה קלה מותרת ואפילו טובה: היא לא פוגעת בהתאוששות (Saint-Maurice 2020).</p>`
       : `<span class="tag gray">היום · מנוחה</span><h2 class="mt">יום מנוחה + עוגן של 2 דקות</h2><p>השרירים נבנים במנוחה. אבל ${esc(p.when)} עושים 2 דקות של עוגן: קיצור כף רגל ומתיחת כופף ירך. ככה הטריגר קורה כל יום וההרגל נבנה מהר יותר, גם עם 3 אימונים בשבוע.</p>`;
   }
   const restAnchor = type === '-' && !doneToday && !anchorToday;
@@ -736,7 +736,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -769,7 +769,7 @@ function renderHome() {
     ${injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
-  wireSuggest(); wireStale(); wireModes(); wireStreak(ci);
+  wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping();
   if ($('#shareWk')) $('#shareWk').onclick = () => { const t = $('#weekSum').innerText.split('\n').slice(0, 7).join(' ').replace(/\s+/g, ' '); navigator.share({ text: 'השבוע שלי באימונים: ' + t }).catch(() => {}); };
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
@@ -977,6 +977,7 @@ function buildStrength() {
     if (ph >= 2) it.push({ ex: 'carry', sec: M, secs: [0, 0, 40, 60, 75][ph], sets: n, rest: 60, note: 'משקל: שני תיקים / בקבוקים גדולים, או תיק כבד על הגב.' });
   }
   prehabAdd(it, day, ph);
+  if (S.settings && S.settings.pushFirst) { const pi = it.findIndex(x => x.ex === 'pushup'), fi = it.findIndex(x => ['pullup', 'negative', 'tablerow', 'wpullup'].includes(x.ex)); if (pi > fi && fi >= 0) it.splice(fi, 0, it.splice(pi, 1)[0]); }
   it.push({ ex: 'hipflex', sec: C, secs: 30, sets: 1, sides: true, rest: 5 });
   // The near-max last set only once a week; the other sessions stop 1-2 reps short, which builds the same
   // strength with less wear on elbows and shoulders (RIR research: Refalo et al. 2023).
@@ -1076,14 +1077,14 @@ function buildRun() {
   if ((type === 'ruck' && yType === 'long') || (type === 'long' && yType === 'ruck')) { type = 'easy'; guard = ' (אתמול היה ' + (yType === 'ruck' ? 'מסע' : 'ריצה ארוכה') + ', אז היום קל: עצמות הרגליים צריכות יום התאוששות.)'; }
   const easyMin = Math.min([0, 0, 35, 40, 45][ph], [0, 0, 20, 30, 35][ph] + step * 2);
   const reps = (n, fast, rest, label) => { const a = []; for (let i = 0; i < n; i++) { a.push(Object.assign({ k: 'fast', i: i + 1, of: n }, fast)); if (i < n - 1) a.push(rest); } return a; };
-  let phs, desc;
+  let phs, desc, desc0 = '';
   if (type === 'easy') { phs = [WU, ...cadSplit(easyMin * 60, 'ריצה קלה: קצב שיחה'), CD]; desc = `${easyMin} דקות ריצה קלה. אם אי אפשר לדבר במשפטים, מאטים.${easyHr() ? ` עם שעון דופק: עד ${easyHr()} פעימות.` : ''}`; }
   else if (type === 'strides') { phs = [WU, { k: 'run', s: 900, n: 'ריצה קלה' }, ...reps(6, { s: 20, n: 'האצה: 90% מהירות, רגוע' }, { k: 'walk', s: 60, n: 'הליכה' }), CD]; desc = '15 דקות קלות, ואז 6 האצות של 20 שניות. משפרות טכניקה ומהירות בלי עייפות.'; }
   else if (type === 'fartlek') { phs = [WU, { k: 'run', s: 300, n: 'ריצה קלה' }, ...reps(6, { s: 60, n: 'מהיר: קשה אבל בשליטה' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 180, n: 'ריצה קלה' }, CD]; desc = '6 פעמים: דקה מהר, 2 דקות קל. לומדים לרוץ מהר ולהתאושש תוך כדי ריצה.'; }
   else if (type === 'i400') { const n = ph === 2 ? 4 : ph >= 4 ? 8 : 6; phs = [WU, { k: 'run', s: 480, n: 'ריצה קלה לחימום' }, ...reps(n, { m: 400, s: 110, n: '400 מ׳ בקצב היעד ל-2000' }, { k: 'walk', s: 90, n: 'הליכה' }), CD]; desc = `${n} × 400 מ׳ מהיר עם 90 שניות הליכה. ה-GPS מודד כל קטע.`; }
   else if (type === 'tempo') { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה' }, ...reps(2, { s: 480, n: 'טמפו: נוח-קשה, משפטים קצרים בלבד' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = '2 × 8 דקות בקצב "נוח-קשה". מעלה את הקצב שאפשר להחזיק לאורך זמן.'; }
-  else if (type === 'ruck') { const r = ruckPlan(); phs = [{ k: 'walk', s: 300, n: 'חימום: הליכה רגילה' }, { k: 'walk', s: r.min * 60, n: `מסע: תיק של ${r.kg} ק״ג, הליכה מהירה`, say: 'מסע. הליכה מהירה, בלי לרוץ.' }, { k: 'walk', s: 180, n: 'שחרור: הליכה איטית' }]; desc = `${r.min} דקות הליכה מהירה עם תיק של ${r.kg} ק״ג (בקבוקי מים או ספרים, גבוה בתיק). כל מסע מוסיף קילו או 5 דקות, לא את שניהם.`; }
-  else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
+  else if (type === 'ruck') { const r = ruckPlan(); desc0 = 'גרביים סינטטיות או צמר ונעליים מוכרות: שלפוחיות הן הפציעה הנפוצה ביותר במסעות (Knapik 1995). '; phs = [{ k: 'walk', s: 300, n: 'חימום: הליכה רגילה' }, { k: 'walk', s: r.min * 60, n: `מסע: תיק של ${r.kg} ק״ג, הליכה מהירה`, say: 'מסע. הליכה מהירה, בלי לרוץ.' }, { k: 'walk', s: 180, n: 'שחרור: הליכה איטית' }]; desc = `${r.min} דקות הליכה מהירה עם תיק של ${r.kg} ק״ג (בקבוקי מים או ספרים, גבוה בתיק). כל מסע מוסיף קילו או 5 דקות, לא את שניהם.`; }
+  else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${ph <= 2 ? 'מותר הפסקת הליכה של דקה כל 10 דקות: אותו זמן סיום ופחות כאבי שרירים (Hottenrott 2016). ' : ''}${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
   else if (type === 'sprint' || type === 'rsa') ({ phs, desc } = fbRunPhases(type, WU, CD));
   else if (type === 'i800') { const n8 = Math.min(8, 5 + Math.floor(step / 3)); phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(n8, { m: 800, s: 210, n: '800 מ׳ מהיר' }, { k: 'run', s: 120, n: 'ריצה קלה מאוד' }), CD]; desc = n8 + ' × 800 מ׳ מהיר עם 2 דקות ריצה קלה. האימון הכי ישיר לשיפור ה-2000.'; }
   else { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(growthSpurt() ? 5 : 8, { s: 20, n: 'ספרינט בעלייה', say: 'עלייה! ספרינט' }, { k: 'walk', s: 90, n: 'ירידה בהליכה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = (growthSpurt() ? '5 ספרינטים (פחות בזמן גדילה מהירה)' : '8 ספרינטים') + ' של 20 שניות בעלייה. כוח ברגליים, כמו בחולות בגיבוש.'; }
@@ -1104,6 +1105,8 @@ function buildRun() {
     phs = phs.map(p => p.k === 'run' && p.s ? Object.assign({}, p, { s: Math.round(p.s * f / 30) * 30 }) : p);
     guard += ` קוצר ל-${Math.round(phs.reduce((s, p) => s + runSecs(p), 0) / 60)} דקות: הריצה הכי ארוכה שלך בחודש האחרון היא ${longest} דקות. ריצה אחת ארוכה ביותר מ-10% ממנה מעלה סיכון לפציעה (Frandsen 2025).`;
   }
+  if (desc0) desc = desc0 + desc;
+  if (type === 'long' || type === 'easy') phs = drinkSplit(phs);
   if (type === 'easy' && ph >= 3) {
     const cd = phs.pop(); phs.push(...reps(4, { s: 20, n: 'האצה: מהיר ורגוע, לא ספרינט מלא' }, { k: 'walk', s: 60, n: 'הליכה' }), cd);
     desc += ' בסוף: 4 האצות של 20 שניות. הן משפרות את חיסכון הריצה בלי לעייף (Paavolainen 1999).';
@@ -1111,6 +1114,11 @@ function buildRun() {
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
 // v3.78: a long easy run is split after 5 minutes, so the voice can give one cadence cue (Heiderscheit 2011)
+function drinkSplit(phs) {
+  const out = [];
+  phs.forEach(p => { if (p.k === 'run' && p.s >= 2400 && !p.say) { out.push(Object.assign({}, p, { s: 1800 }), Object.assign({}, p, { s: p.s - 1800, say: 'חצי שעה. כמה לגימות מים אם יש לך, וממשיכים באותו קצב רגוע.' })); } else out.push(p); });
+  return out;
+}
 function cadSplit(s, n) { return s <= 600 ? [{ k: 'run', s, n }] : [{ k: 'run', s: 300, n }, { k: 'run', s: s - 300, n, say: 'טיפ: צעדים קצרים ומהירים יותר, כאילו הקרקע חמה. זה מוריד עומס מהברכיים.' }]; }
 function longestRunMin(days) { return S.sessions.filter(s => s.type === 'run' && s.runType !== 'ruck' && !(s.gps && s.gps.walk) && daysAgo(s.date) <= days).reduce((m, s) => Math.max(m, s.mins || 0), 0); }
 // v3.57: the walk alone is not a warm-up. After it: 90 s of running drills, and for a leg injury
@@ -1159,12 +1167,14 @@ function preStart(kind, ci) {
   const testWarn = kind !== 'test' ? '' : didOn(dk()) ? 'כבר התאמנת היום, אז התוצאה תהיה נמוכה מהאמיתית. עדיף מבדק ביום רענן.' : testDaysLeft() > 3 ? `המבדק הקודם היה לפני ${14 - testDaysLeft()} ימים. מבדק תכוף מדי לא מראה התקדמות, והתוכנית מתעדכנת לפיו.` : '';
   modal(`<h2>${title}</h2><p>${sub}</p>${rb ? runPreviewHtml(rb, { compact: true }) : ''}${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
+    ${kind === 'strength' ? `<div class="small muted mt">במה להתחיל? בחירה שלך משפרת ביצועים (Lewthwaite 2015)</div><div class="cio"><button class="chip ${S.settings.pushFirst ? '' : 'on'}" data-first="pull">משיכה</button><button class="chip ${S.settings.pushFirst ? 'on' : ''}" data-first="push">דחיפה</button></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
     ${kind === 'fifa' ? '<p class="small">צריך: 20 מטר של שטח פתוח. בלי ציוד ובלי רצפה.</p>' : ''}
     ${kind === 'fifa' ? '' : kind === 'rehab' ? '<p class="small">צריך: מקום על הרצפה, קיר, מדרגה או ספסל נמוך, וכרית. כאב עולה במהלך התרגיל? עוצרים אותו בכפתור הכאב.</p>' : kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
     ${useCI ? `<h3 class="mt">איך אתה היום? <span class="small muted">(רגיל כבר מסומן)</span></h3><div id="ciw">${checkinHtml(ci)}</div>` : ''}
     <button class="btn primary" id="startNow">יאללה, מתחילים</button>`, m => {
     if (useCI) wireCheckin(m, kind, ci);
+    $$('[data-first]', m).forEach(b => b.onclick = () => { S.settings.pushFirst = b.dataset.first === 'push'; save(); $$('[data-first]', m).forEach(x => x.classList.toggle('on', x === b)); });
     if ($('#nobar', m)) $('#nobar', m).onclick = () => { S.profile.bar = !hasBar(); save(); closeModal(); preStart(kind); toast(hasBar() ? 'חזרה למתח על מוט' : 'מצב בלי מוט: חתירה מתחת לשולחן', 3000); };
     $('#startNow', m).onclick = () => {
       closeModal(); beep(600, 60);
@@ -1258,6 +1268,13 @@ function askQuit() {
     $('#drop', m).onclick = () => { closeModal(); closeOverlay(); };
   });
 }
+// v3.79: one external-focus cue per main exercise (Wulf 2013)
+const EXT_CUE = {
+  pullup: 'משוך את המוט אל החזה', negative: 'תן למוט "לברוח" ממך הכי לאט שאפשר', tablerow: 'משוך את השולחן אל החזה',
+  pushup: 'דחוף את הרצפה ממך', dips: 'דחוף את המשטח לכיוון הרצפה', pike: 'דחוף את הרצפה ממך, לכיוון התקרה',
+  split: 'דחוף את הרצפה מתחת לרגל הקדמית', bridge: 'דחוף את הרצפה עם העקבים', slrdl: 'הגע עם היד לרצפה רחוק ממך',
+  broadjump: 'קפוץ אל נקודה רחוקה על הרצפה', squat: 'דחוף את הרצפה מתחתיך', nordic: 'לך לאט לאט אל הרצפה'
+};
 function renderStep() {
   stopTimer();
   W.mode = 'work';
@@ -1276,7 +1293,7 @@ function renderStep() {
   } else if (it.reps) {
     const weak = st.side && it.weak === st.side, R = weak ? it.weakReps : it.reps;
     const amrap = it.amrap && st.set === it.sets;
-    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, חזרה אחת לפני כשל. מינימום ${R}.</div>` : ''}${weak ? '<div class="banner small">🩹 הצד שנפצע: פחות חזרות, בלי כאב.</div>' : ''}<span class="small muted">${amrap ? '' : `יעד: ${R}${st.side ? ' בצד הזה' : ''}. כמה עשית בפועל?`}</span></div>
+    body = `<div class="center">${amrap ? `<div class="banner good small">סט אחרון: כמה שיותר נקיות, חזרה אחת לפני כשל. מינימום ${R}.${bestSetEver(it.ex) > R ? ` השיא שלך בסט: <b>${bestSetEver(it.ex)}</b>.` : ''}</div>` : ''}${weak ? '<div class="banner small">🩹 הצד שנפצע: פחות חזרות, בלי כאב.</div>' : ''}<span class="small muted">${amrap ? '' : `יעד: ${R}${st.side ? ' בצד הזה' : ''}. כמה עשית בפועל?`}</span></div>
       ${counterHtml(R)}
       <button class="btn primary" id="doneSet">✓ עשיתי <span id="cvb">${repsWord(R)}</span></button>`;
   } else {
@@ -1297,6 +1314,7 @@ function renderStep() {
   o.innerHTML = `${headHtml(`${secs.length > 1 ? `חלק ${si + 1}/${secs.length}: ` : ''}${it.sec} · ${posInSec} מתוך ${inSec.length}`, pct)}
     <div class="ov-body">
       <h2 class="center">${esc(ex.name)}</h2>
+      ${EXT_CUE[it.ex] && !isTest ? `<p class="center small acc" style="margin:-4px 0 6px">🎯 ${EXT_CUE[it.ex]}</p>` : ''}
       <div class="demo" id="demo"></div>
       <div class="setdots">${Array.from({ length: it.sets }, (_, k) => `<i class="${k + 1 < st.set ? 'f' : k + 1 === st.set ? 'c' : ''}"></i>`).join('')}</div>
       <div class="center muted">${isTest ? 'מבדק' : `סט ${st.set} מתוך ${it.sets}`}${st.side ? ` · <b class="sidepill">${st.side === 'צד ימין' ? '① ימין' : '② שמאל'}</b> <span class="small">(ימין + שמאל = סט אחד)</span>` : ''}</div>
@@ -1445,6 +1463,7 @@ function renderRest(secs, note) {
   o.innerHTML = `${headHtml('מנוחה', W.i / W.steps.length * 100)}
     <div class="ov-body center wk rest">
       <h2>${swap ? 'מחליפים צד' : 'מנוחה'}</h2>
+      ${(() => { const pv = W.steps[W.i - 1], lg = pv && W.log[pv.it.ex]; return pv && pv.it.reps && lg && lg.length && !swap ? `<p class="small muted" style="margin:-6px 0 6px">בסט הקודם: <b>${lg[lg.length - 1]}</b> ${pv.it.reps ? 'מתוך ' + pv.it.reps : ''}</p>` : ''; })()}
       ${ringWrap(`<div class="timer" id="rv">${fmt(secs)}</div>`)}
       <div class="row" style="justify-content:center;gap:10px"><button class="btn small" id="plus"><bdi>+15</bdi> שניות</button><button class="btn small" id="skip">דלג ⟵</button></div>
       <button class="btn small mt" id="undo">↩ ביטול הסט האחרון</button>
@@ -1564,7 +1583,7 @@ function finishWorkout(partial) {
     if (comeback) S.flags.comeback = true;
     const wkg = {}; W.items.forEach(x => { if (x.kg) wkg[x.ex] = { kg: x.kg, reps: x.reps, sets: x.sets }; });
     if (W.items.some(x => x.amrap)) wkg.__amrap = 1;
-    S.sessions.push(Object.assign({ date: dk(), type: W.kind, mins, sets, rating, partial: !!partial, log: W.log, xp }, wkg.__amrap ? { amrap: true } : {}, (delete wkg.__amrap, Object.keys(wkg).length ? { wkg } : {})));
+    S.sessions.push(Object.assign({ date: dk(), type: W.kind, mins, sets, rating, partial: !!partial, log: W.log, xp, hour: new Date(W.t0).getHours() }, wkg.__amrap ? { amrap: true } : {}, (delete wkg.__amrap, Object.keys(wkg).length ? { wkg } : {})));
     S.xp += xp;
     S.active = null;
     const badges = checkBadges();
@@ -1943,7 +1962,17 @@ function gibCard() {
   return `<div class="card" id="gibCard"><div class="row sp"><h3>🎖️ גיבוש</h3><span class="big acc">${n}</span></div><p class="small" style="margin:0">${n === 0 ? '' : 'ימים לגיבוש. '}${msg}</p></div>`;
 }
 const SRBAI = ['אני מתאמן בלי לחשוב על זה', 'אני מתאמן באופן אוטומטי', 'אני מתחיל להתאמן לפני שאני שם לב', 'האימון הוא משהו שאני פשוט עושה'];
+function hourConsistency() {
+  const h = S.sessions.filter(s => s.hour != null).slice(-12).map(s => s.hour);
+  if (h.length < 4) return null;
+  const mode = [...new Set(h)].map(x => [x, h.filter(y => Math.abs(y - x) <= 1).length]).sort((a, b) => b[1] - a[1])[0];
+  return { hour: mode[0], pct: Math.round(mode[1] / h.length * 100) };
+}
 function habitCheckCard() {
+  const hc = hourConsistency(), hl = hc ? `<div class="card"><h3>⏰ שעה קבועה</h3><p class="small">${hc.pct}% מהאימונים האחרונים היו בסביבות ${hc.hour}:00. אימון באותה שעה ובאותו מקום הופך להרגל מהר יותר (Kaushal & Rhodes 2015).</p></div>` : '';
+  return hl + habitCheckInner();
+}
+function habitCheckInner() {
   const h = S.habitCheck = S.habitCheck || [], last = h[h.length - 1];
   if (S.sessions.length < 8 || (last && daysAgo(last.d) < 30)) return h.length ? `<div class="card"><h3>🧠 כמה ההרגל אוטומטי</h3><p class="small">${h.map(x => `${x.d.split('-').reverse().slice(0, 2).join('/')}: <b>${x.v.toFixed(1)}</b>/5`).join(' · ')}. נבדק פעם בחודש (Gardner 2012).</p></div>` : '';
   return `<div class="card" id="habitCheck"><h3>🧠 בדיקת הרגל חודשית</h3><p class="small">4 משפטים, 1 = לא נכון, 5 = נכון מאוד. ככה רואים אם האימון הופך להרגל (Gardner 2012).</p>
