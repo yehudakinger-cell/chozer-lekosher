@@ -243,6 +243,8 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.80: low energy today: one line about eating (ACSM 2016 nutrition stand: carbs 1-4 h before training)
+  if (ci && ci.energy === 'low' && kind === 'strength') ch.push({ t: 'אנרגיה נמוכה: משהו קטן לאכול', why: 'בננה, פרוסה עם משהו או תמר, שעה-שעתיים לפני האימון, נותנים דלק לשרירים (ACSM 2016). אכלת מעט היום? זה כנראה הסיבה.' });
   // v3.78: taper before the gibush: about half the sets, same reps; the last 2 days only a short session
   if (kind === 'strength' && typeof taperOn === 'function' && taperOn()) {
     const n = gibDays();
@@ -355,7 +357,7 @@ function adaptRun(rb, ci) {
     const wk1 = back.some(x => daysAgo(x.healed) < 7), f = wk1 ? 0.6 : 0.8;
     o.phases.forEach(p => { if (p.k === 'run' && p.s) p.s = Math.round(p.s * f / 30) * 30; if (wk1 && p.k === 'fast') { Object.assign(p, { k: 'run', s: p.s || 90, n: 'ריצה קלה (במקום מהיר)' }); delete p.m; } });
     o.noTT = true; o.tt = undefined; o.phases = o.phases.map(p => p.tt ? { k: 'run', s: 600, n: 'ריצה קלה (המבחן נדחה)' } : p);
-    ch.push({ t: `חזרה הדרגתית לריצה (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: `אחרי פציעה ברגל: ${Math.round(f * 100)}% מזמן הריצה${wk1 ? ', בלי קטעים מהירים' : ''}, ובלי מבחנים עד שהשבועיים נגמרים.` });
+    ch.push({ t: `חזרה הדרגתית לריצה (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: `אחרי פציעה ברגל: ${Math.round(f * 100)}% מזמן הריצה${wk1 ? ', בלי קטעים מהירים' : ''}, ובלי מבחנים עד שהשבועיים נגמרים.${wk1 ? ' לפני הריצה הראשונה: 30 דקות הליכה מהירה בלי כאב, ו-10 קפיצות קטנות על הרגל שנפצעה בלי כאב (Warden 2014). כואב? עוד כמה ימים של הליכה.' : ''}` });
   }
   if (staged.length) {
     const s = Math.min(...staged.map(p => p.stage)), f = s === 3 ? 0.5 : 0.8;

@@ -534,7 +534,7 @@ function schedEditor() {
 }
 function schedSummary() {
   const s = S.profile.sched.filter(x => x === 'S').length, r = S.profile.sched.filter(x => x === 'R').length;
-  return `${s} ימי כוח, ${r} ימי ריצה, ${7 - s - r} ימי מנוחה.` + (s + r > 5 ? ' זה הרבה לחזרה אחרי הפסקה. שקול להוריד יום.' : '') + (s < 2 ? ' מומלץ לפחות 2 ימי כוח.' : '') + (S.profile.sched.some((x, i) => x === 'S' && S.profile.sched[(i + 1) % 7] === 'S') ? ' יש ימי כוח רצופים: אותם שרירים צריכים 48 שעות. עדיף יום ריצה או מנוחה ביניהם.' : '');
+  return `${s} ימי כוח, ${r} ימי ריצה, ${7 - s - r} ימי מנוחה.` + (s + r > 5 ? ' זה הרבה לחזרה אחרי הפסקה. שקול להוריד יום.' : '') + (s < 2 ? ' מומלץ לפחות 2 ימי כוח.' : '') + (s + r >= 7 ? ' אין אף יום מנוחה: מומלץ לפחות יום אחד בשבוע בלי אימון, הוא מוריד פציעות עומס (Brenner 2016).' : '') + (S.profile.sched.some((x, i) => x === 'S' && S.profile.sched[(i + 1) % 7] === 'S') ? ' יש ימי כוח רצופים: אותם שרירים צריכים 48 שעות. עדיף יום ריצה או מנוחה ביניהם.' : '');
 }
 function wireSched(root, onChange) {
   $$('.day[data-i]', root).forEach(b => b.onclick = () => {
@@ -937,7 +937,7 @@ function buildStrength() {
   if (H.back) {
     const hold = [0, 20, 30, 40, 45][ph], reps = [0, 5, 6, 8, 8][ph];
     it.push(
-      { ex: 'curlup', sec: K, reps, sets: 1, rest: 10, note: 'כל חזרה: החזקה של 8 שניות.' },
+      { ex: 'curlup', sec: K, reps, sets: 1, rest: 10, note: 'כל חזרה: החזקה של 8 שניות.' + (new Date().getHours() < 9 ? ' קמת לפני פחות משעה? מדלגים על התרגיל הזה: בבוקר הדיסקים מלאים נוזל ורגישים לכפיפה (Snook 1998).' : '') },
       { ex: 'sideplank', sec: K, secs: hold, sets: 1, sides: true, rest: 10 },
       { ex: 'birddog', sec: K, reps: Math.max(4, reps - 1), sets: 1, rest: 10, note: 'כל חזרה: החזקה של 8 שניות.' }
     );
@@ -1066,7 +1066,7 @@ function buildRun() {
   if (tt) return {
     kind: 'elite', type: 'tt', tt, title: `מבחן ${tt} מ׳`,
     desc: `חימום של 10 דקות, ואז ${tt} מטר הכי מהר שאפשר. קצב שווה: מי שפותח מהר מדי מאט בסוף ומפסיד זמן (Abbiss 2008). את 200 המטרים האחרונים נותנים הכל. ה-GPS עוצר את השעון בדיוק ב-${tt} מ׳. עדיף מסלול שטוח.`,
-    phases: [WU, { k: 'run', s: 300, n: 'ריצה קלה לחימום' }, { k: 'walk', s: 60, n: 'מתכוננים' }, { k: 'fast', m: tt, s: Math.round(tt / 3.6), tt: true, n: `מבחן ${tt} מ׳: הכי מהר שאפשר`, say: `מבחן ${tt} מטר. צא!` }, { k: 'walk', s: 300, n: 'שחרור: הליכה' }]
+    phases: [WU, { k: 'run', s: 300, n: 'ריצה קלה לחימום' }, { k: 'fast', s: 15, n: 'האצה קצרה', i: 1, of: 3 }, { k: 'walk', s: 45, n: 'הליכה' }, { k: 'fast', s: 15, n: 'האצה קצרה', i: 2, of: 3 }, { k: 'walk', s: 45, n: 'הליכה' }, { k: 'fast', s: 15, n: 'האצה קצרה', i: 3, of: 3 }, { k: 'walk', s: 60, n: 'מתכוננים' }, { k: 'fast', m: tt, s: Math.round(tt / 3.6), tt: true, n: `מבחן ${tt} מ׳: הכי מהר שאפשר`, say: `מבחן ${tt} מטר. צא!` }, { k: 'walk', s: 300, n: 'שחרור: הליכה' }]
   };
   const k = runsInPhase(), rot = (fbOn() ? FB_ROTATION : RUN_ROTATION)[ph], step = Math.floor(k / rot.length);
   let type = rot[k % rot.length], guard = '';
@@ -1111,6 +1111,7 @@ function buildRun() {
     const cd = phs.pop(); phs.push(...reps(4, { s: 20, n: 'האצה: מהיר ורגוע, לא ספרינט מלא' }, { k: 'walk', s: 60, n: 'הליכה' }), cd);
     desc += ' בסוף: 4 האצות של 20 שניות. הן משפרות את חיסכון הריצה בלי לעייף (Paavolainen 1999).';
   }
+  if (heatNow()) guard += ' חם עכשיו: עדיף לרוץ בבוקר או בערב. אם רצים עכשיו: מים לפני, צל, ולהאט. סחרחורת או בחילה = עוצרים (Casa 2015).';
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
 // v3.78: a long easy run is split after 5 minutes, so the voice can give one cadence cue (Heiderscheit 2011)
@@ -1120,6 +1121,7 @@ function drinkSplit(phs) {
   return out;
 }
 function cadSplit(s, n) { return s <= 600 ? [{ k: 'run', s, n }] : [{ k: 'run', s: 300, n }, { k: 'run', s: s - 300, n, say: 'טיפ: צעדים קצרים ומהירים יותר, כאילו הקרקע חמה. זה מוריד עומס מהברכיים.' }]; }
+function heatNow() { const d = new Date(), m = d.getMonth(), h = d.getHours(); return m >= 5 && m <= 8 && h >= 11 && h < 16; }
 function longestRunMin(days) { return S.sessions.filter(s => s.type === 'run' && s.runType !== 'ruck' && !(s.gps && s.gps.walk) && daysAgo(s.date) <= days).reduce((m, s) => Math.max(m, s.mins || 0), 0); }
 // v3.57: the walk alone is not a warm-up. After it: 90 s of running drills, and for a leg injury
 // (active, returning or in its 6 prevention weeks) 90 s of that area's prevention exercises.
@@ -1286,7 +1288,8 @@ function renderStep() {
   let body;
   if (isTest) {
     const prev = it.test === 'pull' ? bestPull() : it.test === 'row' ? bestRow() : bestPush();
-    body = `<div class="banner good center">מקסימום חזרות נקיות. שיא קודם: <b>${prev}</b></div>
+    const std = it.test === 'pull' ? 'נספר רק: מתלייה עם ידיים ישרות, עד סנטר מעל המוט, בלי נדנוד.' : it.test === 'push' ? 'נספר רק: גוף ישר, חזה עד גובה אגרוף מהרצפה, ויישור מלא של הידיים למעלה.' : '';
+    body = `<div class="banner good center">מקסימום חזרות נקיות. שיא קודם: <b>${prev}</b>${std ? `<br><span class="small">${std} ככה המבדקים ניתנים להשוואה.</span>` : ''}</div>
       ${counterHtml(0)}
       <p class="center small">לחץ + אחרי כל חזרה, או כוון את המספר בסוף.</p>
       <button class="btn primary" id="doneSet">✓ סיימתי: <span id="cvb">0 חזרות</span></button>`;
@@ -1930,7 +1933,14 @@ function loadSpike() {
   const chronic = base.reduce((a, b) => a + b, 0) / 3;
   return acute > chronic * 1.5 ? { r: acute / chronic } : null;
 }
+function hoursOverAge() {
+  const a = age(); if (a == null || a >= 19) return null;
+  const h = S.sessions.filter(s => daysAgo(s.date) < 7).reduce((m, s) => m + (s.mins || 0), 0) / 60;
+  return h > a ? { h, a } : null;
+}
 function loadBanner() {
+  const ho = hoursOverAge();
+  if (ho) return `<div class="banner small"><b>⚠ ${ho.h.toFixed(1)} שעות אימון השבוע</b><br>בגיל ${ho.a}, יותר שעות אימון בשבוע מהגיל בשנים קשור ליותר פציעות עומס (Jayanthi 2015). כדאי יום מנוחה נוסף השבוע.</div>`;
   const s = loadSpike(); if (!s) return '';
   return `<div class="banner small"><b>⚠ עומס גבוה השבוע: פי ${s.r.toFixed(1)} מהרגיל שלך</b><br>קפיצה חדה בעומס ביחס ל-3 השבועות הקודמים קשורה ליותר פציעות (Gabbett 2016). עדיף לא להוסיף אימונים השבוע, והאימונים הבאים כדאי שיהיו קלים.</div>`;
 }
@@ -2022,6 +2032,7 @@ function runCard() {
   const wk = weekKey(new Date()), thisW = runs.filter(([s]) => weekKey(parseDk(s.date)) === wk).reduce((a, [s]) => a + s.gps.dist, 0);
   return `<div class="card"><div class="row sp"><h3>🛰️ ריצות GPS</h3><span class="small muted">השבוע: <b>${fmtKm(thisW)}</b> ק״מ</span></div>
     ${runs.slice(-3).reverse().map(([s, i]) => `<button class="rlast" data-idx="${i}"><b>${esc(s.gps.title || 'ריצה')}</b><span>${fmtKm(s.gps.dist)} ק״מ · ${fmtPace(s.gps.pace)} /ק״מ · ${fmtDur(s.gps.moving)}${Object.values(s.gps.medals || {}).includes(1) ? ' · 🏆' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')}</span></button>`).join('')}
+    <p class="small mt">רצים שמחליפים בין 2 זוגות נעליים נפצעו ב-39% פחות (Malisoux 2015). זוג ישן ללא שימוש? אפשר לשלב.</p>
     <button class="btn mt" id="rstats">📈 סטטיסטיקות, שיאים וכושר</button></div>`;
 }
 const SESSION_NAME = { strength: '💪 כוח', run: '🏃 ריצה', mini: '🛟 5 דקות', test: '📊 מבדק', other: '⚽ ספורט אחר' };
