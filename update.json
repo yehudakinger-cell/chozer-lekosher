@@ -1,13 +1,13 @@
 {
- "v": "3.66",
- "code": 84,
+ "v": "3.67",
+ "code": 85,
  "shell": 2,
  "notes": [
-  "בבית כתוב עוד כמה זמן המבדק הבא, ובלחיצה: באיזה יום ומה עושים בו"
+  "אריחים שנראים כמו כפתורים עושים עכשיו משהו: יום שפוספס אפשר לרשום או לסמן כחולה, אימון ביום פותח פרטים, הרצף והשלב מובילים לאימון או למבדק, תגים מראים איך להשיג אותם, ואריחי הריצה בבית פותחים את המסלול. גם אריחי פרטי הריצה והשיאים ניתנים ללחיצה."
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "4949d27cd25374c887731e89a41e8d761fdd04a9a39f9d7a8da86a558bbeeff0",
+  "app.js": "f26e0f9e94461dc4970c25c707a4bc21a59f3ed07b24ddcb042bc87c2ee79a73",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "39bf614b8b340a3355c094db1ecbceb12ed6d0cf51e7bbac0c23dec97554f474",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -21,13 +21,13 @@
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "cf0327cfde288dd7950704b730ec631d6f900b9effc1a1441c08b3453a745bdf",
+  "info.js": "42f543531cfa5ef3dabb7e0df278d46b6f07d1db42e01af902fe7e0b0d62e96f",
   "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "d3e4cc8070ab8e15af7a178dce28ab96dc6f33247d7786c8faef59922a7b00fe",
-  "version.js": "014e06600a277398e6c159adc23b10d6573f986494a9939e68f48417378936da"
+  "version.js": "c7a447e9350dd0e570e150e150b8b1dc4df9f5821a858285fb5da53e95de2508"
  }
 }

@@ -584,6 +584,8 @@ function tipIdx() {
   const n = TIPS.length, d = daysBetween(new Date(2026, 11, 9), new Date()) + tipOff;
   return tipOrder(Math.floor(d / n) + 3)[((d % n) + n) % n];
 }
+// v3.67: today's run as the home card shows it, so its tiles and the "today" tag can open the full sheet
+let homeRun = null;
 function renderHome() {
   const p = S.profile, today = new Date(), tk = dk(today);
   const type = p.sched[today.getDay()];
@@ -611,6 +613,7 @@ function renderHome() {
   }
 
   let todayCard, todayRun = null;
+  homeRun = null;
   const testToday = tl <= 0 && type === 'S' && !doneToday;
   if (doneToday && !testToday) {
     let nx = null;
@@ -627,6 +630,7 @@ function renderHome() {
     // v3.57 "today's run": what you run today, adapted to injuries already, before pressing start
     const rb0 = buildRun(), ad = adaptRun(rb0, defaultCI()), rb = ad.block ? rb0 : ad.rb;
     todayRun = { rb, ch: ad.ch, block: !!ad.block };
+    homeRun = todayRun;
     if (ad.block) todayCard = `<span class="tag blue">🏃 הריצה של היום</span><h2 class="mt">היום בלי ריצה</h2><p><b>${esc(ad.ch[0].t)}.</b> ${esc(ad.ch[0].why)}</p><p class="small">בלחיצה למטה: אימון כוח בלי רגליים במקום, או מנוחה.</p>`;
     else todayCard = `<span class="tag blue">🏃 הריצה של היום${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${esc(rb.title)}${rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : ''}</h2><p>${esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
       ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
@@ -697,10 +701,10 @@ function renderHome() {
   if ($('#test')) $('#test').onclick = () => preStart('test');
 }
 // Log a workout done elsewhere (gym, friends, PE class) so the chain reflects reality.
-function logOtherWorkout() {
+function logOtherWorkout(pre) {
   const types = [['strength', '💪 כוח'], ['run', '🏃 ריצה'], ['other', '⚽ ספורט אחר / שיעור ספורט']];
   const dayOpts = [0, 1, 2, 3, 4, 5, 6].map(n => { const d = addDays(new Date(), -n); return [dk(d), n === 0 ? 'היום' : n === 1 ? 'אתמול' : `יום ${DAYNAMES[d.getDay()]}`]; });
-  let type = 'other', date = dk(), mins = 30;
+  let type = 'other', date = typeof pre === 'string' && dayOpts.some(o => o[0] === pre) ? pre : dk(), mins = 30;
   modal(`<h2>לרשום אימון</h2><p>התאמנת עם חברים, בחדר כושר או בשיעור ספורט? זה נחשב, והרצף צריך לדעת.</p>
     <label class="f">מה עשית?</label><div id="lt">${types.map(([k, t]) => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${t}</button>`).join('')}</div>
     <label class="f">מתי?</label><div id="ld">${dayOpts.map(([k, t]) => `<button class="chip ${k === date ? 'on' : ''}" data-d="${k}">${t}</button>`).join('')}</div>
@@ -1721,7 +1725,7 @@ function renderProgress() {
     ${runCard()}
     ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
-    <div class="card"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-25).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}</div>
+    <div class="card" id="histCard"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-25).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}</div>
     <button class="btn" id="testNow">📊 לעשות מבדק עכשיו</button>
   </div>`;
   wireProgressCoach();
@@ -1742,7 +1746,7 @@ function eliteCard() {
     r.t2k ? row('2000 מ׳', cur.t2k > 0 && cur.t2k <= r.t2k, `<b>${cur.t2k ? fmtDur(cur.t2k) : '—'}</b> / ${fmtDur(r.t2k)}`, 't2k') : ''
   ].join('');
   const G_ = ELITE_GOAL;
-  return `<div class="card"><h3>🎖️ הדרך לכושר קרבי עילית</h3>
+  return `<div class="card" id="eliteCard"><h3>🎖️ הדרך לכושר קרבי עילית</h3>
     <div class="phases">${ELITE.map(e => `<div class="${e.n < ph ? 'done' : e.n === ph ? 'cur' : ''}"><b>${e.n}</b><span>${e.name}</span></div>`).join('')}</div>
     <p class="small mt"><b style="color:var(--text)">עכשיו: ${ELITE[ph - 1].name}.</b> <span class="goal">${ELITE[ph - 1].goal}</span></p>
     <p class="small">כל תחום מתקדם לבד: <b style="color:var(--text)">כוח בשלב ${strPhase()}, ריצה בשלב ${runPhase()}</b>. הדרגה כאן עולה כששניהם עומדים בדרישות.</p>
