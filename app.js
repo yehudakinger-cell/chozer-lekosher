@@ -739,7 +739,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${weekPlanBanner()}${fatigueBanner()}${bodyBanner()}${whyBanner()}${copingBanner()}${hardBanner()}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${weekPlanBanner()}${restartBanner()}${streak7Banner()}${fatigueBanner()}${bodyBanner()}${whyBanner()}${copingBanner()}${hardBanner()}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -2015,6 +2015,16 @@ function whyBanner() {
   if (!S.flags.whyAt) { S.flags.whyAt = dk(); return ''; }
   return `<div class="banner small" id="whyB"><b>ה"למה" שלך, לפני חודש:</b> ${esc(w)}<br><span class="small">זה עדיין נכון? מטרה שבאה ממך שומרת על אימונים לאורך זמן (Teixeira 2012).</span>
     <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="whyOk">עדיין נכון</button><button class="btn small ghost" id="whyEdit">לעדכן</button></div></div>`;
+}
+function streak7Banner() {
+  const ds = new Set(S.sessions.map(s => s.date));
+  for (let i = 1; i <= 7; i++) if (!ds.has(dk(addDays(new Date(), -i)))) return '';
+  return `<div class="banner small"><b>7 ימים ברצף עם אימון</b><br>יום מנוחה מלא בשבוע נותן לגוף להתאושש ולהתחזק. בלעדיו העייפות מצטברת (Meeusen 2013).</div>`;
+}
+function restartBanner() {
+  const last = S.sessions.map(s => s.date).sort().pop();
+  if (!last || daysAgo(last) < 4 || daysAgo(last) > 30 || S.sessions.some(s => s.date === dk())) return '';
+  return `<div class="banner small"><b>${daysAgo(last)} ימים מהאימון האחרון</b><br>להתחיל קטן: גם 5 דקות נחשבות. צעד ראשון קטן מחזיר את ההרגל (Lally 2010).</div>`;
 }
 function loadBanner() {
   const ho = hoursOverAge();

@@ -1,16 +1,16 @@
 {
- "v": "3.84",
- "code": 102,
+ "v": "3.85",
+ "code": 103,
  "shell": 2,
  "notes": [
-  "שאלון בריאות, בדיקת החלמה, חזרה אחרי מכה בראש, תכנון שבועי ועוד"
+  "מבדק אתמול מקל, יום מנוחה אחרי 7 ימים, חזרה אחרי הפסקה, 7 טיפים מחקריים"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "6159fa3660921da978e891989231f9719662aaad9d9890facc9615e84d7c1aab",
+  "app.js": "712d7005bdef3997c9c08458efcafc0db57903002596c3b3cc75486aaac30079",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "4069962b1e60258ac6b759fd7b452cb2f89ce7ba0faa8a2ddb848afe719017db",
-  "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
+  "coach.js": "b7810eb40f6543ef35a68dabdd22c121e7a06c097299ca6fb3394f2123b189a4",
+  "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "7e5bc34f824dcaffe462f58580fab2efb9095447ef6dc51cce4151a519c64356"
+  "version.js": "a1e4004074899a35771898b80c9779dcae9381aedaa6442aedcf8f6546f57091"
  }
 }

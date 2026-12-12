@@ -243,6 +243,12 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.85: a max test yesterday = one set less on the main lifts (max efforts need ~48 h; McLester 2003)
+  if (kind === 'strength' && S.sessions.some(s => s.date === yk && s.type === 'test') && !S.sessions.some(s => s.date === yk && s.type === 'strength')) {
+    let hit = false;
+    out.forEach(x => { if (['pullup', 'pushup', 'negative'].includes(x.ex) && x.sets > 1) { x.sets--; x.amrap = false; hit = true; } });
+    if (hit) ch.push({ t: 'מבדק אתמול: מתח ושכיבות עם סט אחד פחות', why: 'מבדק הוא מאמץ מקסימלי. השרירים צריכים כ-48 שעות להתאושש ממנו (McLester 2003).' });
+  }
   // v3.84: graded return after a head injury (concussion consensus, Patricios 2023: step by step, no max efforts)
   { const hd = injuries().find(x => x.healed && x.area === 'head' && daysAgo(x.healed) < 6);
     if (hd && kind === 'strength') { out.forEach(x => { if (isMain(x) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; } }); out = out.filter(x => !['broadjump', 'nordic', 'bearcrawl'].includes(x.ex)); ch.push({ t: 'חזרה אחרי מכה בראש: בלי מאמץ מקסימלי', why: 'חוזרים בשלבים: כל שלב לפחות 24 שעות בלי תסמינים (Patricios 2023). כאב ראש או סחרחורת חוזרים? עוצרים וחוזרים שלב.' }); } }
