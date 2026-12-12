@@ -249,6 +249,8 @@ function testInfoModal() {
 function testDaysLeft() {
   const t = S.tests[S.tests.length - 1]; if (!t) return 0;
   const age = daysBetween(parseDk(t.date), new Date());
+  if (typeof afterIllness === 'function' && afterIllness()) return Math.max(1, 14 - age);
+  { const lastS = S.sessions.filter(s => s.type === 'strength').map(s => s.date).sort().pop(); if (lastS && daysAgo(lastS) >= 28 && age >= 28) return 0; }
   // v3.78: a workout set well above the test (3+ pull-ups or 5+ push-ups) after a week = test now, targets are lagging
   if (age >= 7 && typeof bestSetEver === 'function' && (bestSetEver('pullup') >= (t.pull || 0) + 3 || bestSetEver('pushup') >= (t.push || 0) + 5)) return 0;
   return 14 - age;
@@ -723,7 +725,7 @@ function renderHome() {
       <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
-      ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר. הליכה קלה מותרת ואפילו טובה: היא לא פוגעת בהתאוששות (Saint-Maurice 2020).</p>`
+      ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר. הליכה קלה מותרת ואפילו טובה: היא לא פוגעת בהתאוששות (Saint-Maurice 2020).${(S.health || {}).back ? ' לגב: 30 דקות הליכה היום. תוכנית הליכה הורידה כמעט בחצי את חזרת כאבי הגב (Pocovi 2024).' : ''}</p>`
       : `<span class="tag gray">היום · מנוחה</span><h2 class="mt">יום מנוחה + עוגן של 2 דקות</h2><p>השרירים נבנים במנוחה. אבל ${esc(p.when)} עושים 2 דקות של עוגן: קיצור כף רגל ומתיחת כופף ירך. ככה הטריגר קורה כל יום וההרגל נבנה מהר יותר, גם עם 3 אימונים בשבוע.</p>`;
   }
   const restAnchor = type === '-' && !doneToday && !anchorToday;
@@ -964,7 +966,7 @@ function buildStrength() {
       { ex: 'deadbug', sec: M, reps: tgt('deadbug', 8), sets: n, rest: 30 }
     );
     // Nordic hamstring: small eccentric dose, about half the hamstring injuries in a meta-analysis (van Dyk 2019).
-    if (ph >= 2) it.push({ ex: 'nordic', sec: M, reps: Math.min(6, 3 + Math.floor(S.sessions.filter(s => s.log && s.log.nordic).length / 4)), sets: 2, rest: 90, note: 'מוסיפים חזרה אחת רק כל 4 אימונים, כדי שהירך האחורית תספיק להסתגל.' });
+    if (ph >= 2) { const nd = S.sessions.filter(s => s.log && s.log.nordic).length; it.push({ ex: 'nordic', sec: M, reps: Math.min(6, 3 + Math.floor(nd / 4)), sets: nd < 2 ? 1 : 2, rest: 90, note: nd < 2 ? 'סט אחד בפעמיים הראשונות: החשיפה הראשונה לירידה איטית גורמת לרוב הכאב למחרת, ואחריה הגוף מוגן (McHugh 2003).' : 'מוסיפים חזרה אחת רק כל 4 אימונים, כדי שהירך האחורית תספיק להסתגל.' }); }
     if (H.feet) it.push({ ex: 'calf', sec: M, reps: tgt('calf', 12), sets: n, rest: 30 }, { ex: 'shortfoot', sec: M, reps: tgt('shortfoot', 8), sets: 1, rest: 10 });
     else if (ph >= 2 && S.profile.sched.includes('R') && EX.soleus) it.push({ ex: 'soleus', sec: M, reps: tgt('soleus', 12), sets: 2, rest: 30, note: 'שריר הסוליוס סופג את רוב העומס בריצה (Bohm 2021). ברך כפופה, עולים על האצבעות.' });
   } else {
@@ -1030,7 +1032,8 @@ const RUN_ROTATION = { 2: ['easy', 'i400', 'strides', 'fartlek'], 3: ['easy', 'i
 // Loaded march: start near 10% of body weight for 30 min; each march adds either 1 kg or 5 min, never both
 // (Orr 2010; Knapik 2012). Capped at 20% of body weight under 18, 30% from 18, and 75 minutes.
 function ruckPlan() {
-  const n = S.sessions.filter(s => s.type === 'run' && s.runType === 'ruck' && !s.partial).length;
+  const rk = S.sessions.filter(s => s.type === 'run' && s.runType === 'ruck' && !s.partial), lastR = rk.map(s => s.date).sort().pop();
+  const n = Math.max(0, rk.length - (lastR && daysAgo(lastR) >= 28 ? 4 : 0));
   const bw = S.profile.weight || 60, kg0 = Math.max(4, Math.round(bw * 0.1)), kgMax = Math.round(bw * (adult() ? 0.3 : 0.2));
   const kg = Math.min(kgMax, kg0 + Math.ceil(n / 2)), min = Math.min(75, 30 + 5 * Math.floor(n / 2));
   return { kg, min, n };
@@ -1094,7 +1097,7 @@ function buildRun() {
   else if (type === 'i400') { const n = ph === 2 ? 4 : ph >= 4 ? 8 : 6; phs = [WU, { k: 'run', s: 480, n: 'ריצה קלה לחימום' }, { k: 'fast', s: 15, n: 'האצה קצרה לחימום' }, { k: 'walk', s: 45, n: 'הליכה' }, { k: 'fast', s: 15, n: 'האצה קצרה לחימום' }, { k: 'walk', s: 60, n: 'הליכה' }, ...reps(n, { m: 400, s: 110, n: '400 מ׳ בקצב היעד ל-2000' }, { k: 'walk', s: 90, n: 'הליכה' }), CD]; desc = `${n} × 400 מ׳ מהיר עם 90 שניות הליכה. ה-GPS מודד כל קטע.`; }
   else if (type === 'tempo') { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה' }, ...reps(2, { s: 480, n: 'טמפו: נוח-קשה, משפטים קצרים בלבד' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = '2 × 8 דקות בקצב "נוח-קשה". מעלה את הקצב שאפשר להחזיק לאורך זמן.'; }
   else if (type === 'ruck') { const r = ruckPlan(); desc0 = 'גרביים סינטטיות או צמר ונעליים מוכרות: שלפוחיות הן הפציעה הנפוצה ביותר במסעות (Knapik 1995). '; phs = [{ k: 'walk', s: 300, n: 'חימום: הליכה רגילה' }, { k: 'walk', s: r.min * 60, n: `מסע: תיק של ${r.kg} ק״ג, הליכה מהירה`, say: 'מסע. הליכה מהירה, בלי לרוץ.' }, { k: 'walk', s: 180, n: 'שחרור: הליכה איטית' }]; desc = `${r.min} דקות הליכה מהירה עם תיק של ${r.kg} ק״ג (בקבוקי מים או ספרים, גבוה בתיק). כל מסע מוסיף קילו או 5 דקות, לא את שניהם.`; }
-  else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${ph <= 2 ? 'מותר הפסקת הליכה של דקה כל 10 דקות: אותו זמן סיום ופחות כאבי שרירים (Hottenrott 2016). ' : ''}${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
+  else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${m >= 60 ? 'ריצה של שעה ומעלה: ארוחה קלה עם פחמימות שעה-שעתיים לפני, ומים (Burke 2011). ' : ''}${ph <= 2 ? 'מותר הפסקת הליכה של דקה כל 10 דקות: אותו זמן סיום ופחות כאבי שרירים (Hottenrott 2016). ' : ''}${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
   else if (type === 'sprint' || type === 'rsa') ({ phs, desc } = fbRunPhases(type, WU, CD));
   else if (type === 'i800') { const n8 = Math.min(8, 5 + Math.floor(step / 3)); phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(n8, { m: 800, s: 210, n: '800 מ׳ מהיר' }, { k: 'run', s: 120, n: 'ריצה קלה מאוד' }), CD]; desc = n8 + ' × 800 מ׳ מהיר עם 2 דקות ריצה קלה. האימון הכי ישיר לשיפור ה-2000.'; }
   else { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה לחימום' }, ...reps(growthSpurt() ? 5 : 8, { s: 20, n: 'ספרינט בעלייה', say: 'עלייה! ספרינט' }, { k: 'walk', s: 90, n: 'ירידה בהליכה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = (growthSpurt() ? '5 ספרינטים (פחות בזמן גדילה מהירה)' : '8 ספרינטים') + ' של 20 שניות בעלייה. כוח ברגליים, כמו בחולות בגיבוש.'; }
@@ -1315,7 +1318,7 @@ function renderStep() {
       <button class="btn primary" id="doneSet">✓ עשיתי <span id="cvb">${repsWord(R)}</span></button>`;
   } else {
     // v3.61: the clock starts by itself after a short count-in (it was easy to forget the start button)
-    body = `${ringWrap(`<div class="timer" id="tv">${fmt(it.secs)}</div>`)}
+    body = `${ringWrap(`<div class="timer" id="tv">${fmt(it.secs)}</div>`)}${['plank', 'sideplank', 'wallsit', 'copenhagen', 'hang', 'carry'].includes(it.ex) ? '<p class="center small muted" style="margin:4px 0">נושמים רגיל לאורך כל ההחזקה, בלי לעצור נשימה.</p>' : ''}
       <div class="center small acc" id="prep" aria-live="polite"></div>
       <div class="row" style="gap:8px"><button class="btn primary grow" id="startT">▶ עכשיו</button><button class="btn grow" id="holdT">⏸ רגע</button><button class="btn ghost grow" id="doneSet">✓ סיימתי</button></div>`;
   }
@@ -1426,6 +1429,8 @@ function completeSet(value, confirmed) {
   }
   W.hist.push(h);
   vib(40);
+  if (it.reps && !it.test && !h.noLog) { const prevBest = S.sessions.reduce((m, s) => s.log && s.log[it.ex] && s.log[it.ex].length ? Math.max(m, ...s.log[it.ex]) : m, 0), lg = W.log[it.ex] || [], v = lg[lg.length - 1];
+    if (prevBest >= 3 && v > prevBest && !(W.pbSaid || {})[it.ex]) { (W.pbSaid = W.pbSaid || {})[it.ex] = 1; toast(`🏆 שיא אישי בסט: ${v} ${EX[it.ex].name}!`, 3000); } }
   // v3.76: a big gap between the sides (both logged, no injury): kept for the finish screen
   if (st.side === 'צד שמאל' && h.rv != null && !it.weak && Math.max(h.rv, value) >= 5 && Math.abs(h.rv - value) / Math.max(h.rv, value) > 0.15) (W.asym = W.asym || {})[it.ex] = { r: h.rv, l: value };
   if (W.i >= W.steps.length - 1) { finishWorkout(false); return; }
@@ -1501,7 +1506,7 @@ function renderRest(secs, note) {
   }, 150);
   W.int = id;
   $('#plus').onclick = () => { end += 15000; total = Math.max(total, (end - Date.now()) / 1000); };
-  $('#skip').onclick = () => { stopTimer(); renderStep(); };
+  $('#skip').onclick = () => { stopTimer(); W.restSkips = (W.restSkips || 0) + 1; if (W.restSkips === 3) toast('מנוחה מלאה בין סטים = יותר חזרות ויותר כוח (Schoenfeld 2016). שווה לחכות.', 3500); renderStep(); };
   $('#undo').onclick = () => { stopTimer(); undoLast(); };
 }
 // Shared "pain" safety message for strength and run.

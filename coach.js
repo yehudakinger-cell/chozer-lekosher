@@ -243,6 +243,12 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.83: back after 3+ weeks without strength: targets ~15% lower for this workout (strength fades after weeks off)
+  { const lastS = S.sessions.filter(s => s.type === 'strength').map(s => s.date).sort().pop();
+    if (kind === 'strength' && lastS && daysAgo(lastS) >= 21) {
+      out.forEach(x => { if (isMain(x) && x.reps && x.reps > 2 && !x.kg) x.reps = Math.max(1, Math.round(x.reps * 0.85)); });
+      ch.push({ t: `${daysAgo(lastS)} ימים בלי כוח: יעדים נמוכים ב-15%`, why: 'אחרי כמה שבועות בלי אימון הכוח יורד קצת, וחוזר מהר. מתחילים מעט מתחת ובונים שוב (Mujika & Padilla 2000).' });
+    } }
   // v3.81: pulling well behind pushing in the last 7 days = one more pulling set today (balanced shoulders; Cools 2007)
   if (kind === 'strength' && typeof weekSets === 'function') {
     const w = weekSets(), pl = w['גב (משיכה)'], ps = w['חזה וכתפיים (דחיפה)'];

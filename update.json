@@ -1,15 +1,15 @@
 {
- "v": "3.82",
- "code": 100,
+ "v": "3.83",
+ "code": 101,
  "shell": 2,
  "notes": [
-  "שיפורים 61-70: סטים של חזרה אחת, רק באימון, הזזת תזכורת, מבחן ריצה ברגליים רעננות"
+  "שיפורים 71-80: הליכה לגב, נורדי הדרגתי, חזרה אחרי הפסקה, נשימה בהחזקות, שיא בסט"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "822cc44743d581fcee1f0784df7aa67580750be68898467cee415daa7aa6163e",
+  "app.js": "30d0bedaa8aa720cc5d3e72bbad194a791b0c9781a81e18714f06f82c3b49ad7",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "1577ce29d300d19064320d19e2cca51066b8122ac4c8a5f84364838057a49539",
+  "coach.js": "d2ce4c9292aee5c2f9d6ccbf4f67dd2c331cfc63517e912f3596d82442f86a5e",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "ad5c78f569a2f863035af87bc9878f876ebea29f83d3e60e7e1432f80f81ae55"
+  "version.js": "9ec7c292e4395fe360ae3b03a332e94d160a7fb6e3e1774330092018575ae3ad"
  }
 }
