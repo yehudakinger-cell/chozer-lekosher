@@ -1,15 +1,15 @@
 {
- "v": "3.67",
- "code": 85,
+ "v": "3.68",
+ "code": 86,
  "shell": 2,
  "notes": [
-  "אריחים שנראים כמו כפתורים עושים עכשיו משהו: יום שפוספס אפשר לרשום או לסמן כחולה, אימון ביום פותח פרטים, הרצף והשלב מובילים לאימון או למבדק, תגים מראים איך להשיג אותם, ואריחי הריצה בבית פותחים את המסלול. גם אריחי פרטי הריצה והשיאים ניתנים ללחיצה."
+  "סיבת פספוס כבר לא משנה את התוכנית לבד: לימודים, חוסר זמן או עייפות מציעים שינוי ושואלים כן או לא. אימונים קצרים או שבוע קל שפעילים מופיעים בבית עם כפתור להחזיר לרגיל."
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "f26e0f9e94461dc4970c25c707a4bc21a59f3ed07b24ddcb042bc87c2ee79a73",
+  "app.js": "08c30d57c18e868eacffc7ee43b415a45d1d6a8daf081628e93146c019013a34",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "39bf614b8b340a3355c094db1ecbceb12ed6d0cf51e7bbac0c23dec97554f474",
+  "coach.js": "916d357f0d4b5716178e688ba3fd6b377a4b02c5d2ee1d0a47798748acd4d111",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "d3e4cc8070ab8e15af7a178dce28ab96dc6f33247d7786c8faef59922a7b00fe",
-  "version.js": "c7a447e9350dd0e570e150e150b8b1dc4df9f5821a858285fb5da53e95de2508"
+  "version.js": "9e8fef36fdf6c49b0854293b95e8fa57ab7f2afad87756a861d7d56890f12d76"
  }
 }

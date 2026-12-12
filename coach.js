@@ -549,7 +549,8 @@ function onSkipReason(k, v) {
   c.skips.push({ d: k, v });
   const n = c.skips.filter(s => s.v === v && daysAgo(s.d) <= 30).length;
   const out = [];
-  const finish = () => { save(); syncReminder(); render(); if (out.length) showChanges(out); };
+  let prop = null; // v3.68: a change to the plan is a question with yes / no, not a decision made for you
+  const finish = () => { save(); syncReminder(); render(); if (prop) askChange(prop, out); else if (out.length) showChanges(out); };
   if (v === 'sick' || v === 'pain') {
     if (!c.excused.includes(k)) c.excused.push(k);
     out.push({ t: 'היום ההוא לא נחשב פספוס', why: v === 'sick' ? 'מנוחה כשחולים זו ההחלטה הנכונה. הרצף נשמר. כשחוזרים: יום-יומיים קלים.' : 'מנוחה עם כאב זו ההחלטה הנכונה. הרצף נשמר.' });
@@ -568,18 +569,19 @@ function onSkipReason(k, v) {
       return;
     }
   } else if (v === 'time' && n >= 2) {
-    c.shortUntil = plusDays(14); c.shortWhy = 'חוסר זמן חזר פעמיים החודש';
-    out.push({ t: 'לשבועיים: גרסה קצרה של כל אימון', why: 'כשאין זמן, אימון קצר שקורה עדיף על אימון ארוך שלא קורה. מינון קטן שומר על הכוח (Spiering 2021).' });
+    prop = { q: 'לקצר את האימונים לשבועיים?', why: 'חוסר זמן חזר פעמיים החודש. אפשרות: גרסה קצרה של כל אימון (העיקר בלבד, עד 2 סטים). אימון קצר שקורה עדיף על ארוך שלא קורה, ומינון קטן שומר על הכוח (Spiering 2021). אם זה היה חד-פעמי, משאירים כרגיל.',
+      yes: '✂️ כן, לקצר לשבועיים', apply: () => { c.shortUntil = plusDays(14); c.shortWhy = 'חוסר זמן חזר פעמיים החודש'; }, done: 'האימונים מקוצרים לשבועיים. אפשר לבטל בכל רגע מהבית.' };
   } else if (v === 'exams') {
-    c.shortUntil = plusDays(10); c.shortWhy = 'תקופת מבחנים';
-    out.push({ t: 'תקופת מבחנים: אימונים קצרים ל-10 ימים', why: 'אימון קצר גם משפר ריכוז וזיכרון, ושומר על הכוח בלי לקחת זמן מהלימודים.' });
+    prop = { q: 'תקופת מבחנים: לקצר את האימונים?', why: 'אם יש עכשיו תקופה עמוסה, אפשר 10 ימים של אימונים קצרים: העיקר בלבד, עד 2 סטים. זה שומר על הכוח בלי לקחת זמן מהלימודים, ואימון קצר גם משפר ריכוז. אם זה היה יום אחד, משאירים כרגיל.',
+      yes: '✂️ כן, אימונים קצרים ל-10 ימים', apply: () => { c.shortUntil = plusDays(10); c.shortWhy = 'תקופת מבחנים'; }, done: 'אימונים קצרים ל-10 ימים. אפשר לבטל בכל רגע מהבית.' };
+    out.push({ t: 'הלימודים חשובים, וזה בסדר', why: 'פספוס אחד לא שובר את הרצף. העיקר לא לפספס פעמיים ברצף.' });
   } else if (v === 'motiv') {
     out.push(n >= 2
       ? { t: 'בפעם הבאה: רק 2 דקות', why: 'זו הפעם השנייה החודש. חשק לא מגיע לפני האימון, הוא מגיע באמצע. מתחילים 2 דקות ואז מחליטים. רוב הפעמים ממשיכים.' }
       : { t: 'קורה. העיקר: לא פעמיים ברצף', why: 'פספוס אחד לא פוגע בבניית ההרגל (Lally 2010). השני כבר כן.' });
   } else if (v === 'tired' && n >= 2) {
-    c.deloadUntil = plusDays(7); c.deloadWhy = 'עייפות חזרה פעמיים החודש. שבוע קל, ובינתיים כדאי לבדוק את שעת השינה.';
-    out.push({ t: 'שבוע קל: סט אחד פחות', why: c.deloadWhy });
+    prop = { q: 'לעשות שבוע קל?', why: 'עייפות חזרה פעמיים החודש. אפשרות: שבוע של סט אחד פחות בכל תרגיל, כדי שהגוף יתאושש. בינתיים כדאי לבדוק את שעת השינה.',
+      yes: '🪶 כן, שבוע קל', apply: () => { c.deloadUntil = plusDays(7); c.deloadWhy = 'עייפות חזרה פעמיים החודש. שבוע קל, ובינתיים כדאי לבדוק את שעת השינה.'; }, done: 'שבוע קל: סט אחד פחות. אפשר לבטל בכל רגע מהבית.' };
   } else if (v === 'forgot' && n >= 2) {
     c.suggest = { k: 'reminder', d: today() };
     out.push({ t: 'שכחת פעמיים: כדאי להזיז את התזכורת', why: 'תזכורת עובדת כשהיא מגיעה בדיוק כשאפשר להתחיל. יש הצעה בבית.' });
@@ -590,6 +592,28 @@ function onSkipReason(k, v) {
   const wd = parseDk(k).getDay(), sameDay = c.skips.filter(s => daysAgo(s.d) <= 28 && parseDk(s.d).getDay() === wd && s.v !== 'sick').length;
   if (sameDay >= 2) { c.suggest = { k: 'day', wd, d: today() }; out.push({ t: `יום ${DAYNAMES[wd]} חוזר על עצמו`, why: 'פספסת אותו יום פעמיים בחודש. יש הצעה בבית להחליף אותו.' }); }
   finish();
+}
+// v3.68: a proposed change to the plan, with what it does and why, and a clear way to say no
+function askChange(p, out) {
+  modal(`${changesHtml(out, '📋 רשמתי')}<h2>${esc(p.q)}</h2><p>${esc(p.why)}</p>
+    <button class="btn primary mt" id="chY">${p.yes}</button><button class="btn ghost" id="chN">לא, להשאיר את האימונים כרגיל</button>`, m => {
+    $('#chY', m).onclick = () => { p.apply(); save(); syncReminder(); render(); toast(p.done, 3500); };
+    $('#chN', m).onclick = () => { closeModal(); toast('האימונים נשארים כרגיל.', 2500); };
+  });
+}
+// a short or light period that is on: always visible on the home screen, and one tap turns it off
+function modeBanner() {
+  const c = C(), t = today(), dm = k => k.split('-').reverse().slice(0, 2).join('/');
+  const rows = [];
+  if (c.shortUntil && c.shortUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>✂️ <b>אימונים קצרים עד ${dm(c.shortUntil)}</b>${c.shortWhy ? ` (${esc(c.shortWhy)})` : ''}</span><button class="btn small ghost" id="modeShortOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
+  if (c.deloadUntil && c.deloadUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>🪶 <b>שבוע קל עד ${dm(c.deloadUntil)}</b>: סט אחד פחות</span><button class="btn small ghost" id="modeLightOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
+  return rows.length ? `<div class="banner small">${rows.join('<div class="hr"></div>')}</div>` : '';
+}
+function wireModes() {
+  const c = C();
+  if ($('#modeShortOff')) $('#modeShortOff').onclick = () => { c.shortUntil = null; c.shortWhy = null; save(); render(); toast('האימונים חזרו לאורך הרגיל.', 2500); };
+  // the light week ends yesterday, so the planned one does not come straight back
+  if ($('#modeLightOff')) $('#modeLightOff').onclick = () => { c.deloadUntil = plusDays(-1); save(); render(); toast('השבוע הקל בוטל. הסטים חזרו לרגיל.', 2500); };
 }
 function suggestBanner() {
   const s = C().suggest;

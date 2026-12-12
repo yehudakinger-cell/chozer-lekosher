@@ -650,7 +650,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip" data-info="streak">🔥 רצף <b>${ci.chain}</b></span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -678,7 +678,7 @@ function renderHome() {
     ${injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
-  wireSuggest(); wireStale();
+  wireSuggest(); wireStale(); wireModes();
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
