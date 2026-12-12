@@ -678,3 +678,16 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 /* v3.71: per-exercise goals */
 .exg { margin-top: 10px; }
 .exg .bar { margin-top: 4px; }
+
+/* v3.75: everything you can tap looks tappable. Tiles get a small arrow in the corner and a border,
+   chips and tags a dotted underline, and all of them press in when touched. */
+[role=button]:not(button) { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, filter .12s ease; }
+[role=button]:not(button):active { transform: scale(.96); filter: brightness(1.25); }
+:is(.stat, .lgrid > div, .asum > div, .agrid > div, .rp-sum > div, .badge, .ladder li, .effort li, .phases > div)[role=button] { position: relative; }
+:is(.stat, .lgrid > div, .asum > div, .agrid > div, .rp-sum > div, .badge, .ladder li, .effort li)[role=button]::after {
+  content: ''; position: absolute; top: 50%; inset-inline-end: 8px; width: 6px; height: 6px; margin-top: -3px;
+  border-top: 2px solid currentColor; border-left: 2px solid currentColor; opacity: .45; transform: rotate(-45deg);
+}
+:is(.stat, .lgrid > div, .asum > div, .agrid > div, .rp-sum > div, .badge)[role=button] { box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; }
+:is(.ladder li, .effort li)[role=button] { padding-inline-end: 22px; }
+:is(.tag, .hchip, .card.hero > .tag)[role=button] { text-decoration: underline dotted; text-underline-offset: 3px; }

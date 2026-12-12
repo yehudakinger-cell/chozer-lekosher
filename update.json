@@ -1,9 +1,9 @@
 {
- "v": "3.74",
- "code": 92,
+ "v": "3.75",
+ "code": 93,
  "shell": 2,
  "notes": [
-  "כוח יומיים ברצף: מתח ושכיבות עם סט אחד פחות ובלי סט מקסימלי"
+  "כל מה שלחיץ נראה לחיץ: מסגרת וחץ באריחים, קו מנוקד בצ'יפים"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
-  "style.css": "f5767cd9be5d1f746fbc5ae34bf375d6b2bc543feed935c74fd4a91510cd4c6e",
-  "version.js": "090b5c9be3155987853599ba55baf3f3e24b9ae6d1d91110ca38ff0e9a23d20f"
+  "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
+  "version.js": "db05e053d839bcc87cca50d5b654b9cf085dffd0eacca46354dbbc6616a61966"
  }
 }
