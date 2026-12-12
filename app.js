@@ -922,7 +922,7 @@ function buildStrength() {
   it.push({ ex: 'armcircle', sec: W, secs: 30, sets: 1, rest: 0 });
   if (H.wrist) it.push({ ex: 'wristprep', sec: W, secs: 40, sets: 1, rest: 0 });
   it.push({ ex: 'squat', sec: W, reps: 10, sets: 1, rest: 15 });
-  if (hasBar()) it.push(H.shoulder ? { ex: 'scappull', sec: W, reps: 6, sets: 1, rest: 30, note: SHOULDER_NOTE } : { ex: 'hang', sec: W, secs: 20, sets: 1, rest: 30 });
+  if (hasBar()) it.push(H.shoulder ? { ex: 'scappull', sec: W, reps: 6, sets: 1, rest: 30, note: SHOULDER_NOTE } : { ex: 'hang', sec: W, secs: [0, 20, 30, 40, 45][ph] || 20, sets: 1, rest: 30 });
   // McGill "big 3" before the main work: short holds, fixed dose that grows with the phase.
   if (H.back) {
     const hold = [0, 20, 30, 40, 45][ph], reps = [0, 5, 6, 8, 8][ph];
@@ -938,8 +938,8 @@ function buildStrength() {
   else if (pt.neg) it.push({ ex: 'negative', sec: M, reps: pt.negFixed ? 3 : tgt('negative', pt.negReps), sets: pt.negFixed ? 2 : n, rest: 75, note: H.shoulder ? SHOULDER_NOTE : '' });
   // After 15 tested pull-ups, day A turns heavy: weighted pull-ups for strength; day B stays high-rep toward 30.
   if (hasBar() && testedPull() >= 15 && day === 'A') { const kg = wKg('wpullup', 5); it.push({ ex: 'wpullup', sec: M, reps: 5, sets: 4, rest: 150, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 5 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
-  else if (pt.pull && hasBar()) it.push({ ex: 'pullup', sec: M, reps: tgt('pullup', pt.pullReps), sets: main, rest: 90, amrap: true, note: H.shoulder ? 'בלי קיפינג ובלי נדנוד. כתפיים למטה לפני כל חזרה.' : '' });
-  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 60, amrap: true, note: H.wrist ? WRIST_NOTE : '' });
+  else if (pt.pull && hasBar()) it.push({ ex: 'pullup', sec: M, reps: tgt('pullup', pt.pullReps), sets: main, rest: 120, amrap: true, note: H.shoulder ? 'בלי קיפינג ובלי נדנוד. כתפיים למטה לפני כל חזרה.' : '' });
+  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 90, amrap: true, note: [H.wrist ? WRIST_NOTE : '', '2 שניות בירידה, למטה עד שהחזה כמעט נוגע.'].filter(Boolean).join(' ') });
   // Dips once push-ups are solid (15+), and not while the shoulder is flagged in phase 1.
   if (recentBestSet('dips') >= 15 && day === 'A') { const kg = wKg('wdips', 6); it.push({ ex: 'wdips', sec: M, reps: 6, sets: 3, rest: 120, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 6 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
   else if (day === 'A' && lastTest().push >= 15 && (!H.shoulder || ph >= 2)) it.push({ ex: 'dips', sec: M, reps: tgt('dips', 5), sets: n, rest: 75, note: 'בבית: פינת שיש של 90°, יציבה ויבשה. ירידה עד שהכתף מעט מתחת למרפק, לא עמוק יותר.' + (H.shoulder ? ' ' + SHOULDER_NOTE : '') });
@@ -1060,6 +1060,8 @@ function buildRun() {
   let type = rot[k % rot.length], guard = '';
   // A loaded march and a long run never on back-to-back days: both load the leg bones (stress fractures).
   const yType = (S.sessions.filter(s => s.type === 'run' && daysAgo(s.date) === 1).slice(-1)[0] || {}).runType;
+  const HARD_RUN = ['i400', 'i800', 'tempo', 'hills', 'fartlek', 'tt', 'sprint', 'rsa'];
+  if (HARD_RUN.includes(type) && HARD_RUN.includes(yType)) { type = 'easy'; guard = ' (אתמול הייתה ריצה מהירה, אז היום קל: אחרי יום קשה בא יום קל, כדי שהאיכות הבאה תהיה באמת איכותית.)'; }
   if ((type === 'ruck' && yType === 'long') || (type === 'long' && yType === 'ruck')) { type = 'easy'; guard = ' (אתמול היה ' + (yType === 'ruck' ? 'מסע' : 'ריצה ארוכה') + ', אז היום קל: עצמות הרגליים צריכות יום התאוששות.)'; }
   const easyMin = Math.min([0, 0, 35, 40, 45][ph], [0, 0, 20, 30, 35][ph] + step * 2);
   const reps = (n, fast, rest, label) => { const a = []; for (let i = 0; i < n; i++) { a.push(Object.assign({ k: 'fast', i: i + 1, of: n }, fast)); if (i < n - 1) a.push(rest); } return a; };
@@ -1363,10 +1365,20 @@ function completeSet(value, confirmed) {
   }
   W.hist.push(h);
   vib(40);
+  // v3.76: a big gap between the sides (both logged, no injury): kept for the finish screen
+  if (st.side === 'צד שמאל' && h.rv != null && !it.weak && Math.max(h.rv, value) >= 5 && Math.abs(h.rv - value) / Math.max(h.rv, value) > 0.15) (W.asym = W.asym || {})[it.ex] = { r: h.rv, l: value };
   if (W.i >= W.steps.length - 1) { finishWorkout(false); return; }
-  const rest = st.side === 'צד ימין' ? 5 : it.rest;
+  let rest = st.side === 'צד ימין' ? 5 : it.rest, restNote = '';
+  const nx = W.steps[W.i + 1], sameEx = nx && nx.it === it;
+  if (sameEx && it.reps && !it.test && st.side !== 'צד ימין') {
+    const tgtR = st.side && it.weak === st.side ? it.weakReps : it.reps, logd = W.log[it.ex] || [];
+    // v3.76: rep loss: the set fell 30%+ below the first one = the fatigue now costs more than it builds
+    if (logd.length >= 2 && logd[0] >= 4 && value <= logd[0] * 0.7) restNote = `ירידה של ${Math.round((1 - value / logd[0]) * 100)}% מהסט הראשון. אפשר לעצור את התרגיל כאן (כפתור "דלג" בסט הבא): עוד סטים בעייפות כזו מוסיפים עייפות יותר משריר (Pareja-Blanco 2017).`;
+    // v3.76: a missed target = the muscle did not recover yet. 30 seconds more keeps the next set's reps up.
+    if (value < tgtR) { rest += 30; restNote = restNote || `פספסת את היעד: 30 שניות מנוחה נוספות. מנוחה ארוכה יותר שומרת על מספר החזרות בסט הבא (Willardson 2006).`; }
+  }
   W.i++;
-  if (rest > 0) renderRest(rest); else renderStep();
+  if (rest > 0) renderRest(rest, restNote); else renderStep();
 }
 function undoLast() {
   const h = W.hist.pop();
@@ -1393,7 +1405,7 @@ function askSkipExercise(it, ex) {
     };
   });
 }
-function renderRest(secs) {
+function renderRest(secs, note) {
   stopTimer();
   W.mode = 'rest';
   persistActive();
@@ -1412,7 +1424,7 @@ function renderRest(secs) {
       <button class="btn small mt" id="undo">↩ ביטול הסט האחרון</button>
       ${W.steps.length - W.i <= Math.max(3, W.steps.length / 3) ? `<p class="acc" style="margin:12px 0 0"><b>${W.steps.length - W.i === 1 ? 'עוד סט אחד וסיימת' : `עוד ${W.steps.length - W.i} סטים וסיימת`}</b></p>` : ''}
       <div class="card mt nextc" style="text-align:start"><div class="demo" id="demo"></div><div><div class="small muted">הבא בתור · סט ${next.set} מתוך ${ni.sets}${next.side ? ' · ' + next.side : ''}</div><h3 style="margin:4px 0 4px">${esc(ex.name)}</h3><div class="nextq">🎯 <b>${what}</b></div></div></div>
-      <p class="small">${esc(personalTip(rnd(tips)))}</p>
+      ${note ? `<div class="banner small mt" style="text-align:start">${esc(note)}</div>` : `<p class="small">${esc(personalTip(rnd(tips)))}</p>`}
     </div>`;
   new DemoAnim($('#demo'), next.it.ex, { noLabel: true });
   wireQuit();
@@ -1512,6 +1524,7 @@ function finishWorkout(partial) {
     <h1>${partial ? 'שמרת אימון חלקי' : 'סיימת!'}</h1>
     <p>${forcedPartial ? 'דילגת על חצי מהתרגילים או יותר, אז זה נשמר כחלקי. עדיין הרבה יותר מאפס.' : partial ? 'חלקי זה הרבה יותר מאפס. ככה בונים הרגל.' : 'עוד הצבעה לאדם שאתה רוצה להיות.'}</p>
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${sets}</b><span>סטים</span></div></div>
+    ${W.asym && Object.keys(W.asym).length ? `<div class="card" style="text-align:start"><h3>⚖ פער בין הצדדים</h3><ul class="cues">${Object.entries(W.asym).map(([ex, a]) => `<li>${esc(EX[ex].name)}: ימין ${a.r}, שמאל ${a.l}. באימון הבא מתחילים בצד ה${a.r < a.l ? 'ימני' : 'שמאלי'} (החלש), והצד החזק עושה אותו מספר.</li>`).join('')}</ul><p class="small">פער של יותר מ-15% בין הצדדים קשור לביצועים נמוכים יותר ולסיכון פציעה (Bishop 2018). מתחילים בצד החלש כשהוא רענן.</p></div>` : ''}
     ${gains.length ? `<div class="card gain"><h3>📈 יותר מהפעם הקודמת</h3><ul class="cues">${gains.map(g => `<li>${g}</li>`).join('')}</ul></div>` : ''}
     ${fbList.length ? exFeedbackHtml(W.items) + '<button class="btn primary mt" id="fbSave">שמור ✓</button>' : rateHtml([['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']])}
   </div>`;
@@ -1819,6 +1832,7 @@ function renderProgress() {
     }).join('')}</ul></div>
     ${eliteCard()}
     ${exGoalsCard()}
+    ${weekSetsCard()}
     ${runCard()}
     ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
@@ -1848,6 +1862,19 @@ function moreGoalsHtml() {
   Object.entries(best).filter(([ex, b]) => b < CAPS[ex]).sort((a, b) => b[1] / CAPS[b[0]] - a[1] / CAPS[a[0]]).slice(0, 3)
     .forEach(([ex, b]) => out.push(row(CAPS[ex] + ' ' + esc(EX[ex].name), b / CAPS[ex], `<b>${b}</b> / ${CAPS[ex]}`)));
   return out.join('');
+}
+// v3.76: hard sets per muscle group in the last 7 days, against ~10 a week
+const MUSCLE_SETS = { 'גב (משיכה)': ['pullup', 'negative', 'tablerow', 'wpullup'], 'חזה וכתפיים (דחיפה)': ['pushup', 'dips', 'pike', 'wdips', 'pushplus'], 'רגליים': ['split', 'bridge', 'slrdl', 'nordic', 'calf', 'broadjump', 'sideleg', 'slbridge', 'stepdown'] };
+function weekSets() {
+  const out = {};
+  Object.entries(MUSCLE_SETS).forEach(([g, list]) => { out[g] = S.sessions.filter(s => s.log && daysAgo(s.date) < 7).reduce((n, s) => n + list.reduce((m, ex) => m + ((s.log[ex] || []).length), 0), 0); });
+  return out;
+}
+function weekSetsCard() {
+  const w = weekSets();
+  if (!Object.values(w).some(Boolean)) return '';
+  return `<div class="card" id="weekSets"><h3>📊 סטים השבוע לכל שריר</h3><p class="small">ב-7 הימים האחרונים. בערך 10 סטים קשים בשבוע לשריר בונים יותר מ-5 (Schoenfeld 2017). בהתחלה גם 6 מספיקים.</p>
+    ${Object.entries(w).map(([g, n]) => `<div class="exg"><div class="row sp small"><span>${g}</span><span><b>${n}</b> / 10</span></div><div class="bar"><i style="width:${Math.min(100, n * 10)}%"></i></div></div>`).join('')}</div>`;
 }
 function exGoalsCard() {
   const best = {};

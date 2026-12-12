@@ -243,6 +243,21 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.76: a long run, a march or a time trial yesterday: the leg exercises one set less today (Doma 2017:
+  // strength after hard endurance work is lower for about a day, and the legs need it to recover)
+  {
+    const yr = S.sessions.filter(s => s.date === yk && s.type === 'run' && ['long', 'ruck', 'tt'].includes(s.runType));
+    const legs = ['split', 'bridge', 'slrdl', 'nordic', 'calf', 'broadjump', 'sideleg', 'stepdown', 'slbridge'];
+    if (kind === 'strength' && yr.length && out.some(x => legs.includes(x.ex))) {
+      out.forEach(x => { if (legs.includes(x.ex) && x.sets) x.sets = Math.max(1, x.sets - 1); });
+      ch.push({ t: 'רגליים: סט אחד פחות', why: `אתמול היה ${{ long: 'ריצה ארוכה', ruck: 'מסע', tt: 'מבחן ריצה' }[yr[0].runType]}. הכוח ברגליים נמוך יותר בערך יום אחרי מאמץ סיבולת קשה (Doma 2017).` });
+    }
+  }
+  // v3.76: bad sleep again and again: one line about it (sleep extension improved athletes' speed and accuracy, Mah 2011)
+  {
+    const last3 = C().checkins.filter(x => daysAgo(x.d) <= 3);
+    if (kind === 'strength' && last3.filter(x => x.sleep === 'bad').length >= 2) ch.push({ t: 'שינה גרועה כמה לילות', why: 'שינה קצרה פוגעת בכוח ובהתאוששות. ספורטאים שהאריכו את השינה רצו מהר יותר (Mah 2011). הלילה: מסך כבוי חצי שעה לפני, ושעה קבועה.' });
+  }
   // short mode (no time / exams): keep the main work, trim the rest
   const shortOn = c.shortUntil && c.shortUntil >= today();
   if (shortOn) {
