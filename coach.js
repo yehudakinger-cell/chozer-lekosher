@@ -243,6 +243,11 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.77: sick below the neck in the last 10 days, and now not: one set less, no near-max set for the first week back
+  if (kind === 'strength' && afterIllness()) {
+    out.forEach(x => { if (isMain(x) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; } });
+    ch.push({ t: 'חזרה אחרי מחלה: סט אחד פחות', why: 'אחרי חום או מחלה מתחת לצוואר חוזרים בהדרגה, כי הלב והגוף עוד מתאוששים (Hull 2022, BJSM). מרגיש עייפות לא רגילה או דופק גבוה? עוצרים.' });
+  }
   // v3.76: a long run, a march or a time trial yesterday: the leg exercises one set less today (Doma 2017:
   // strength after hard endurance work is lower for about a day, and the legs need it to recover)
   {
@@ -322,6 +327,12 @@ function topHelped() {
   return top && top[1] >= 1 ? HELP_OPTS.find(o => o[0] === top[0])[1] : '';
 }
 
+// v3.77: was sick below the neck (fever, chest) in the last 10 days, and today is not
+function afterIllness() {
+  const t = C().checkins.find(x => x.d === today());
+  if (t && t.body === 'sick') return false;
+  return C().checkins.some(x => x.body === 'sick' && x.sick === 'below' && daysAgo(x.d) >= 1 && daysAgo(x.d) <= 10);
+}
 // ---------- adapting a run ----------
 function adaptRun(rb, ci) {
   const ch = [];
@@ -385,6 +396,10 @@ function adaptRun(rb, ci) {
     ch.push({ t: hadFast ? 'בלי קטעים מהירים, וקצר ב-30%' : 'ריצה קצרה ב-30%', why: `${rd.why.join(' + ')}: עייפות פוגעת בעיקר באימונים עצימים (Fullagar 2015). ריצה קלה שומרת על הבסיס.` });
   } else if (rd.r === 1) {
     ch.push({ t: 'אותה ריצה, אבל אם הקצב כבד, מאטים', why: `${rd.why[0]}. הקצב היום יכול להיות איטי מהרגיל, וזה בסדר.` });
+  }
+  if (afterIllness() && !toWalk) {
+    o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } if (p.k === 'run' && p.s > 600) p.s = Math.round(p.s * 0.7 / 30) * 30; });
+    ch.push({ t: 'חזרה אחרי מחלה: ריצה קלה וקצרה יותר', why: 'אחרי מחלה עם חום, השבוע הראשון קל: בלי קטעים מהירים (Hull 2022).' });
   }
   if (ci.body === 'sick' && ci.sick === 'above' && !toWalk) {
     o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } });

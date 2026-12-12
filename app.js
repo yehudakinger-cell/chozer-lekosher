@@ -729,7 +729,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -757,6 +757,7 @@ function renderHome() {
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
+    ${weekSummaryCard()}
     ${injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
@@ -938,8 +939,8 @@ function buildStrength() {
   else if (pt.neg) it.push({ ex: 'negative', sec: M, reps: pt.negFixed ? 3 : tgt('negative', pt.negReps), sets: pt.negFixed ? 2 : n, rest: 75, note: H.shoulder ? SHOULDER_NOTE : '' });
   // After 15 tested pull-ups, day A turns heavy: weighted pull-ups for strength; day B stays high-rep toward 30.
   if (hasBar() && testedPull() >= 15 && day === 'A') { const kg = wKg('wpullup', 5); it.push({ ex: 'wpullup', sec: M, reps: 5, sets: 4, rest: 150, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 5 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
-  else if (pt.pull && hasBar()) it.push({ ex: 'pullup', sec: M, reps: tgt('pullup', pt.pullReps), sets: main, rest: 120, amrap: true, note: H.shoulder ? 'בלי קיפינג ובלי נדנוד. כתפיים למטה לפני כל חזרה.' : '' });
-  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 90, amrap: true, note: [H.wrist ? WRIST_NOTE : '', '2 שניות בירידה, למטה עד שהחזה כמעט נוגע.'].filter(Boolean).join(' ') });
+  else if (pt.pull && hasBar()) it.push({ ex: 'pullup', sec: M, reps: tgt('pullup', pt.pullReps), sets: main, rest: 120, amrap: true, note: [H.shoulder ? 'בלי קיפינג ובלי נדנוד. כתפיים למטה לפני כל חזרה.' : '', lastTest().pull < 5 ? 'מותר באחיזה הפוכה (כפות ידיים אליך): קלה יותר ובונה את אותה משיכה (Youdas 2010).' : ''].filter(Boolean).join(' ') });
+  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 90, amrap: true, note: [H.wrist ? WRIST_NOTE : '', lastTest().push < 5 ? 'עד שעושים 5 רגילות: ידיים על ספה או שולחן יציב (שיפוע). זה בונה את אותו כוח (Kotarsky 2018).' : '', '2 שניות בירידה, למטה עד שהחזה כמעט נוגע.'].filter(Boolean).join(' ') });
   // Dips once push-ups are solid (15+), and not while the shoulder is flagged in phase 1.
   if (recentBestSet('dips') >= 15 && day === 'A') { const kg = wKg('wdips', 6); it.push({ ex: 'wdips', sec: M, reps: 6, sets: 3, rest: 120, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 6 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
   else if (day === 'A' && lastTest().push >= 15 && (!H.shoulder || ph >= 2)) it.push({ ex: 'dips', sec: M, reps: tgt('dips', 5), sets: n, rest: 75, note: 'בבית: פינת שיש של 90°, יציבה ויבשה. ירידה עד שהכתף מעט מתחת למרפק, לא עמוק יותר.' + (H.shoulder ? ' ' + SHOULDER_NOTE : '') });
@@ -962,6 +963,7 @@ function buildStrength() {
     it.push({ ex: 'yraise', sec: M, reps: tgt('yraise', 12), sets: H.shoulder ? acc : n, rest: 30 });
     if (H.wrist) it.push({ ex: 'wristext', sec: M, reps: tgt('wristext', 12), sets: 2, rest: 20 });
     if (!fbOn()) it.push({ ex: 'slrdl', sec: M, reps: tgt('slrdl', 8), sets: n, rest: 30, note: 'שתי רגליים בשבוע: ביום A לאנג׳ וגשר, היום דדליפט על רגל אחת.' });
+    if (ph >= 3 && S.profile.sched.includes('R') && !growthSpurt() && EX.pogo) it.push({ ex: 'pogo', sec: M, secs: 20, sets: 2, rest: 45, note: 'קפיצות קטנות ומהירות על כפות הרגליים. משפרות חיסכון בריצה (Lum 2019).' });
     if (ph >= 2) it.push({ ex: 'bearcrawl', sec: M, secs: [0, 0, 30, 40, 50][ph], sets: 2, rest: 45 });
     if (ph >= 2) it.push({ ex: 'carry', sec: M, secs: [0, 0, 40, 60, 75][ph], sets: n, rest: 60, note: 'משקל: שני תיקים / בקבוקים גדולים, או תיק כבד על הגב.' });
   }
@@ -1053,7 +1055,7 @@ function buildRun() {
   const tt = ttDue();
   if (tt) return {
     kind: 'elite', type: 'tt', tt, title: `מבחן ${tt} מ׳`,
-    desc: `חימום של 10 דקות, ואז ${tt} מטר הכי מהר שאפשר. ה-GPS עוצר את השעון בדיוק ב-${tt} מ׳. עדיף מסלול שטוח.`,
+    desc: `חימום של 10 דקות, ואז ${tt} מטר הכי מהר שאפשר. קצב שווה: מי שפותח מהר מדי מאט בסוף ומפסיד זמן (Abbiss 2008). את 200 המטרים האחרונים נותנים הכל. ה-GPS עוצר את השעון בדיוק ב-${tt} מ׳. עדיף מסלול שטוח.`,
     phases: [WU, { k: 'run', s: 300, n: 'ריצה קלה לחימום' }, { k: 'walk', s: 60, n: 'מתכוננים' }, { k: 'fast', m: tt, s: Math.round(tt / 3.6), tt: true, n: `מבחן ${tt} מ׳: הכי מהר שאפשר`, say: `מבחן ${tt} מטר. צא!` }, { k: 'walk', s: 300, n: 'שחרור: הליכה' }]
   };
   const k = runsInPhase(), rot = (fbOn() ? FB_ROTATION : RUN_ROTATION)[ph], step = Math.floor(k / rot.length);
@@ -1085,8 +1087,21 @@ function buildRun() {
     phs = phs.map(p => p.k === 'run' && p.s ? Object.assign({}, p, { s: Math.round(p.s * f / 30) * 30 }) : p);
     guard += ` קוצר ל-${Math.round(phs.reduce((s, p) => s + runSecs(p), 0) / 60)} דקות ריצה: השבוע כבר רצת ${runMinutes(0, 7)} דקות, והתקרה השבועית היא ${weeklyRunCapMin()}.`;
   }
+  // v3.76: one run never more than ~10% longer than the longest of the last 30 days. A single run that jumps
+  // past it raised the injury risk even when the weekly total was fine (Frandsen 2025, BJSM, 5,200 runners).
+  const longest = longestRunMin(30), need2 = phs.reduce((s, p) => s + runSecs(p), 0) / 60;
+  if (type !== 'ruck' && longest >= 10 && need2 > longest * 1.1 + 1) {
+    const f = Math.max(0.5, longest * 1.1 / need2);
+    phs = phs.map(p => p.k === 'run' && p.s ? Object.assign({}, p, { s: Math.round(p.s * f / 30) * 30 }) : p);
+    guard += ` קוצר ל-${Math.round(phs.reduce((s, p) => s + runSecs(p), 0) / 60)} דקות: הריצה הכי ארוכה שלך בחודש האחרון היא ${longest} דקות. ריצה אחת ארוכה ביותר מ-10% ממנה מעלה סיכון לפציעה (Frandsen 2025).`;
+  }
+  if (type === 'easy' && ph >= 3) {
+    const cd = phs.pop(); phs.push(...reps(4, { s: 20, n: 'האצה: מהיר ורגוע, לא ספרינט מלא' }, { k: 'walk', s: 60, n: 'הליכה' }), cd);
+    desc += ' בסוף: 4 האצות של 20 שניות. הן משפרות את חיסכון הריצה בלי לעייף (Paavolainen 1999).';
+  }
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
+function longestRunMin(days) { return S.sessions.filter(s => s.type === 'run' && s.runType !== 'ruck' && !(s.gps && s.gps.walk) && daysAgo(s.date) <= days).reduce((m, s) => Math.max(m, s.mins || 0), 0); }
 // v3.57: the walk alone is not a warm-up. After it: 90 s of running drills, and for a leg injury
 // (active, returning or in its 6 prevention weeks) 90 s of that area's prevention exercises.
 const RUN_PREHAB = {
@@ -1875,6 +1890,34 @@ function weekSetsCard() {
   if (!Object.values(w).some(Boolean)) return '';
   return `<div class="card" id="weekSets"><h3>📊 סטים השבוע לכל שריר</h3><p class="small">ב-7 הימים האחרונים. בערך 10 סטים קשים בשבוע לשריר בונים יותר מ-5 (Schoenfeld 2017). בהתחלה גם 6 מספיקים.</p>
     ${Object.entries(w).map(([g, n]) => `<div class="exg"><div class="row sp small"><span>${g}</span><span><b>${n}</b> / 10</span></div><div class="bar"><i style="width:${Math.min(100, n * 10)}%"></i></div></div>`).join('')}</div>`;
+}
+// v3.77: a load jump: the last 7 days > 1.5x the average week of the 3 before (Gabbett 2016)
+function loadSpike() {
+  const sum = (a, b) => S.sessions.filter(s => daysAgo(s.date) >= a && daysAgo(s.date) < b).reduce((m, s) => m + sessionLoad(s), 0);
+  const acute = sum(0, 7), base = [sum(7, 14), sum(14, 21), sum(21, 28)];
+  if (base.some(x => !x)) return null;
+  const chronic = base.reduce((a, b) => a + b, 0) / 3;
+  return acute > chronic * 1.5 ? { r: acute / chronic } : null;
+}
+function loadBanner() {
+  const s = loadSpike(); if (!s) return '';
+  return `<div class="banner small"><b>⚠ עומס גבוה השבוע: פי ${s.r.toFixed(1)} מהרגיל שלך</b><br>קפיצה חדה בעומס ביחס ל-3 השבועות הקודמים קשורה ליותר פציעות (Gabbett 2016). עדיף לא להוסיף אימונים השבוע, והאימונים הבאים כדאי שיהיו קלים.</div>`;
+}
+function freshStartBanner() {
+  const last = S.sessions.map(s => s.date).sort().pop(), d = new Date();
+  if (!last || daysAgo(last) < 4 || didOn(dk())) return '';
+  const when = d.getDate() === 1 ? 'חודש חדש' : d.getDay() === 0 ? 'שבוע חדש' : '';
+  return when ? `<div class="banner good small"><b>${when}, התחלה חדשה</b><br>תחילת שבוע או חודש היא הזמן שבו הכי קל לחזור להרגל (Dai 2014). מה שהיה בשבוע שעבר נשאר שם. היום מתחילים מחדש, גם 5 דקות נחשבות.</div>` : '';
+}
+function weekSummaryCard() {
+  const d = new Date().getDay(); if (d !== 5 && d !== 6) return '';
+  const wk = s => daysAgo(s.date) < 7, pw = s => daysAgo(s.date) >= 7 && daysAgo(s.date) < 14;
+  const st = f => { const ss = S.sessions.filter(f); return { n: new Set(ss.filter(s => s.type !== 'other' || s.mins).map(s => s.date)).size, min: ss.reduce((m, s) => m + (s.mins || 0), 0), km: ss.reduce((m, s) => m + (s.gps ? s.gps.dist : 0), 0) / 1000 }; };
+  const a = st(wk), b = st(pw);
+  if (!a.n && !b.n) return '';
+  const cmp = (x, y) => x > y ? ' <span class="acc">▲</span>' : '';
+  return `<div class="card" id="weekSum"><h3>📅 סיכום השבוע</h3><div class="stats"><div class="stat"><b>${a.n}</b><span>ימי אימון${cmp(a.n, b.n)}</span></div><div class="stat"><b>${a.min}</b><span>דקות${cmp(a.min, b.min)}</span></div>${a.km ? `<div class="stat"><b>${a.km.toFixed(1)}</b><span>ק״מ</span></div>` : ''}</div>
+    <p class="small mt">שבוע שעבר: ${b.n} ימים, ${b.min} דקות. מעקב אחרי ההתקדמות בעצמך מגדיל את הסיכוי להגיע למטרה (Harkin 2016).</p></div>`;
 }
 function exGoalsCard() {
   const best = {};

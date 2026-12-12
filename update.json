@@ -1,15 +1,15 @@
 {
- "v": "3.76",
- "code": 94,
+ "v": "3.77",
+ "code": 95,
  "shell": 2,
  "notes": [
-  "10 שיפורים מגובי מחקר: מנוחה מותאמת, עצירה בירידה, פער צדדים, סטים לשריר, יום קל אחרי קשה"
+  "שיפורים 11-20: הגבלת ריצה ארוכה, האצות, חזרה אחרי מחלה, אזהרת עומס, סיכום שבוע"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "4b00d5915368f9aa0a1ee8e3f890480c4eeb02d0183e5312b6b5e5365ab020bd",
+  "app.js": "dd04e2eb972d925e6759b73fe57850a95136d668e3f0c18dcbed90d9dffe8614",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "75c31456c3d208f9769d0f10303e3d891755e77df09468356b463198b7f07af6",
+  "coach.js": "9f87c4535c6fe3c2223b823ae106a33e37fed1fdcc47bc9ecb5261b78a3f7eef",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "72b8b4ee43976c070e54ea4dc41b98ff0ef086fd888a0960fb2cc7bab87c8271"
+  "version.js": "fd8ee6ff9d02c0ef390e630b3604c789d861ead4e4511884f7cd642ed3acb01e"
  }
 }
