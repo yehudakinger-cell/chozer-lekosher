@@ -1,13 +1,13 @@
 {
- "v": "3.72",
- "code": 90,
+ "v": "3.73",
+ "code": 91,
  "shell": 2,
  "notes": [
-  "סט מאימון מוצג בכל מקום שמראה מתח ושכיבות"
+  "אייקונים במקום כל האימוג'ים; כרטיס מטרות בבית: מתח, שכיבות, 2000 מ׳ ותרגילים"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "5d4b48a05e4482fcd73f10e6548b01415fb3f991d2416335cb7109b17e241bcb",
+  "app.js": "f30e7ebe1c548c934e59e25f36d62808431986dddb86e96659bc84ee89b53de1",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "389db8c8812c8457a8143d09e24903f269c80c107f41a0c303919606c641ddab",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -19,7 +19,7 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
-  "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
+  "icons.js": "2560b8e012545d940cf29ade4f459cc6b60af5293389634c68eb2c4795a86f47",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "c0a7a6346e4e358e0399ace747ebcecfd762336955caf77845128a9dfcf6f43d",
   "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "f5767cd9be5d1f746fbc5ae34bf375d6b2bc543feed935c74fd4a91510cd4c6e",
-  "version.js": "26ba399cd079e36c330e5490501b80cfb2e5743886f2b06e04d671de5c5152c6"
+  "version.js": "7306fe4e96ec3d05626b95b6bd5a719629137756e9970fb417205bcd9c3da883"
  }
 }

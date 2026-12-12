@@ -2,6 +2,10 @@
 // The UI strings still carry emoji as shorthand; a DOM pass swaps each one for
 // its SVG icon (or drops it), so no emoji is ever rendered.
 const ICON_PATHS = {
+  snow: 'M10.9 21.5L10.9 2.5L13.1 2.5L13.1 21.5ZM19.7 17.7L3.2 8.2L4.3 6.3L20.8 15.8ZM20.8 8.2L4.3 17.7L3.2 15.8L19.7 6.3Z',
+  trash: 'M9 2.5h6l1 2h4.5v2.5h-17v-2.5h4.5zM5.5 8.5h13l-1.2 13h-10.6z',
+  search: 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.2a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 1 1 0-9.6zM15.2 17l1.8-1.8l5 5l-1.8 1.8z',
+  save: 'M4 3H17L20 6V21H4ZM7 5V10H16V5ZM8 14V19H16V14Z',
   play: 'M18.1 10.9L18.8 11.9L18.1 13.1L9 18.6L7.8 18.7L7 17.5L7 6.5L7.5 5.4L9 5.4Z',
   pause: 'M9.7 4.7L10.2 5.9L10.2 18.1L9.7 19.3L8.5 19.8L7.3 19.8L6.1 19.3L5.6 18.1L5.6 5.9L6.1 4.7L7.3 4.2L8.5 4.2ZM17.9 4.7L18.4 5.9L18.4 18.1L17.9 19.3L16.7 19.8L15.5 19.8L14.3 19.3L13.8 18.1L13.8 5.9L14.3 4.7L15.5 4.2L16.7 4.2Z',
   stop: 'M17.6 5.3L18.9 6.8L19.2 8.2L19.2 15.8L18.6 17.6L17.2 18.9L15.8 19.2L8.2 19.2L6.3 18.6L5.1 17.2L4.8 15.8L4.8 8.2L5.3 6.3L6.8 5.1L8.2 4.8L15.8 4.8Z',
@@ -95,7 +99,10 @@ const EMOJI_IC = {
   '🌱': 'sprout', '🛟': 'buoy', '📅': 'cal', '🧱': 'layers', '🪖': 'shield', '🦅': 'crown',
   '🔟': '#10', '🏅': '#25', '🥇': 'm1', '🥈': 'm2', '🥉': 'm3',
   '👋': 'wave', '😊': 'smile', '😣': 'frown', '☹': 'frown', '😐': 'meh', '😑': 'meh', '😌': 'calm', '🤷': 'help', '👃': 'drop', '🚀': 'rocket',
-  '💚': 'heart', '🦵': 'pulse', '💬': 'chat', '🙌': 'pushup'
+  '💚': 'heart', '🦵': 'pulse', '💬': 'chat', '🙌': 'pushup',
+  // v3.73: every emoji the app uses has an icon (or is dropped)
+  '🧊': 'snow', '🗑': 'trash', '🔎': 'search', '💾': 'save', '👑': 'crown', '💔': 'heartbreak', '🛡': 'shield', '🪶': 'calm', '✂': 'hourglass',
+  '📖': 'book', '📜': 'book', '🕐': 'clock', '🧭': 'map', '🐢': 'walk', '🐇': 'run', '📡': 'gps', '⚖': 'sliders'
 };
 const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_IC).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 

@@ -749,8 +749,10 @@ function renderHome() {
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
       ${streakGoalHtml(ci)}
     </div>
-    <div class="card"><div class="row sp"><h3 class="goal">המטרה הבאה: ${ms.n} מתח</h3><span class="small muted">עכשיו: ${bp}</span></div>
-      <div class="bar mt"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div><p class="small mt"><span class="goal">${esc(ms.t)}</span>${tl > 0 ? ` · מבדק הבא ${testWhenTxt()}` : ''}</p></div>
+    <div class="card" id="goalsCard"><h3>🎯 המטרות שלך</h3>
+      <div class="exg"><div class="row sp small"><span><b>${ms.n} מתח</b> · ${esc(ms.t)}</span><span><b>${bp}</b> / ${ms.n}</span></div><div class="bar"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div></div>
+      ${moreGoalsHtml()}
+      ${tl > 0 ? `<p class="small mt">מבדק הבא ${testWhenTxt()}</p>` : ''}</div>
     <div class="card"><div class="row sp"><h3>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</h3></div>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
@@ -1831,6 +1833,22 @@ function renderProgress() {
 }
 // The road to elite combat fitness: what unlocks the next phase, measured only by real tests.
 // v3.71: a goal for every exercise: your best set against the target where the harder version starts
+// v3.73: goals beyond pull-ups on the home card: push-ups, 2000 m, and the exercises closest to their goal
+function moreGoalsHtml() {
+  const row = (name, pct, txt) => `<div class="exg"><div class="row sp small"><span><b>${name}</b></span><span>${txt}</span></div><div class="bar"><i style="width:${Math.max(0, Math.min(100, pct * 100))}%"></i></div></div>`;
+  const out = [];
+  const pq = Math.max(bestPush(), bestSetEver('pushup')), pn = Math.min(ELITE_GOAL.push, Math.floor(pq / 5) * 5 + 5);
+  out.push(row(pn + ' שכיבות סמיכה', pq / pn, `<b>${pq}</b> / ${pn}`));
+  if (S.profile.sched.includes('R') || S.sessions.some(x => x.gps)) {
+    const b = bestRun(2000), steps = [600, 570, 540, 510, 480, ELITE_GOAL.t2k], g = b ? (steps.find(t => t < b) || ELITE_GOAL.t2k) : 600;
+    out.push(row('2000 מ׳ ב-' + fmtDur(g), b ? Math.max(0.05, 1 - (b - g) / 120) : 0, b ? `<b>${fmtDur(b)}</b> / ${fmtDur(g)}` : 'עוד לא נמדד'));
+  }
+  const best = {};
+  S.sessions.forEach(s => s.log && Object.entries(s.log).forEach(([ex, v]) => { if (CAPS[ex] && EX[ex] && v.length && EX[ex].type !== 'time') best[ex] = Math.max(best[ex] || 0, ...v); }));
+  Object.entries(best).filter(([ex, b]) => b < CAPS[ex]).sort((a, b) => b[1] / CAPS[b[0]] - a[1] / CAPS[a[0]]).slice(0, 3)
+    .forEach(([ex, b]) => out.push(row(CAPS[ex] + ' ' + esc(EX[ex].name), b / CAPS[ex], `<b>${b}</b> / ${CAPS[ex]}`)));
+  return out.join('');
+}
 function exGoalsCard() {
   const best = {};
   S.sessions.forEach(s => s.log && Object.entries(s.log).forEach(([ex, v]) => { if (EX[ex] && v.length && EX[ex].type !== 'time') best[ex] = Math.max(best[ex] || 0, ...v); }));
