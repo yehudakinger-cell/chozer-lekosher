@@ -100,8 +100,8 @@ function reqLines(req) {
   const mark = ok => ok ? '✓ ' : '';
   return [
     req.run20 ? `${mark(!!S.flags.run20 || S.run.week > RUN_PLAN.length)}20 דקות ריצה רצופה (עכשיו: רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length} בריצה-הליכה)` : '',
-    req.pull ? `${mark(cur.pull >= req.pull)}${req.pull} מתח במבדק (עכשיו: ${cur.pull})` : '',
-    req.push ? `${mark(cur.push >= req.push)}${req.push} שכיבות סמיכה במבדק (עכשיו: ${cur.push})` : '',
+    req.pull ? `${mark(cur.pull >= req.pull)}${req.pull} מתח במבדק (עכשיו: ${cur.pull}${bestSetEver('pullup') > cur.pull ? ` · באימון: ${bestSetEver('pullup')}` : ''})` : '',
+    req.push ? `${mark(cur.push >= req.push)}${req.push} שכיבות סמיכה במבדק (עכשיו: ${cur.push}${bestSetEver('pushup') > cur.push ? ` · באימון: ${bestSetEver('pushup')}` : ''})` : '',
     req.t2k ? `${mark(cur.t2k > 0 && cur.t2k <= req.t2k)}2000 מ׳ ב-${fmtDur(req.t2k)} או פחות (עכשיו: ${cur.t2k ? fmtDur(cur.t2k) : 'עוד לא נמדד'})` : ''
   ];
 }
@@ -272,7 +272,7 @@ function infoMilestone(n) {
   const tp = testedPull(), bp = bestPull();
   const state = tp >= n ? `הגעת לזה במבדק ✓` : bp >= n ? 'לפי ההערכה מההתחלה כבר שם. המבדק הבא יאשר.' : `חסרים לך <b>${n - tp}</b> מתח.`;
   const hit = tp >= n ? S.sessions.find(s => s.test && !s.test.noBar && s.test.pull >= n) : null;
-  infoSheet(`${n} מתח: ${esc(m.t)}`, infoList([state, `עכשיו במבדק: <b>${tp}</b>.`, tp < n ? `המבדק הבא: ${testWhenTxt()}.` : '']),
+  infoSheet(`${n} מתח: ${esc(m.t)}`, infoList([state, `עכשיו במבדק: <b>${tp}</b>.${bestSetEver('pullup') > tp ? ` באימון: <b>${bestSetEver('pullup')}</b>.` : ''}`, tp < n ? `המבדק הבא: ${testWhenTxt()}.` : '']),
     hit ? [sessionAct(hit, '🔎 המבדק שבו הגעת לזה')] : [testActs()]);
 }
 const REQ_INFO = {
@@ -299,10 +299,10 @@ const BADGE_HOW = {
   quarter: () => `25 ימי אימון. עכשיו: ${trainDays()}.`,
   fifty: () => `50 ימי אימון. עכשיו: ${trainDays()}.`,
   record: () => 'שוברים שיא במבדק.',
-  pull8: () => `8 מתח במבדק עם מוט. עכשיו: ${testedPull()}.`,
-  pull15: () => `15 מתח במבדק עם מוט. עכשיו: ${testedPull()}.`,
-  pull20: () => `20 מתח במבדק עם מוט. עכשיו: ${testedPull()}.`,
-  pull30: () => `30 מתח במבדק עם מוט. עכשיו: ${testedPull()}.`,
+  pull8: () => `8 מתח במבדק עם מוט. עכשיו: ${testedPull()}${bestSetEver('pullup') > testedPull() ? ` (באימון: ${bestSetEver('pullup')})` : ''}.`,
+  pull15: () => `15 מתח במבדק עם מוט. עכשיו: ${testedPull()}${bestSetEver('pullup') > testedPull() ? ` (באימון: ${bestSetEver('pullup')})` : ''}.`,
+  pull20: () => `20 מתח במבדק עם מוט. עכשיו: ${testedPull()}${bestSetEver('pullup') > testedPull() ? ` (באימון: ${bestSetEver('pullup')})` : ''}.`,
+  pull30: () => `30 מתח במבדק עם מוט. עכשיו: ${testedPull()}${bestSetEver('pullup') > testedPull() ? ` (באימון: ${bestSetEver('pullup')})` : ''}.`,
   run20: () => '20 דקות ריצה רצופה, בסוף תוכנית ריצה-הליכה.',
   habit66: () => { const days = new Set(S.sessions.map(x => x.date).concat(S.anchors || [])).size; return `66 יום מההתחלה, עם לפחות 40 ימים של אימון או עוגן. עכשיו: יום ${Math.min(66, daysBetween(startDate(), new Date()) + 1)}, ${days} ימים עם אימון או עוגן.`; },
   gps1: () => 'רצים ריצה אחת עם GPS.',

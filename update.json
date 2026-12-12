@@ -1,13 +1,13 @@
 {
- "v": "3.71",
- "code": 89,
+ "v": "3.72",
+ "code": 90,
  "shell": 2,
  "notes": [
-  "מטרות סופרות גם סטים מאימון; יעד בכל תרגיל; משוב על כל התרגילים; חזרה מפציעה בצד אחד; מחיקת פציעה כפולה"
+  "סט מאימון מוצג בכל מקום שמראה מתח ושכיבות"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "2da35a67209bb17ac44308f39f8af38d7721a2b82553548d259548e1636328cf",
+  "app.js": "5d4b48a05e4482fcd73f10e6548b01415fb3f991d2416335cb7109b17e241bcb",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "389db8c8812c8457a8143d09e24903f269c80c107f41a0c303919606c641ddab",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
@@ -21,13 +21,13 @@
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
   "icons.js": "7760634ce64d9984a47348b94bfc66b56bf2a5b470fd956725b92d890510b10c",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "bd4794b8996211d88c88dff9882dd70a875f5e781ff366e971babaed0d92ee26",
+  "info.js": "c0a7a6346e4e358e0399ace747ebcecfd762336955caf77845128a9dfcf6f43d",
   "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "f5767cd9be5d1f746fbc5ae34bf375d6b2bc543feed935c74fd4a91510cd4c6e",
-  "version.js": "9760fbf29b01e4c31b8e1d4754421ee77a425b0a204f28a6fbe8751ee7a25aff"
+  "version.js": "26ba399cd079e36c330e5490501b80cfb2e5743886f2b06e04d671de5c5152c6"
  }
 }

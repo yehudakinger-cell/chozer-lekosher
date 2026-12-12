@@ -1808,7 +1808,7 @@ function renderProgress() {
     <h1>ההתקדמות שלך</h1><p>רק אתה מול עצמך.</p>
     ${progressCoachCard()}
     <div class="stats mb"><div class="stat"><b>${n}</b><span>ימי אימון</span></div><div class="stat"><b>${anchorsN}</b><span>ימי עוגן</span></div>
-      <div class="stat"><b>${bp}</b><span>שיא מתח</span></div><div class="stat"><b>${bestPush()}</b><span>שיא שכיבות</span></div></div>
+      <div class="stat"><b>${bp}</b><span>שיא מתח</span></div><div class="stat"><b>${Math.max(bestPush(), bestSetEver('pushup'))}</b><span>שיא שכיבות</span></div></div>
     <p class="small center">${mins} דקות אימון בסך הכל</p>
     <div class="card"><h3>מתח ושכיבות לאורך זמן</h3>${chart(tests)}<div class="row small mt"><span class="acc">● מתח</span><span style="color:var(--blue)">● שכיבות</span></div>${tests.length && tests[0].initial ? '<p class="small mt">הנקודה הראשונה היא ההערכה שלך מההתחלה, לא מבדק.</p>' : ''}</div>
     <div class="card"><h3>הדרך ל-30 מתח</h3><ul class="ladder">${MILESTONES.map(m => {
