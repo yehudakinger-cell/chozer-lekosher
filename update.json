@@ -1,15 +1,15 @@
 {
- "v": "3.83",
- "code": 101,
+ "v": "3.84",
+ "code": 102,
  "shell": 2,
  "notes": [
-  "שיפורים 71-80: הליכה לגב, נורדי הדרגתי, חזרה אחרי הפסקה, נשימה בהחזקות, שיא בסט"
+  "שאלון בריאות, בדיקת החלמה, חזרה אחרי מכה בראש, תכנון שבועי ועוד"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "30d0bedaa8aa720cc5d3e72bbad194a791b0c9781a81e18714f06f82c3b49ad7",
+  "app.js": "6159fa3660921da978e891989231f9719662aaad9d9890facc9615e84d7c1aab",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "d2ce4c9292aee5c2f9d6ccbf4f67dd2c331cfc63517e912f3596d82442f86a5e",
+  "coach.js": "4069962b1e60258ac6b759fd7b452cb2f89ce7ba0faa8a2ddb848afe719017db",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "9ec7c292e4395fe360ae3b03a332e94d160a7fb6e3e1774330092018575ae3ad"
+  "version.js": "7e5bc34f824dcaffe462f58580fab2efb9095447ef6dc51cce4151a519c64356"
  }
 }

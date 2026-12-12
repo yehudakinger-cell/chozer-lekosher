@@ -341,7 +341,7 @@ function eliteCheck() {
 // Guided runs only: a free run does not move the weekly rotation.
 function runsInPhase() { return S.sessions.filter(s => s.type === 'run' && !s.partial && !(s.gps && s.gps.kind === 'free') && (!(S.elite.runSince || S.elite.since) || s.date >= (S.elite.runSince || S.elite.since))).length; }
 function strengthCount() { return S.sessions.filter(s => s.type === 'strength').length; }
-function abDay() { return strengthCount() % 2 === 0 ? 'A' : 'B'; }
+function abDay() { return S.profile.sched.filter(x => x === 'S').length <= 1 ? 'A' : strengthCount() % 2 === 0 ? 'A' : 'B'; }
 const AB_NAME = { A: 'רגליים, אגן וגב תחתון', B: 'כתפיים, ליבה ושורש כף יד' };
 
 const BADGES = [
@@ -427,6 +427,7 @@ function render() {
   const keepY = tab === lastTab ? window.scrollY : 0;
   ({ home: renderHome, progress: renderProgress, library: renderLibrary, settings: renderSettings })[tab]();
   if (tab === 'progress') wireHabitCheck();
+  if (tab === 'settings') wireParq();
   window.scrollTo(0, keepY);
   // a new tab slides in card by card and its numbers count up; re-renders of the same tab stay still
   if (tab !== lastTab) {
@@ -738,7 +739,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${hardBanner()}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${weekPlanBanner()}${fatigueBanner()}${bodyBanner()}${whyBanner()}${copingBanner()}${hardBanner()}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -772,6 +773,12 @@ function renderHome() {
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
+  if ($('#wkOk')) $('#wkOk').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); render(); };
+  if ($('#wkEdit')) $('#wkEdit').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); setTab('settings'); };
+  if ($('#bodyGo')) $('#bodyGo').onclick = () => { S.flags.bodyAsk = dk(); save(); setTab('settings'); };
+  if ($('#bodyLater')) $('#bodyLater').onclick = () => { S.flags.bodyAsk = dk(); save(); render(); };
+  if ($('#whyOk')) $('#whyOk').onclick = () => { S.flags.whyAt = dk(); save(); render(); };
+  if ($('#whyEdit')) $('#whyEdit').onclick = () => { S.flags.whyAt = dk(); save(); setTab('settings'); };
   if ($('#rmY')) $('#rmY').onclick = () => { const h = remindMove(); S.profile.remind.h = Math.max(0, h - 1); S.profile.remind.m = 30; S.flags.remindMoved = h; save(); syncReminder(); render(); toast('התזכורת הוזזה.', 2200); };
   if ($('#rmN')) $('#rmN').onclick = () => { S.flags.remindMoved = remindMove(); save(); render(); };
   if ($('#shareWk')) $('#shareWk').onclick = () => { const t = $('#weekSum').innerText.split('\n').slice(0, 7).join(' ').replace(/\s+/g, ' '); navigator.share({ text: 'השבוע שלי באימונים: ' + t }).catch(() => {}); };
@@ -982,6 +989,8 @@ function buildStrength() {
     if (ph >= 2) it.push({ ex: 'bearcrawl', sec: M, secs: [0, 0, 30, 40, 50][ph], sets: 2, rest: 45 });
     if (ph >= 2) it.push({ ex: 'carry', sec: M, secs: [0, 0, 40, 60, 75][ph], sets: n, rest: 60, note: 'משקל: שני תיקים / בקבוקים גדולים, או תיק כבד על הגב.' });
   }
+  // v3.84: one strength day a week = day A plus the shoulder work of day B, so nothing waits two weeks
+  if (S.profile.sched.filter(x => x === 'S').length <= 1 && !it.some(x => x.ex === 'yraise')) it.push({ ex: 'yraise', sec: M, reps: tgt('yraise', 12), sets: Math.min(n, 2), rest: 30, note: 'יום כוח אחד בשבוע: האימון כולל את כל הגוף (Schoenfeld 2016).' });
   prehabAdd(it, day, ph);
   if (S.settings && S.settings.pushFirst) { const pi = it.findIndex(x => x.ex === 'pushup'), fi = it.findIndex(x => ['pullup', 'negative', 'tablerow', 'wpullup'].includes(x.ex)); if (pi > fi && fi >= 0) it.splice(fi, 0, it.splice(pi, 1)[0]); }
   it.push({ ex: 'hipflex', sec: C, secs: 30, sets: 1, sides: true, rest: 5 });
@@ -1174,7 +1183,7 @@ function preStart(kind, ci) {
   const sub = {
     strength: 'תתחיל רק את החימום. אחרי 2 דקות מותר להפסיק, ובדרך כלל ממשיכים.',
     run: rb ? rb.desc : '',
-    free: 'ריצה בלי תוכנית: GPS מודד מרחק, קצב, ספליטים, טיפוס ושיאים. רצים כמה שרוצים, ובסוף לוחצים השהה ואז סיום.',
+    free: '5 דקות הליכה מהירה וכמה האצות קלות לפני: חימום מוריד פציעות (Fradkin 2010). ריצה בלי תוכנית: GPS מודד מרחק, קצב, ספליטים, טיפוס ושיאים. רצים כמה שרוצים, ובסוף לוחצים השהה ואז סיום.',
     mini: '5 דקות שומרות על הרצף. זה נחשב אימון מלא, בלי אותיות קטנות.',
     anchor: '2 דקות, באותה שעה ובאותו מקום שבו אתה מתאמן. זה לא אימון, זה שמירה על הטריגר. כף הרגל והאגן מרוויחים בדרך.',
     rehab: kind === 'rehab' ? `כ-${rehabMinutes()} דקות. התרגילים של השלב שאתה נמצא בו: ${rehabInjuries().map(x => `${rehabTrack(x).n} שלב ${rehabStage(x)} (${stageName(x)})`).join(', ')}. נחשב יום אימון.` : '',
@@ -1971,6 +1980,42 @@ function remindMove() {
   if (!hc || !r.on || hc.pct < 60 || Math.abs(hc.hour - r.h) < 2 || S.flags.remindMoved === hc.hour) return null;
   return hc.hour;
 }
+const PARQ = ['רופא אמר לך פעם שיש לך בעיה בלב או לחץ דם גבוה?', 'יש לך כאב בחזה במנוחה, ביום-יום או במאמץ?', 'איבדת שיווי משקל בגלל סחרחורת, או התעלפת, בשנה האחרונה?', 'אובחנת עם מחלה כרונית אחרת (חוץ מלב ולחץ דם)?', 'אתה לוקח תרופות קבועות למחלה כרונית?', 'יש לך בעיה בעצמות, במפרקים או ברקמות רכות שעלולה להחמיר עם פעילות?', 'רופא אמר לך שמותר לך להתאמן רק בהשגחה?'];
+function parqHtml() {
+  const q = S.parq;
+  if (q && q.d) return q.yes ? `<div class="banner small">ענית "כן" על לפחות שאלה אחת (${q.d.split('-').reverse().join('/')}). לפני אימונים קשים: בדיקה אצל רופא. זה מה שממליץ השאלון הבינלאומי (Warburton 2011).</div><button class="btn small" id="parqRe">למלא שוב</button>` : `<p class="small">מילאת ב-${q.d.split('-').reverse().join('/')}: הכל תקין. ✓</p><button class="btn small ghost" id="parqRe">למלא שוב</button>`;
+  return `<p class="small">7 שאלות כן/לא לפני שמתחילים להתאמן, לפי השאלון הבינלאומי PAR-Q+ (Warburton 2011).</p>${PARQ.map((t, i) => `<div class="row sp mt" style="gap:8px"><span class="small">${t}</span><div class="cio"><button class="chip" data-pq="${i}" data-v="1">כן</button><button class="chip" data-pq="${i}" data-v="0">לא</button></div></div>`).join('')}<button class="btn small mt" id="parqSave">שמור</button>`;
+}
+function wireParq() {
+  const a = {};
+  $$('[data-pq]').forEach(b => b.onclick = () => { a[b.dataset.pq] = +b.dataset.v; $$(`[data-pq="${b.dataset.pq}"]`).forEach(x => x.classList.toggle('on', x === b)); });
+  if ($('#parqSave')) $('#parqSave').onclick = () => { if (Object.keys(a).length < PARQ.length) { toast('ענה על כל השאלות', 2000); return; } S.parq = { d: dk(), yes: Object.values(a).some(Boolean) }; save(); render(); };
+  if ($('#parqRe')) $('#parqRe').onclick = () => { S.parq = null; save(); render(); };
+}
+function weekPlanBanner() {
+  if (new Date().getDay() !== 0 || S.flags.planWk === weekKey(new Date())) return '';
+  return `<div class="banner small" id="wkPlan"><b>📅 השבוע שלך:</b> ${schedSummary().split('.')[0]}. מתאים ללו״ז של השבוע? תכנון מראש מגדיל את הסיכוי להתאמן בפועל (Gollwitzer 2006).
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="wkOk">מתאים</button><button class="btn small ghost" id="wkEdit">לשנות ימים</button></div></div>`;
+}
+function bodyBanner() {
+  const a = age(); if (a == null || a >= 19) return '';
+  const h = bodyHist(), last = h.length ? h[h.length - 1].date : null;
+  if (last && daysAgo(last) < 90) return '';
+  if (S.flags.bodyAsk && daysAgo(S.flags.bodyAsk) < 14) return '';
+  return `<div class="banner small"><b>📏 גובה ומשקל</b>: עברו 3 חודשים. מדידה עוזרת לזהות תקופת גדילה מהירה, שבה הברכיים והעקבים רגישים יותר (van der Sluis 2014).
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="bodyGo">לעדכן בהגדרות</button><button class="btn small ghost" id="bodyLater">אחר כך</button></div></div>`;
+}
+function fatigueBanner() {
+  const last = C().checkins.slice(-3);
+  if (last.length < 3 || !last.every(x => x.energy === 'low') || daysAgo(last[0].d) > 6) return '';
+  return `<div class="banner small"><b>🪫 אנרגיה נמוכה 3 פעמים ברצף</b><br>עייפות שנמשכת היא סימן לעומס מצטבר, לשינה קצרה או לאוכל חסר (Meeusen 2013). שבוע קל עוזר. אם זה נמשך שבועיים: רופא.</div>`;
+}
+function whyBanner() {
+  const w = S.profile.why; if (!w || (S.flags.whyAt && daysAgo(S.flags.whyAt) < 30) || S.sessions.length < 6) return '';
+  if (!S.flags.whyAt) { S.flags.whyAt = dk(); return ''; }
+  return `<div class="banner small" id="whyB"><b>ה"למה" שלך, לפני חודש:</b> ${esc(w)}<br><span class="small">זה עדיין נכון? מטרה שבאה ממך שומרת על אימונים לאורך זמן (Teixeira 2012).</span>
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="whyOk">עדיין נכון</button><button class="btn small ghost" id="whyEdit">לעדכן</button></div></div>`;
+}
 function loadBanner() {
   const ho = hoursOverAge();
   if (ho) return `<div class="banner small"><b>⚠ ${ho.h.toFixed(1)} שעות אימון השבוע</b><br>בגיל ${ho.a}, יותר שעות אימון בשבוע מהגיל בשנים קשור ליותר פציעות עומס (Jayanthi 2015). כדאי יום מנוחה נוסף השבוע.</div>`;
@@ -2172,6 +2217,7 @@ function renderSettings() {
       <label class="f">גובה (ס״מ: מזהה תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
       <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
+    <div class="card"><h3>🩺 שאלון בריאות (PAR-Q+)</h3>${parqHtml()}</div>
     <div class="card"><h3>🎧 רק באימון</h3><p class="small">פודקאסט, פלייליסט או סדרה שמותר לשמוע רק בזמן אימון. זה הכפיל את ההגעה לחדר כושר במחקר (Milkman 2014).</p>
       <input id="sBundle" placeholder="למשל: הפודקאסט שאני אוהב" value="${esc(p.bundle || '')}"></div>
     <div class="card"><h3>🎖️ גיבוש</h3><p class="small">יש תאריך? 10 ימים לפני, האימונים מתקצרים כדי להגיע רענן (טייפרינג).</p>

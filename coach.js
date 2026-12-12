@@ -243,6 +243,9 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.84: graded return after a head injury (concussion consensus, Patricios 2023: step by step, no max efforts)
+  { const hd = injuries().find(x => x.healed && x.area === 'head' && daysAgo(x.healed) < 6);
+    if (hd && kind === 'strength') { out.forEach(x => { if (isMain(x) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; } }); out = out.filter(x => !['broadjump', 'nordic', 'bearcrawl'].includes(x.ex)); ch.push({ t: 'חזרה אחרי מכה בראש: בלי מאמץ מקסימלי', why: 'חוזרים בשלבים: כל שלב לפחות 24 שעות בלי תסמינים (Patricios 2023). כאב ראש או סחרחורת חוזרים? עוצרים וחוזרים שלב.' }); } }
   // v3.83: back after 3+ weeks without strength: targets ~15% lower for this workout (strength fades after weeks off)
   { const lastS = S.sessions.filter(s => s.type === 'strength').map(s => s.date).sort().pop();
     if (kind === 'strength' && lastS && daysAgo(lastS) >= 21) {
@@ -333,7 +336,7 @@ function adaptStrength(items, ci, kind) {
     ch.push({ t: 'סט אחד פחות בכל תרגיל', why: `${rd.why.join(' + ')}. פחות סטים באותה איכות עדיף על הרבה סטים גרועים (Greig 2020).` });
   } else if (rd.r === 1) {
     out.forEach(x => { if (isMain(x) && !['pullup', 'pushup', 'negative', 'tablerow'].includes(x.ex)) x.sets = Math.max(1, x.sets - 1); });
-    ch.push({ t: 'פחות סטים בתרגילי העזר. מתח ושכיבות כרגיל', why: `${rd.why[0]}. ${rd.why[0] === 'שינה גרועה' ? 'חוסר שינה פוגע בעיקר בכמה סטים טובים אפשר לעשות (Knowles 2018).' : rd.why[0] === 'לחץ' ? 'לחץ מאט את ההתאוששות של השרירים (Stults-Kolehmainen 2014).' : rd.why[0] === 'שרירים תפוסים' ? 'מותר להתאמן עם שרירים תפוסים, רק בעומס נמוך יותר.' : 'שומרים על העיקר ומורידים את השאר.'}` });
+    ch.push({ t: 'פחות סטים בתרגילי העזר. מתח ושכיבות כרגיל', why: `${rd.why[0]}. ${rd.why[0] === 'שינה גרועה' ? 'חוסר שינה פוגע בעיקר בכמה סטים טובים אפשר לעשות (Knowles 2018).' : rd.why[0] === 'לחץ' ? 'לחץ מאט את ההתאוששות של השרירים (Stults-Kolehmainen 2014).' : rd.why[0] === 'שרירים תפוסים' ? 'מותר להתאמן עם שרירים תפוסים, רק בעומס נמוך יותר. תנועה קלה אפילו מורידה את הכאב לזמן קצר (Zainuddin 2006).' : 'שומרים על העיקר ומורידים את השאר.'}` });
   }
   // the all-out last set only on a normal-or-better day
   if (rd.r >= 2 || (c.deloadUntil && c.deloadUntil >= today()) || (ci && (ci.body === 'pain' || ci.body === 'sick'))) out.forEach(x => { x.amrap = false; });
@@ -420,6 +423,8 @@ function adaptRun(rb, ci) {
   } else if (rd.r === 1) {
     ch.push({ t: 'אותה ריצה, אבל אם הקצב כבד, מאטים', why: `${rd.why[0]}. הקצב היום יכול להיות איטי מהרגיל, וזה בסדר.` });
   }
+  { const hd = injuries().find(x => x.healed && x.area === 'head' && daysAgo(x.healed) < 6);
+    if (hd && !toWalk) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } }); ch.push({ t: 'חזרה אחרי מכה בראש: ריצה קלה בלבד', why: 'שבוע ראשון בלי קטעים מהירים. תסמינים חוזרים = עוצרים (Patricios 2023).' }); } }
   if (typeof taperOn === 'function' && taperOn() && !toWalk) {
     const n = gibDays();
     o.phases.forEach(p => { if (p.k === 'run' && p.s > 300) p.s = Math.round(p.s * (n <= 2 ? 0.4 : 0.6) / 30) * 30; });
@@ -990,7 +995,18 @@ function deleteInjury(id) {
     $('#delN', m).onclick = () => closeModal();
   });
 }
-function healInjury(id) { const x = injuries().find(i => i.id === id); if (x) { x.rtp = rehabStage(x) >= 5; x.healed = today(); save(); syncReminder(); toast(x.rtp ? 'סיימת שיקום מלא! 6 שבועות של תרגילי מניעה לאזור נכנסים לאימוני הכוח.' : rehabTrack(x) ? 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה, ותרגילי מניעה נכנסים ל-6 שבועות.' : 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3800); render(); } }
+function healInjury(id, sure) {
+  if (!sure) {
+    modal(`<h2>החלמת?</h2><p>לפני שחוזרים לאימון מלא, בודקים (Ardern 2016):</p><ul class="cues"><li>אין כאב בפעולות יום-יום</li><li>טווח תנועה מלא, כמו בצד השני</li><li>כוח דומה לצד השני (למשל 10 חזרות של התרגיל בלי כאב)</li></ul>
+      <button class="btn primary mt" id="hlY">✓ כן, הכל מתקיים</button><button class="btn ghost" id="hlN">עוד לא</button>`, m => {
+      $('#hlY', m).onclick = () => { closeModal(); healInjury(id, true); };
+      $('#hlN', m).onclick = () => { closeModal(); toast('ממשיכים בשיקום. בודקים שוב בעוד כמה ימים.', 2500); };
+    });
+    return;
+  }
+  return healInjury0(id);
+}
+function healInjury0(id) { const x = injuries().find(i => i.id === id); if (x) { x.rtp = rehabStage(x) >= 5; x.healed = today(); save(); syncReminder(); toast(x.rtp ? 'סיימת שיקום מלא! 6 שבועות של תרגילי מניעה לאזור נכנסים לאימוני הכוח.' : rehabTrack(x) ? 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה, ותרגילי מניעה נכנסים ל-6 שבועות.' : 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3800); render(); } }
 function injuryCard() {
   const act = activeInjuries(), ret = returning();
   return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>
