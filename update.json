@@ -1,15 +1,15 @@
 {
- "v": "3.81",
- "code": 99,
+ "v": "3.82",
+ "code": 100,
  "shell": 2,
  "notes": [
-  "שיפורים 51-60: איזון משיכה-דחיפה, קדנס, צפי 3000, מצב רוח אחרי אימון, הצעת שבוע קל"
+  "שיפורים 61-70: סטים של חזרה אחת, רק באימון, הזזת תזכורת, מבחן ריצה ברגליים רעננות"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "a6a58525eb458c3fbf32a80c2b93d3b59a6d080cf3382818ef89dc70517b332f",
+  "app.js": "822cc44743d581fcee1f0784df7aa67580750be68898467cee415daa7aa6163e",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "a0642c3adb5de3bb0b854ac8a0a5da1849d29ef7c6bc75c6553c7b895b740ec4",
+  "coach.js": "1577ce29d300d19064320d19e2cca51066b8122ac4c8a5f84364838057a49539",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "0d25e539d5d825c850badef329d4176e013e67a2413c992e69336a83e03a419c"
+  "version.js": "ad5c78f569a2f863035af87bc9878f876ebea29f83d3e60e7e1432f80f81ae55"
  }
 }

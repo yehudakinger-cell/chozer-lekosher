@@ -249,6 +249,9 @@ function adaptStrength(items, ci, kind) {
     const px = out.find(x => ['pullup', 'negative', 'tablerow'].includes(x.ex) && x.sets);
     if (px && ps >= 6 && pl < ps * 0.7) { px.sets = Math.min(5, px.sets + 1); ch.push({ t: `${EX[px.ex].name}: סט נוסף`, why: `השבוע: ${pl} סטים של משיכה מול ${ps} של דחיפה. איזון בין משיכה לדחיפה שומר על הכתפיים (Cools 2007).` }); }
   }
+  { const hr = new Date().getHours();
+    if (kind === 'strength' && hr >= 21) ch.push({ t: 'אימון מאוחר', why: 'אימון קשה פחות משעה לפני השינה עלול לעכב הירדמות (Stutz 2019). בסוף: מקלחת ו-5 דקות רגועות לפני המיטה.' });
+    if (kind === 'strength' && hr < 7) ch.push({ t: 'בוקר מוקדם: חימום ארוך יותר', why: 'בבוקר הגוף קר והכוח נמוך יותר (Chtourou 2012). עוד 2-3 דקות של חימום עוזרות לסטים הראשונים.' }); }
   // v3.80: low energy today: one line about eating (ACSM 2016 nutrition stand: carbs 1-4 h before training)
   if (ci && ci.energy === 'low' && kind === 'strength') ch.push({ t: 'אנרגיה נמוכה: משהו קטן לאכול', why: 'בננה, פרוסה עם משהו או תמר, שעה-שעתיים לפני האימון, נותנים דלק לשרירים (ACSM 2016). אכלת מעט היום? זה כנראה הסיבה.' });
   // v3.78: taper before the gibush: about half the sets, same reps; the last 2 days only a short session
@@ -610,7 +613,7 @@ function askSkipReason() {
   if (!m || c.askedSkip === today() || $('#ov') || modalEl) return;
   c.askedSkip = today(); save();
   const when = daysAgo(m.k) === 1 ? 'אתמול' : `ביום ${DAYNAMES[m.d.getDay()]}`;
-  modal(`<h2>מה קרה ${when}?</h2><p>היה יום ${TYPE_NAME[schedFor(m.d)[m.d.getDay()]]}. התשובה עוזרת להתאים את התוכנית אליך.</p>
+  modal(`<h2>מה קרה ${when}?</h2><p>היה יום ${TYPE_NAME[schedFor(m.d)[m.d.getDay()]]}. התשובה עוזרת להתאים את התוכנית אליך. פספוס קורה לכולם: מי שמתייחס לעצמו בסלחנות חוזר מהר יותר מאשר מי שמאשים את עצמו (Sirois 2015).</p>
     <div class="cio wrapit">${SKIP_OPTS.map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join('')}</div>
     <button class="btn ghost mt" id="did">בעצם התאמנתי: לרשום</button><button class="btn ghost" id="sk">דלג</button>`, md => {
     $('#sk', md).onclick = closeModal;

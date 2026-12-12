@@ -736,7 +736,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${hardBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${hardBanner()}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -770,6 +770,8 @@ function renderHome() {
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
+  if ($('#rmY')) $('#rmY').onclick = () => { const h = remindMove(); S.profile.remind.h = Math.max(0, h - 1); S.profile.remind.m = 30; S.flags.remindMoved = h; save(); syncReminder(); render(); toast('התזכורת הוזזה.', 2200); };
+  if ($('#rmN')) $('#rmN').onclick = () => { S.flags.remindMoved = remindMove(); save(); render(); };
   if ($('#shareWk')) $('#shareWk').onclick = () => { const t = $('#weekSum').innerText.split('\n').slice(0, 7).join(' ').replace(/\s+/g, ' '); navigator.share({ text: 'השבוע שלי באימונים: ' + t }).catch(() => {}); };
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
@@ -949,7 +951,8 @@ function buildStrength() {
   // After 15 tested pull-ups, day A turns heavy: weighted pull-ups for strength; day B stays high-rep toward 30.
   if (hasBar() && testedPull() >= 15 && day === 'A') { const kg = wKg('wpullup', 5); it.push({ ex: 'wpullup', sec: M, reps: 5, sets: 4, rest: 150, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 5 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
   else if (pt.pull && hasBar()) it.push({ ex: 'pullup', sec: M, reps: tgt('pullup', pt.pullReps), sets: main, rest: 120, amrap: true, note: [H.shoulder ? 'בלי קיפינג ובלי נדנוד. כתפיים למטה לפני כל חזרה.' : '', lastTest().pull < 5 ? 'מותר באחיזה הפוכה (כפות ידיים אליך): קלה יותר ובונה את אותה משיכה (Youdas 2010).' : ''].filter(Boolean).join(' ') });
-  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 90, amrap: true, note: [H.wrist ? WRIST_NOTE : '', lastTest().push < 5 ? 'עד שעושים 5 רגילות: ידיים על ספה או שולחן יציב (שיפוע). זה בונה את אותו כוח (Kotarsky 2018).' : '', '2 שניות בירידה, למטה עד שהחזה כמעט נוגע.'].filter(Boolean).join(' ') });
+  { const pu = it.find(x => x.ex === 'pullup'); if (pu && pu.reps === 1 && !growthSpurt()) { pu.sets = pu.sets * 2; pu.reps = 1; pu.rest = 45; pu.amrap = false; pu.note = [pu.note, 'סטים של חזרה אחת עם מנוחה קצרה: יותר חזרות איכותיות בסך הכל מאשר כמה סטים עד כשל (Tufano 2017).'].filter(Boolean).join(' '); } }
+  it.push({ ex: 'pushup', sec: M, reps: tgt('pushup', pt.pushReps), sets: main, rest: 90, amrap: true, note: [H.wrist ? WRIST_NOTE : '', lastTest().push < 5 ? 'עד שעושים 5 רגילות: ידיים על ספה או שולחן יציב (שיפוע). זה בונה את אותו כוח (Kotarsky 2018).' : '', '2 שניות בירידה, למטה עד שהחזה כמעט נוגע.', tgt('pushup', pt.pushReps) >= 30 ? 'יותר מ-30? שים רגליים על כיסא: סטים ארוכים מאוד בונים פחות כוח לכל דקה (Schoenfeld 2017).' : ''].filter(Boolean).join(' ') });
   // Dips once push-ups are solid (15+), and not while the shoulder is flagged in phase 1.
   if (recentBestSet('dips') >= 15 && day === 'A') { const kg = wKg('wdips', 6); it.push({ ex: 'wdips', sec: M, reps: 6, sets: 3, rest: 120, kg, note: `משקל: ${kg} ק״ג בתיק על הגב. השלמת 6 חזרות בכל הסטים? בפעם הבאה קילו אחד יותר.` }); }
   else if (day === 'A' && lastTest().push >= 15 && (!H.shoulder || ph >= 2)) it.push({ ex: 'dips', sec: M, reps: tgt('dips', 5), sets: n, rest: 75, note: 'בבית: פינת שיש של 90°, יציבה ויבשה. ירידה עד שהכתף מעט מתחת למרפק, לא עמוק יותר.' + (H.shoulder ? ' ' + SHOULDER_NOTE : '') });
@@ -1063,7 +1066,9 @@ function buildRun() {
     const m = back > 2 ? 15 : 20;
     return { kind: 'elite', type: 'easy', title: 'חזרה לריצה אחרי הפסקה', desc: `עברו ${gap} ימים מהריצה האחרונה. ${m} דקות ריצה קלה, בלי קטעים מהירים ובלי מבחן. אחרי הפסקה העצמות והגידים צריכים כמה ריצות כדי לחזור לעומס.`, phases: warmUpPhases([WU, { k: 'run', s: m * 60, n: 'ריצה קלה: קצב שיחה' }, CD]) };
   }
-  const tt = ttDue();
+  const y1 = (S.sessions.filter(s => s.type === 'run' && daysAgo(s.date) === 1).slice(-1)[0] || {}).runType;
+  const ttFresh = !['long', 'ruck', 'i400', 'i800', 'tempo', 'hills', 'fartlek'].includes(y1) && !S.sessions.some(s => daysAgo(s.date) === 1 && s.type === 'strength' && s.log && (s.log.split || s.log.nordic));
+  const tt = ttFresh ? ttDue() : 0;
   if (tt) return {
     kind: 'elite', type: 'tt', tt, title: `מבחן ${tt} מ׳`,
     desc: `חימום של 10 דקות, ואז ${tt} מטר הכי מהר שאפשר. קצב שווה: מי שפותח מהר מדי מאט בסוף ומפסיד זמן (Abbiss 2008). את 200 המטרים האחרונים נותנים הכל. ה-GPS עוצר את השעון בדיוק ב-${tt} מ׳. עדיף מסלול שטוח.`,
@@ -1076,6 +1081,8 @@ function buildRun() {
   const HARD_RUN = ['i400', 'i800', 'tempo', 'hills', 'fartlek', 'tt', 'sprint', 'rsa'];
   const legsY = S.sessions.some(s => daysAgo(s.date) === 1 && s.type === 'strength' && s.log && ['split', 'nordic', 'broadjump', 'slrdl'].some(e => (s.log[e] || []).length));
   if (HARD_RUN.includes(type) && legsY) { type = 'easy'; guard = ' (אתמול היה אימון רגליים, אז היום ריצה קלה: רגליים עייפות פוגעות באיכות הקטעים המהירים, Doma 2017.)'; }
+  const tt2 = S.sessions.some(s => s.type === 'run' && s.runType === 'tt' && daysAgo(s.date) === 2);
+  if (HARD_RUN.includes(type) && tt2) { type = 'easy'; guard = ' (מבחן לפני יומיים: עוד יום קל. אחרי מאמץ מקסימלי הרגליים צריכות יומיים קלים.)'; }
   if (HARD_RUN.includes(type) && HARD_RUN.includes(yType)) { type = 'easy'; guard = ' (אתמול הייתה ריצה מהירה, אז היום קל: אחרי יום קשה בא יום קל, כדי שהאיכות הבאה תהיה באמת איכותית.)'; }
   if ((type === 'ruck' && yType === 'long') || (type === 'long' && yType === 'ruck')) { type = 'easy'; guard = ' (אתמול היה ' + (yType === 'ruck' ? 'מסע' : 'ריצה ארוכה') + ', אז היום קל: עצמות הרגליים צריכות יום התאוששות.)'; }
   const easyMin = Math.min([0, 0, 35, 40, 45][ph], [0, 0, 20, 30, 35][ph] + step * 2);
@@ -1084,7 +1091,7 @@ function buildRun() {
   if (type === 'easy') { phs = [WU, ...cadSplit(easyMin * 60, 'ריצה קלה: קצב שיחה'), CD]; desc = `${easyMin} דקות ריצה קלה. אם אי אפשר לדבר במשפטים, מאטים.${easyHr() ? ` עם שעון דופק: עד ${easyHr()} פעימות.` : ''}`; }
   else if (type === 'strides') { phs = [WU, { k: 'run', s: 900, n: 'ריצה קלה' }, ...reps(6, { s: 20, n: 'האצה: 90% מהירות, רגוע' }, { k: 'walk', s: 60, n: 'הליכה' }), CD]; desc = '15 דקות קלות, ואז 6 האצות של 20 שניות. משפרות טכניקה ומהירות בלי עייפות.'; }
   else if (type === 'fartlek') { phs = [WU, { k: 'run', s: 300, n: 'ריצה קלה' }, ...reps(6, { s: 60, n: 'מהיר: קשה אבל בשליטה' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 180, n: 'ריצה קלה' }, CD]; desc = '6 פעמים: דקה מהר, 2 דקות קל. לומדים לרוץ מהר ולהתאושש תוך כדי ריצה.'; }
-  else if (type === 'i400') { const n = ph === 2 ? 4 : ph >= 4 ? 8 : 6; phs = [WU, { k: 'run', s: 480, n: 'ריצה קלה לחימום' }, ...reps(n, { m: 400, s: 110, n: '400 מ׳ בקצב היעד ל-2000' }, { k: 'walk', s: 90, n: 'הליכה' }), CD]; desc = `${n} × 400 מ׳ מהיר עם 90 שניות הליכה. ה-GPS מודד כל קטע.`; }
+  else if (type === 'i400') { const n = ph === 2 ? 4 : ph >= 4 ? 8 : 6; phs = [WU, { k: 'run', s: 480, n: 'ריצה קלה לחימום' }, { k: 'fast', s: 15, n: 'האצה קצרה לחימום' }, { k: 'walk', s: 45, n: 'הליכה' }, { k: 'fast', s: 15, n: 'האצה קצרה לחימום' }, { k: 'walk', s: 60, n: 'הליכה' }, ...reps(n, { m: 400, s: 110, n: '400 מ׳ בקצב היעד ל-2000' }, { k: 'walk', s: 90, n: 'הליכה' }), CD]; desc = `${n} × 400 מ׳ מהיר עם 90 שניות הליכה. ה-GPS מודד כל קטע.`; }
   else if (type === 'tempo') { phs = [WU, { k: 'run', s: 600, n: 'ריצה קלה' }, ...reps(2, { s: 480, n: 'טמפו: נוח-קשה, משפטים קצרים בלבד' }, { k: 'run', s: 120, n: 'ריצה קלה' }), { k: 'run', s: 300, n: 'ריצה קלה' }, CD]; desc = '2 × 8 דקות בקצב "נוח-קשה". מעלה את הקצב שאפשר להחזיק לאורך זמן.'; }
   else if (type === 'ruck') { const r = ruckPlan(); desc0 = 'גרביים סינטטיות או צמר ונעליים מוכרות: שלפוחיות הן הפציעה הנפוצה ביותר במסעות (Knapik 1995). '; phs = [{ k: 'walk', s: 300, n: 'חימום: הליכה רגילה' }, { k: 'walk', s: r.min * 60, n: `מסע: תיק של ${r.kg} ק״ג, הליכה מהירה`, say: 'מסע. הליכה מהירה, בלי לרוץ.' }, { k: 'walk', s: 180, n: 'שחרור: הליכה איטית' }]; desc = `${r.min} דקות הליכה מהירה עם תיק של ${r.kg} ק״ג (בקבוקי מים או ספרים, גבוה בתיק). כל מסע מוסיף קילו או 5 דקות, לא את שניהם.`; }
   else if (type === 'long') { const m = Math.min(ph >= 4 ? 75 : 50, (ph >= 4 ? 45 : 35) + step * 3); phs = [WU, { k: 'run', s: m * 60, n: 'ריצה ארוכה: לאט ורגוע' }, CD]; desc = `${ph <= 2 ? 'מותר הפסקת הליכה של דקה כל 10 דקות: אותו זמן סיום ופחות כאבי שרירים (Hottenrott 2016). ' : ''}${m} דקות לאט. בונה את הסיבולת שמחזיקה אותך בגיבוש.`; }
@@ -1174,6 +1181,7 @@ function preStart(kind, ci) {
   const why = p.why || p.whyChips.join(' · ');
   const testWarn = kind !== 'test' ? '' : didOn(dk()) ? 'כבר התאמנת היום, אז התוצאה תהיה נמוכה מהאמיתית. עדיף מבדק ביום רענן.' : testDaysLeft() > 3 ? `המבדק הקודם היה לפני ${14 - testDaysLeft()} ימים. מבדק תכוף מדי לא מראה התקדמות, והתוכנית מתעדכנת לפיו.` : '';
   modal(`<h2>${title}</h2><p>${sub}</p>${rb ? runPreviewHtml(rb, { compact: true }) : ''}${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
+    ${p.bundle && ['strength', 'run', 'free', 'mini'].includes(kind) ? `<p class="small acc">🎧 עכשיו מותר: ${esc(p.bundle)}</p>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
     ${kind === 'strength' ? `<div class="small muted mt">במה להתחיל? בחירה שלך משפרת ביצועים (Lewthwaite 2015)</div><div class="cio"><button class="chip ${S.settings.pushFirst ? '' : 'on'}" data-first="pull">משיכה</button><button class="chip ${S.settings.pushFirst ? 'on' : ''}" data-first="push">דחיפה</button></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
@@ -1953,6 +1961,11 @@ function hoursOverAge() {
   const h = S.sessions.filter(s => daysAgo(s.date) < 7).reduce((m, s) => m + (s.mins || 0), 0) / 60;
   return h > a ? { h, a } : null;
 }
+function remindMove() {
+  const hc = typeof hourConsistency === 'function' && hourConsistency(), r = S.profile.remind;
+  if (!hc || !r.on || hc.pct < 60 || Math.abs(hc.hour - r.h) < 2 || S.flags.remindMoved === hc.hour) return null;
+  return hc.hour;
+}
 function loadBanner() {
   const ho = hoursOverAge();
   if (ho) return `<div class="banner small"><b>⚠ ${ho.h.toFixed(1)} שעות אימון השבוע</b><br>בגיל ${ho.a}, יותר שעות אימון בשבוע מהגיל בשנים קשור ליותר פציעות עומס (Jayanthi 2015). כדאי יום מנוחה נוסף השבוע.</div>`;
@@ -2154,6 +2167,8 @@ function renderSettings() {
       <label class="f">גובה (ס״מ: מזהה תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
       <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
+    <div class="card"><h3>🎧 רק באימון</h3><p class="small">פודקאסט, פלייליסט או סדרה שמותר לשמוע רק בזמן אימון. זה הכפיל את ההגעה לחדר כושר במחקר (Milkman 2014).</p>
+      <input id="sBundle" placeholder="למשל: הפודקאסט שאני אוהב" value="${esc(p.bundle || '')}"></div>
     <div class="card"><h3>🎖️ גיבוש</h3><p class="small">יש תאריך? 10 ימים לפני, האימונים מתקצרים כדי להגיע רענן (טייפרינג).</p>
       <label class="f">תאריך הגיבוש</label><input type="date" id="sGib" value="${p.gibush || ''}"></div>
     <div class="card"><h3>⚽ כדורגל</h3>
@@ -2194,6 +2209,7 @@ function renderSettings() {
   bind('#sWhy', v => p.why = v);
   bind('#sWhen', v => p.when = v || p.when);
   bind('#sWhere', v => p.where = v || p.where);
+  bind('#sBundle', v => { p.bundle = v.trim().slice(0, 60); });
   bind('#sGib', v => { p.gibush = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; });
   bind('#sBirth', v => { if (/^\d{4}-\d{2}-\d{2}$/.test(v)) p.birth = v; });
   bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } });
