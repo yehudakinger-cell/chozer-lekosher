@@ -243,6 +243,12 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative', 'tablerow', 'dips', 'wpullup', 'wdips'].includes(x.ex) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'כוח גם אתמול: מתח ושכיבות עם סט אחד פחות', why: 'אותם שרירים עבדו אתמול, וצריכים כ-48 שעות להתאושש מסטים קשים. שאר האימון כרגיל, כי היום הוא יום אחר (A/B).' });
   }
+  // v3.81: pulling well behind pushing in the last 7 days = one more pulling set today (balanced shoulders; Cools 2007)
+  if (kind === 'strength' && typeof weekSets === 'function') {
+    const w = weekSets(), pl = w['גב (משיכה)'], ps = w['חזה וכתפיים (דחיפה)'];
+    const px = out.find(x => ['pullup', 'negative', 'tablerow'].includes(x.ex) && x.sets);
+    if (px && ps >= 6 && pl < ps * 0.7) { px.sets = Math.min(5, px.sets + 1); ch.push({ t: `${EX[px.ex].name}: סט נוסף`, why: `השבוע: ${pl} סטים של משיכה מול ${ps} של דחיפה. איזון בין משיכה לדחיפה שומר על הכתפיים (Cools 2007).` }); }
+  }
   // v3.80: low energy today: one line about eating (ACSM 2016 nutrition stand: carbs 1-4 h before training)
   if (ci && ci.energy === 'low' && kind === 'strength') ch.push({ t: 'אנרגיה נמוכה: משהו קטן לאכול', why: 'בננה, פרוסה עם משהו או תמר, שעה-שעתיים לפני האימון, נותנים דלק לשרירים (ACSM 2016). אכלת מעט היום? זה כנראה הסיבה.' });
   // v3.78: taper before the gibush: about half the sets, same reps; the last 2 days only a short session
@@ -736,6 +742,18 @@ function wireModes() {
   // the light week ends yesterday, so the planned one does not come straight back
   if ($('#modeBoostOff')) $('#modeBoostOff').onclick = () => { c.boostUntil = null; save(); render(); toast('הסט הנוסף בוטל.', 2500); };
   if ($('#modeLightOff')) $('#modeLightOff').onclick = () => { c.deloadUntil = plusDays(-1); save(); render(); toast('השבוע הקל בוטל. הסטים חזרו לרגיל.', 2500); };
+}
+// v3.81: three hard ratings in a row = offer a light week (a question, like every plan change)
+function hardStreak() { const s = S.sessions.filter(x => x.type === 'strength' && x.rating).slice(-3); return s.length === 3 && s.every(x => x.rating === 'hard'); }
+function hardBanner() {
+  const c = C(); if (!hardStreak() || (c.deloadUntil && daysAgo(c.deloadUntil) < 14) || c.hardAsked === S.sessions.length) return '';
+  return `<div class="banner small" id="hardB"><b>3 אימונים "קשה מדי" ברצף</b><br>זה סימן לעייפות מצטברת. שבוע קל (סט אחד פחות) מחזיר את הביצועים (Helms 2016; Bell 2023). לעשות?
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="hardY">כן, שבוע קל</button><button class="btn small ghost" id="hardN">לא, ממשיכים</button></div></div>`;
+}
+function wireHard() {
+  const c = C();
+  if ($('#hardY')) $('#hardY').onclick = () => { c.deloadUntil = plusDays(7); c.deloadWhy = '3 אימונים קשים ברצף. שבוע קל, ואז ממשיכים לעלות.'; c.hardAsked = S.sessions.length; save(); render(); toast('שבוע קל. אפשר לבטל מהבית.', 2500); };
+  if ($('#hardN')) $('#hardN').onclick = () => { c.hardAsked = S.sessions.length; save(); render(); };
 }
 function suggestBanner() {
   const s = C().suggest;

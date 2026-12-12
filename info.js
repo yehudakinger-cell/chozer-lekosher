@@ -69,6 +69,7 @@ function paceSheet() {
     `<b>ריצה קלה:</b> ${paceRangeTxt(phasePace({ k: 'run' }, E))}. אפשר לדבר במשפטים מלאים.`,
     `<b>טמפו:</b> ${paceRangeTxt(phasePace({ k: 'run', n: 'טמפו' }, E))}. "קשה בנוח", רק כמה מילים.`,
     b ? `<b>השיא שלך ב-2000 מ׳:</b> ${fmtDur(b)}, כלומר ${fmt(b / 2)} לק״מ.` : '',
+    b ? `<b>צפי ל-3000 מ׳:</b> בערך ${fmtDur(Math.round(b * Math.pow(1.5, 1.06)))} (נוסחת Riegel). היעד: ${fmtDur(ELITE_GOAL.t3k)}.` : '',
     `<b>היעד לגיבוש:</b> 2000 מ׳ ב-${fmtDur(ELITE_GOAL.t2k)}, כלומר ${fmt(ELITE_GOAL.t2k / 2)} לק״מ.`
   ])}`, [inOverlay() ? null : freeRunAct()]);
 }

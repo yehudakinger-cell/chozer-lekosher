@@ -1,15 +1,15 @@
 {
- "v": "3.80",
- "code": 98,
+ "v": "3.81",
+ "code": 99,
  "shell": 2,
  "notes": [
-  "שיפורים 41-50: יום מנוחה, שעות מול גיל, חום, תקן מבדק, האצות לפני מבחן, חזרה לריצה"
+  "שיפורים 51-60: איזון משיכה-דחיפה, קדנס, צפי 3000, מצב רוח אחרי אימון, הצעת שבוע קל"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "3240678810e27d891e71dba306e930777b6e4ed0239c4f9c5ddc9a8c441fec8d",
+  "app.js": "a6a58525eb458c3fbf32a80c2b93d3b59a6d080cf3382818ef89dc70517b332f",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "20a5ca02201d29e4b67d6e0073ed86c613b60ea2f67b83d59fb738cdcead600d",
+  "coach.js": "a0642c3adb5de3bb0b854ac8a0a5da1849d29ef7c6bc75c6553c7b895b740ec4",
   "exercises.js": "1db8cf6fd4f70ca9965115278c32f89df0e3e15f47ec124a4e689375fccb2304",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -21,13 +21,13 @@
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
   "icons.js": "2560b8e012545d940cf29ade4f459cc6b60af5293389634c68eb2c4795a86f47",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "c0a7a6346e4e358e0399ace747ebcecfd762336955caf77845128a9dfcf6f43d",
+  "info.js": "a6d880edb16a663b20e0d5f71a44387b5000cc90e3d0dae2443721cf7d6ee245",
   "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "9fe5b7ebeb104b2929d832402d479f44b134161daa4dfdc7772b913aec04a543"
+  "version.js": "0d25e539d5d825c850badef329d4176e013e67a2413c992e69336a83e03a419c"
  }
 }

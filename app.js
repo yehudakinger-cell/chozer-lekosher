@@ -399,7 +399,7 @@ function syncReminder() {
   const injMsgs = inj && (injs.some(seriousInjury)
     ? [`איך ה${area(inj.area).n} היום? עם פציעה חזקה נחים. הרצף מוקפא ומחכה לך.`]
     : [`איך ה${area(inj.area).n} היום? האימון כבר מותאם. אין כוח? 2 דקות עוגן שומרות על הרצף.`, `עם פציעה מתאמנים רק מה שלא כואב. גם 2 דקות עוגן נחשבות היום.`]);
-  native('setReminder', JSON.stringify({ on: !!r.on, h: r.h, m: r.m, days, last, lastAny, anchorMsgs: ANCHOR_MSGS.map(m => name + m), msgs: (injMsgs || NOTIF_MSGS).map(m => name + m), comeback: (injMsgs || COMEBACK_MSGS).map(m => name + m) }));
+  native('setReminder', JSON.stringify({ on: !!r.on, h: r.h, m: r.m, days, last, lastAny, anchorMsgs: ANCHOR_MSGS.map(m => name + m), msgs: (injMsgs || NOTIF_MSGS.concat(S.profile.why ? ['זוכר למה? ' + S.profile.why.slice(0, 80)] : [])).map(m => name + m), comeback: (injMsgs || COMEBACK_MSGS).map(m => name + m) }));
   // The home-screen widget works out the hour and the day rollover itself; it needs today's facts.
   if (S.onboarded) {
     const ci = chainInfo(), tk = dk();
@@ -736,7 +736,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${streakBanner(ci)}${loadBanner()}${freshStartBanner()}${copingBanner()}${hardBanner()}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -769,7 +769,7 @@ function renderHome() {
     ${injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
-  wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping();
+  wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
   if ($('#shareWk')) $('#shareWk').onclick = () => { const t = $('#weekSum').innerText.split('\n').slice(0, 7).join(' ').replace(/\s+/g, ' '); navigator.share({ text: 'השבוע שלי באימונים: ' + t }).catch(() => {}); };
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
@@ -963,6 +963,7 @@ function buildStrength() {
     // Nordic hamstring: small eccentric dose, about half the hamstring injuries in a meta-analysis (van Dyk 2019).
     if (ph >= 2) it.push({ ex: 'nordic', sec: M, reps: Math.min(6, 3 + Math.floor(S.sessions.filter(s => s.log && s.log.nordic).length / 4)), sets: 2, rest: 90, note: 'מוסיפים חזרה אחת רק כל 4 אימונים, כדי שהירך האחורית תספיק להסתגל.' });
     if (H.feet) it.push({ ex: 'calf', sec: M, reps: tgt('calf', 12), sets: n, rest: 30 }, { ex: 'shortfoot', sec: M, reps: tgt('shortfoot', 8), sets: 1, rest: 10 });
+    else if (ph >= 2 && S.profile.sched.includes('R') && EX.soleus) it.push({ ex: 'soleus', sec: M, reps: tgt('soleus', 12), sets: 2, rest: 30, note: 'שריר הסוליוס סופג את רוב העומס בריצה (Bohm 2021). ברך כפופה, עולים על האצבעות.' });
   } else {
     // Overhead pressing waits for a solid push-up base and stable shoulders (phase 2+ when the shoulder is flagged).
     if (lastTest().push >= (H.shoulder ? 12 : 8) && (!H.shoulder || ph >= 2)) it.push({ ex: 'pike', sec: M, reps: tgt('pike', 5), sets: n, rest: 60, note: [H.wrist ? WRIST_NOTE : '', H.shoulder ? SHOULDER_NOTE : ''].filter(Boolean).join(' ') });
@@ -1073,6 +1074,8 @@ function buildRun() {
   // A loaded march and a long run never on back-to-back days: both load the leg bones (stress fractures).
   const yType = (S.sessions.filter(s => s.type === 'run' && daysAgo(s.date) === 1).slice(-1)[0] || {}).runType;
   const HARD_RUN = ['i400', 'i800', 'tempo', 'hills', 'fartlek', 'tt', 'sprint', 'rsa'];
+  const legsY = S.sessions.some(s => daysAgo(s.date) === 1 && s.type === 'strength' && s.log && ['split', 'nordic', 'broadjump', 'slrdl'].some(e => (s.log[e] || []).length));
+  if (HARD_RUN.includes(type) && legsY) { type = 'easy'; guard = ' (אתמול היה אימון רגליים, אז היום ריצה קלה: רגליים עייפות פוגעות באיכות הקטעים המהירים, Doma 2017.)'; }
   if (HARD_RUN.includes(type) && HARD_RUN.includes(yType)) { type = 'easy'; guard = ' (אתמול הייתה ריצה מהירה, אז היום קל: אחרי יום קשה בא יום קל, כדי שהאיכות הבאה תהיה באמת איכותית.)'; }
   if ((type === 'ruck' && yType === 'long') || (type === 'long' && yType === 'ruck')) { type = 'easy'; guard = ' (אתמול היה ' + (yType === 'ruck' ? 'מסע' : 'ריצה ארוכה') + ', אז היום קל: עצמות הרגליים צריכות יום התאוששות.)'; }
   const easyMin = Math.min([0, 0, 35, 40, 45][ph], [0, 0, 20, 30, 35][ph] + step * 2);
@@ -1107,10 +1110,13 @@ function buildRun() {
   }
   if (desc0) desc = desc0 + desc;
   if (type === 'long' || type === 'easy') phs = drinkSplit(phs);
+  const noFast = !S.sessions.some(s => s.type === 'run' && daysAgo(s.date) <= 10 && !['easy', 'plan', 'long', 'ruck'].includes(s.runType));
+  if (type === 'easy' && ph === 2 && noFast) { const cd2 = phs.pop(); phs.push(...reps(4, { s: 20, n: 'האצה: מהיר ורגוע' }, { k: 'walk', s: 60, n: 'הליכה' }), cd2); desc += ' בסוף 4 האצות: 10 ימים בלי ריצה מהירה. חשיפה קבועה למהירות מגינה על הירך האחורית (Malone 2017).'; }
   if (type === 'easy' && ph >= 3) {
     const cd = phs.pop(); phs.push(...reps(4, { s: 20, n: 'האצה: מהיר ורגוע, לא ספרינט מלא' }, { k: 'walk', s: 60, n: 'הליכה' }), cd);
     desc += ' בסוף: 4 האצות של 20 שניות. הן משפרות את חיסכון הריצה בלי לעייף (Paavolainen 1999).';
   }
+  { const cads = S.sessions.filter(s => s.gps && s.gps.cad > 100 && !s.gps.walk).slice(-3).map(s => s.gps.cad); if (cads.length >= 2 && cads.reduce((a, b) => a + b, 0) / cads.length < 160) guard += ` הקדנס שלך בריצות האחרונות: ${Math.round(cads.reduce((a, b) => a + b, 0) / cads.length)} צעדים לדקה. נסה 5-10% יותר: צעד קצר יותר מוריד עומס מהברך (Heiderscheit 2011).`; }
   if (heatNow()) guard += ' חם עכשיו: עדיף לרוץ בבוקר או בערב. אם רצים עכשיו: מים לפני, צל, ולהאט. סחרחורת או בחילה = עוצרים (Casa 2015).';
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
@@ -1570,7 +1576,7 @@ function finishWorkout(partial) {
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <div class="fin-ico">${partial ? '👍' : '💪'}</div>
     <h1>${partial ? 'שמרת אימון חלקי' : 'סיימת!'}</h1>
-    <p>${forcedPartial ? 'דילגת על חצי מהתרגילים או יותר, אז זה נשמר כחלקי. עדיין הרבה יותר מאפס.' : partial ? 'חלקי זה הרבה יותר מאפס. ככה בונים הרגל.' : 'עוד הצבעה לאדם שאתה רוצה להיות.'}</p>
+    <p>${forcedPartial ? 'דילגת על חצי מהתרגילים או יותר, אז זה נשמר כחלקי. עדיין הרבה יותר מאפס.' : partial ? 'חלקי זה הרבה יותר מאפס. ככה בונים הרגל.' : W.kind === 'mini' ? 'גם מינון קטן, סט אחד לתרגיל, שומר על הכוח במשך שבועות (Spiering 2021).' : 'עוד הצבעה לאדם שאתה רוצה להיות.'}</p>
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${sets}</b><span>סטים</span></div></div>
     ${W.asym && Object.keys(W.asym).length ? `<div class="card" style="text-align:start"><h3>⚖ פער בין הצדדים</h3><ul class="cues">${Object.entries(W.asym).map(([ex, a]) => `<li>${esc(EX[ex].name)}: ימין ${a.r}, שמאל ${a.l}. באימון הבא מתחילים בצד ה${a.r < a.l ? 'ימני' : 'שמאלי'} (החלש), והצד החזק עושה אותו מספר.</li>`).join('')}</ul><p class="small">פער של יותר מ-15% בין הצדדים קשור לביצועים נמוכים יותר ולסיכון פציעה (Bishop 2018). מתחילים בצד החלש כשהוא רענן.</p></div>` : ''}
     ${gains.length ? `<div class="card gain"><h3>📈 יותר מהפעם הקודמת</h3><ul class="cues">${gains.map(g => `<li>${g}</li>`).join('')}</ul></div>` : ''}
@@ -1665,6 +1671,12 @@ function applyProgress(rating) {
   });
   return ups;
 }
+function moodLine() {
+  const m = (S.moods || []).slice(-20); if (m.length < 3) return '';
+  const p = Math.round(m.filter(x => x > 0).length / m.length * 100);
+  return `אחרי ${p}% מהאימונים האחרונים הרגשת יותר טוב מלפני. את התחושה הזו כדאי לזכור ביום שאין חשק (Rhodes & Kates 2015).`;
+}
+function wireMood() { $$('[data-mood]').forEach(b => b.onclick = () => { (S.moods = S.moods || []).push(+b.dataset.mood); save(); const q = $('#moodQ'); if (q) q.innerHTML = `<p class="small" style="margin:0">${moodLine() || 'נשמר. אחרי כמה אימונים תראה כאן את התמונה.'}</p>`; }); }
 function celebrate(xp, badges, ups, comeback, prevBest, extra) {
   const o = overlay(), ci = chainInfo();
   extra = extra || {};
@@ -1674,8 +1686,10 @@ function celebrate(xp, badges, ups, comeback, prevBest, extra) {
   if (!extra.pain && (badges.length || extra.elite || chainRecord)) confetti();
   beep(880, 120); vib(60);
   const n = trainDays(), nx = nextWorkoutLine();
+  const moodAsk = !extra.pain;
   o.innerHTML = `<div class="ov-body center" style="padding-top:32px">
     <div class="big acc">יום אימון ${n}</div>
+    ${moodAsk ? `<div class="card" id="moodQ" style="text-align:start"><div class="small muted">איך אתה מרגיש עכשיו לעומת לפני האימון?</div><div class="cio mt"><button class="chip" data-mood="1">יותר טוב</button><button class="chip" data-mood="0">אותו דבר</button><button class="chip" data-mood="-1">פחות טוב</button></div></div>` : ''}
     ${comeback ? '<p class="mt"><b style="color:var(--acc)">חזרת אחרי פספוס. זה הדבר הכי חשוב שאפשר לעשות.</b></p>' : ''}
     <div class="hchips" style="justify-content:center;margin:10px 0 14px"><span class="hchip ${chainRecord ? 'prchip' : ''}" data-info="streak">🔥 רצף <b class="${chainRecord ? 'upbump' : ''}">${ci.chain}</b>${chainRecord ? ' · שיא חדש!' : ''}</span></div>
     ${weekDots()}
@@ -1688,6 +1702,7 @@ function celebrate(xp, badges, ups, comeback, prevBest, extra) {
     <button class="btn primary mt" id="home">חזרה לבית</button>
   </div>`;
   $('#home').onclick = closeOverlay;
+  wireMood();
   if ($('#act')) $('#act').onclick = () => runDetail(extra.runIdx);
 }
 function finishTest(mins) {
