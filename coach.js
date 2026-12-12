@@ -228,6 +228,11 @@ function adaptStrength(items, ci, kind) {
   ch.push(...rehabAddOns(out, kind));
   { const r = fbAdaptStrength(out, kind); out = r.out; ch.push(...r.ch); }
   if (kind === 'mini') return { items: out, ch };
+  // v3.70: you asked for harder: one more set on the main work (up to 5), until boostUntil
+  if (kind === 'strength' && c.boostUntil && c.boostUntil >= today()) {
+    out.forEach(x => { if (isMain(x) && x.sets && !x.kg && x.ex !== 'nordic' && x.ex !== 'broadjump') x.sets = Math.min(5, x.sets + 1); });
+    ch.push({ t: 'סט נוסף בכל תרגיל עיקרי', why: `ביקשת אימון קשה יותר. עד ${c.boostUntil.split('-').reverse().slice(0, 2).join('/')}. אפשר לבטל מהבית.` });
+  }
   // short mode (no time / exams): keep the main work, trim the rest
   const shortOn = c.shortUntil && c.shortUntil >= today();
   if (shortOn) {
@@ -601,18 +606,51 @@ function askChange(p, out) {
     $('#chN', m).onclick = () => { closeModal(); toast('האימונים נשארים כרגיל.', 2500); };
   });
 }
+// v3.70: "too easy". Says what made today light (if anything), and asks before making the plan harder.
+function askHarder(done) {
+  const c = C(), t = today(), why = [];
+  if (c.shortUntil && c.shortUntil >= t) why.push('אימונים קצרים פעילים (עד 2 סטים)');
+  if (c.deloadUntil && c.deloadUntil >= t) why.push('שבוע קל פעיל (סט אחד פחות)');
+  if (W && W.noProg) why.push('הצ׳ק-אין של היום (שינה / אנרגיה / לחץ) הוריד סטים');
+  const boost = c.boostUntil && c.boostUntil >= t;
+  const unLight = () => { const out = []; if (c.shortUntil && c.shortUntil >= t) { c.shortUntil = null; c.shortWhy = null; out.push({ t: 'האימונים הקצרים בוטלו', why: 'אמרת שהאימון קל מדי.' }); } if (c.deloadUntil && c.deloadUntil >= t) { c.deloadUntil = plusDays(-1); out.push({ t: 'השבוע הקל בוטל', why: 'אמרת שהאימון קל מדי.' }); } return out; };
+  const raise = () => {
+    const out = [];
+    (W ? W.items : []).forEach(it => {
+      if (!it.reps || it.sec !== 'עיקרי' || it.kg || it.ex === 'nordic' || (W.skipped && W.skipped[it.ex])) return;
+      if (W.fb && Object.keys(W.fb).length && W.fb[it.ex] && W.fb[it.ex].v !== 'easy') return;
+      const base = Math.max(it.reps, (S.prog[it.ex] && S.prog[it.ex].t) || 0), nt = Math.min(it.ex === 'pushup' || it.ex === 'pullup' ? 99 : capFor(it.ex), base + 2); // you said it was easy: past the 80%-of-best cap
+      if (nt > base) { S.prog[it.ex] = { t: nt }; out.push(EX[it.ex].name + ' ' + nt); }
+    });
+    return out.length ? [{ t: 'יעדים חדשים: ' + out.join(', '), why: 'קל מדי = הרבה חזרות ברזרבה. עולים 2 בבת אחת (Helms 2016).' }] : [];
+  };
+  modal(`<h2>האימון היה קל מדי</h2>
+    ${why.length ? `<p><b>היום האימון הוקל:</b> ${why.join(' · ')}. מה שתבחר למטה גם מבטל את ההקלה.</p>` : ''}
+    <p>מה עושים מהאימון הבא?</p>
+    ${boost ? '' : '<button class="btn primary mt" id="hdSet">💪 סט נוסף בכל תרגיל עיקרי + יעדים גבוהים יותר</button>'}
+    <button class="btn ${boost ? 'primary mt' : ''}" id="hdReps">📈 רק להעלות יעדים (+2 חזרות)</button>
+    <button class="btn ghost" id="hdNo">לא, להשאיר כרגיל</button>
+    <p class="small muted mt" style="text-align:start">שרירים שלא כואבים למחרת זה לא סימן שהאימון לא עבד: הכאב נחלש ככל שהגוף מתרגל לתרגילים. המדד הנכון: בסט האחרון נשארו רק 1-3 חזרות בכוח.</p>`, m => {
+    const go = out => { closeModal(); save(); done(out); };
+    if ($('#hdSet', m)) $('#hdSet', m).onclick = () => { c.boostUntil = plusDays(21); go(unLight().concat(raise(), [{ t: 'ל-3 שבועות: סט נוסף בכל תרגיל עיקרי', why: 'יותר סטים = יותר גירוי לשריר (Schoenfeld 2017). אפשר לבטל בכל רגע מהבית.' }])); };
+    $('#hdReps', m).onclick = () => go(unLight().concat(raise()));
+    $('#hdNo', m).onclick = () => go([]);
+  });
+}
 // a short or light period that is on: always visible on the home screen, and one tap turns it off
 function modeBanner() {
   const c = C(), t = today(), dm = k => k.split('-').reverse().slice(0, 2).join('/');
   const rows = [];
   if (c.shortUntil && c.shortUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>✂️ <b>אימונים קצרים עד ${dm(c.shortUntil)}</b>${c.shortWhy ? ` (${esc(c.shortWhy)})` : ''}</span><button class="btn small ghost" id="modeShortOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
   if (c.deloadUntil && c.deloadUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>🪶 <b>שבוע קל עד ${dm(c.deloadUntil)}</b>: סט אחד פחות</span><button class="btn small ghost" id="modeLightOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
+  if (c.boostUntil && c.boostUntil >= t) rows.push(`<div class="row sp" style="gap:8px"><span>💪 <b>סט נוסף עד ${dm(c.boostUntil)}</b>: ביקשת אימון קשה יותר</span><button class="btn small ghost" id="modeBoostOff" style="width:auto;margin:0">להחזיר לרגיל</button></div>`);
   return rows.length ? `<div class="banner small">${rows.join('<div class="hr"></div>')}</div>` : '';
 }
 function wireModes() {
   const c = C();
   if ($('#modeShortOff')) $('#modeShortOff').onclick = () => { c.shortUntil = null; c.shortWhy = null; save(); render(); toast('האימונים חזרו לאורך הרגיל.', 2500); };
   // the light week ends yesterday, so the planned one does not come straight back
+  if ($('#modeBoostOff')) $('#modeBoostOff').onclick = () => { c.boostUntil = null; save(); render(); toast('הסט הנוסף בוטל.', 2500); };
   if ($('#modeLightOff')) $('#modeLightOff').onclick = () => { c.deloadUntil = plusDays(-1); save(); render(); toast('השבוע הקל בוטל. הסטים חזרו לרגיל.', 2500); };
 }
 function suggestBanner() {

@@ -1521,7 +1521,11 @@ function finishWorkout(partial) {
     S.active = null;
     const badges = checkBadges();
     save(); syncReminder();
-    const fin = more => { save(); celebrate(xp, badges, ups, comeback, prevBest, { pain: rating === 'pain', changes: ch.concat(more || []) }); };
+    const fin0 = more => { save(); celebrate(xp, badges, ups, comeback, prevBest, { pain: rating === 'pain', changes: ch.concat(more || []) }); };
+    // v3.70: half or more of the exercises "too easy" (or the whole workout) = ask how to make it harder
+    const easyN = fbList.filter(ex => W.fb && W.fb[ex] && W.fb[ex].v === 'easy').length;
+    const tooEasy = W.kind === 'strength' && !partial && rating !== 'pain' && (fbList.length ? easyN * 2 >= fbList.length : rating === 'easy');
+    const fin = more => tooEasy ? askHarder(m2 => fin0((more || []).concat(m2 || []))) : fin0(more);
     if (!fbList.length && rating === 'pain') painModal(() => fin());
     else if (pat) coachAfterStrength(W.log, pat, fin);
     else fin();
@@ -1576,6 +1580,11 @@ function applyProgress(rating) {
       if (avg < it.reps * 0.8) { const nt = Math.max(1, Math.round(avg)); S.prog[it.ex] = { t: nt }; ups.push(`${EX[it.ex].name}: היעד הותאם ל-${nt}`); return; }
     }
     const fbv = W.fb && W.fb[it.ex] ? W.fb[it.ex].v : 'ok', step = progStep(it.ex);
+    // v3.70: every set 3+ reps above the target = the target is far below you. Jump to your weakest set, not +1.
+    if (!noIncrease && step && !it.kg && fbv !== 'hard' && fbv !== 'pain' && done.length >= it.sets && Math.min(...done) >= it.reps + 3) {
+      const nt = Math.min(capFor(it.ex), Math.min(...done));
+      if (nt > it.reps) { S.prog[it.ex] = { t: nt }; ups.push(`${EX[it.ex].name}: ${nt} (עשית הרבה מעל היעד, אז הוא קפץ)`); return; }
+    }
     if (!noIncrease && step && fbv !== 'hard' && fbv !== 'pain' && done.length >= it.sets && done.every(r => r >= it.reps)) {
       // a last set far above the target means a lot in reserve: one extra rep of progress
       const bonus = it.amrap && done[done.length - 1] >= it.reps + 4 ? 1 : 0;
