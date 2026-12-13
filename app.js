@@ -2159,7 +2159,7 @@ function sessionDetail(idx) {
     <p>${s.date.split('-').reverse().join('/')} · ${s.mins || 0} דקות${s.rating ? ' · הרגשה: ' + (RATE_NAME[s.rating] || s.rating) : ''}</p>
     ${s.test ? `<p style="color:var(--text)">${s.test.noBar ? 'חתירות: ' + s.test.row : 'מתח: ' + s.test.pull} · שכיבות: ${s.test.push}</p>` : ''}
     ${lines ? `<ul class="cues">${lines}</ul>` : ''}
-    <button class="btn danger mt" id="del">מחק את האימון הזה</button><button class="btn ghost" id="c">סגור</button>`, m => {
+    <button class="btn sub danger mt" id="del">מחק את האימון הזה</button><button class="btn ghost" id="c">סגור</button>`, m => {
     $('#c', m).onclick = closeModal;
     $('#del', m).onclick = () => modal(`<h2>למחוק את האימון?</h2><p>הוא יימחק מההיסטוריה ומהרצף${s.type === 'test' ? ', וגם תוצאת המבדק תימחק' : ''}. אי אפשר לבטל את זה.</p>
       <button class="btn danger" id="yes">כן, למחוק</button><button class="btn ghost" id="no">ביטול</button>`, m2 => {

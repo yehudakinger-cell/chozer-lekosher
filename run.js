@@ -1029,7 +1029,7 @@ function runDetail(idx) {
     ${g.laps && g.laps.length ? `<div class="card"><h3>הקפות</h3><table class="splits"><tr><th>#</th><th>מרחק</th><th>זמן</th><th>קצב</th></tr>${g.laps.map((l, i) => `<tr><td>${i + 1}</td><td>${fmtKm(l.d)}</td><td>${fmtDur(l.t)}</td><td>${fmtPace(l.d > 0 ? l.t / l.d * 1000 : 0)}</td></tr>`).join('')}</table></div>` : ''}
     ${zt > 60 ? `<div class="card"><h3>אזורי קצב</h3><p class="small">לפי קצב הסף המשוער שלך (${fmtPace(1000 / g.thr)} /ק״מ), שמחושב מהריצות האחרונות.</p>${g.zones.map((z, i) => `<div class="zone"><span>${ZONES[i][0]} ${ZONES[i][1]}</span><div class="zbar"><i style="width:${z / zt * 100}%;background:${ZONES[i][2]}"></i></div><span class="small">${Math.round(z / zt * 100)}%</span></div>`).join('')}</div>` : ''}
     <p class="small">קלוריות לפי משוואות ACSM לפי משקל ${S.profile.weight || 60} ק״ג (אפשר לשנות בהגדרות). GAP לפי מודל העלות האנרגטית של Minetti.</p>
-    <button class="btn danger mt" id="del">מחק ריצה</button>
+    <button class="btn sub danger mt" id="del">מחק ריצה</button>
   </div>`;
   if ($('#dmap', o)) { const tr = pts.map(p => [p[1], p[2]]), dm = new RunMap($('#dmap', o)); dm.setTrack(tr, paceColors(pts)); dm.fit(tr); setTimeout(() => dm.animateTrack(1200), 150); }
   $('#back', o).onclick = closeOverlay;

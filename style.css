@@ -700,7 +700,7 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .btn.small { font-size: 14px; padding: 9px 12px; }
 .btn.sub { background: transparent; border-color: transparent; color: var(--muted); font-weight: 600; font-size: 15px; padding: 10px; }
 .btn.sub:active { color: var(--text); }
-.card.hero h2 { font-size: 25px; color: var(--text); }
+.card.hero h2 { font-size: 34px; color: var(--text); }
 .card.hero { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 .card h3 { color: var(--text); }
 /* messages: quieter than the day's workout; a faint warm tint and a colored title say the kind */
@@ -731,3 +731,9 @@ span.goal { font-weight: 500; }
 /* v3.90: run summary: distance, pace and time lead; the detail grid is one level below */
 .asum b { font-size: 38px; }
 .agrid b { font-size: 21px; }
+/* v3.91: no colored glow. The day card is marked by a flat tint and its border, not a lime halo */
+.card.hero { background: linear-gradient(180deg, #1a2213, var(--card) 80%); }
+.fin-ico { background: rgba(182, 242, 60, .1); }
+/* v3.91 type scale (Karantina): screen title 44 > the day's workout 34 > card titles 23 > body 16 > labels 13 */
+.card h3 { font-size: 23px; }
+.btn.sub.danger { color: var(--bad); border-color: transparent; }

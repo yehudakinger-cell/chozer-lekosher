@@ -309,14 +309,15 @@ function rehabSheet(id) {
     <h3 class="mt">${s >= 5 ? 'מסיימים את השיקום כש:' : 'עוברים לשלב הבא כש:'}</h3>
     <div class="rchecks">${pass.map((c, i) => `<label class="rcheck"><input type="checkbox" data-c="${i}"> <span>${esc(c)}</span></label>`).join('')}</div>
     ${wait ? `<p class="small muted">בכל שלב לפחות ${STAGE_MIN_DAYS} ימים, כדי לראות איך האזור מגיב למחרת. אפשר לעבור ${wait === 1 ? 'מחר' : `בעוד ${wait} ימים`}.</p>` : ''}
-    <button class="btn primary mt" id="rhNext" disabled>${s >= 5 ? 'החלמתי: חוזר לגמרי' : `עברתי: לשלב ${s + 1}`}</button>
-    <button class="btn" id="rhGo">🩹 לתרגילי השיקום עכשיו</button>
+    <button class="btn mt" id="rhNext" disabled>${s >= 5 ? 'החלמתי: חוזר לגמרי' : `עברתי: לשלב ${s + 1}`}</button>
+    <button class="btn primary" id="rhGo">🩹 לתרגילי השיקום עכשיו</button>
     ${s > 1 ? '<button class="btn ghost" id="rhBack">החמיר: שלב אחורה</button>' : ''}
     ${s < 5 ? '<button class="btn ghost small" id="rhHeal">כבר לא כואב בכלל: החלמתי</button>' : ''}
     <button class="btn ghost small" id="rhClose">סגירה</button>
     <p class="small muted">מבוסס על: ${esc(t.src)}; Ardern 2016 (חזרה לספורט לפי קריטריונים).${x.sev >= 3 ? ' כאב חזק או שלא משתפר תוך שבועיים: רופא או פיזיותרפיסט.' : ''}</p>`, m => {
     const boxes = $$('input[type=checkbox]', m), btn = $('#rhNext', m);
-    const upd = () => { btn.disabled = !!wait || !boxes.every(b => b.checked); };
+    // v3.91: the main (lime) button is what you can do now: the exercises, or moving on once every box is ticked
+    const upd = () => { btn.disabled = !!wait || !boxes.every(b => b.checked); btn.classList.toggle("primary", !btn.disabled); const go = $("#rhGo", m); if (go) go.classList.toggle("primary", btn.disabled); };
     boxes.forEach(b => b.onchange = upd);
     btn.onclick = () => {
       closeModal();
