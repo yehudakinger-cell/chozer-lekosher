@@ -746,10 +746,9 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()])}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
-      ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
+      ${!doneToday && type !== '-' && !testToday ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
@@ -759,6 +758,7 @@ function renderHome() {
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>
+    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()])}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card"><h3>השבוע</h3>${weekStrip()}
       <div class="hr"></div>
       ${ci.chain === 0 && ci.best > 0
@@ -1506,10 +1506,11 @@ function renderRest(secs, note) {
       ${(() => { const pv = W.steps[W.i - 1], lg = pv && W.log[pv.it.ex]; return pv && pv.it.reps && lg && lg.length && !swap ? `<p class="small muted" style="margin:-6px 0 6px">בסט הקודם: <b>${lg[lg.length - 1]}</b> ${pv.it.reps ? 'מתוך ' + pv.it.reps : ''}</p>` : ''; })()}
       ${ringWrap(`<div class="timer" id="rv">${fmt(secs)}</div>`)}
       <div class="row" style="justify-content:center;gap:10px"><button class="btn small" id="plus"><bdi>+15</bdi> שניות</button><button class="btn small" id="skip">דלג ⟵</button></div>
-      <button class="btn small mt" id="undo">↩ ביטול הסט האחרון</button>
       ${W.steps.length - W.i <= Math.max(3, W.steps.length / 3) ? `<p class="acc" style="margin:12px 0 0"><b>${W.steps.length - W.i === 1 ? 'עוד סט אחד וסיימת' : `עוד ${W.steps.length - W.i} סטים וסיימת`}</b></p>` : ''}
+      ${note ? `<div class="banner small mt" style="text-align:start">${esc(note)}</div>` : ""}
       <div class="card mt nextc" style="text-align:start"><div class="demo" id="demo"></div><div><div class="small muted">הבא בתור · סט ${next.set} מתוך ${ni.sets}${next.side ? ' · ' + next.side : ''}</div><h3 style="margin:4px 0 4px">${esc(ex.name)}</h3><div class="nextq">🎯 <b>${what}</b></div></div></div>
-      ${note ? `<div class="banner small mt" style="text-align:start">${esc(note)}</div>` : `<p class="small">${esc(personalTip(rnd(tips)))}</p>`}
+      ${note ? "" : `<p class="small">${esc(personalTip(rnd(tips)))}</p>`}
+      <button class="btn sub mt" id="undo">↩ ביטול הסט האחרון</button>
     </div>`;
   new DemoAnim($('#demo'), next.it.ex, { noLabel: true });
   wireQuit();
