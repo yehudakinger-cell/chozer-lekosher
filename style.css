@@ -739,3 +739,5 @@ span.goal { font-weight: 500; }
 .btn.sub.danger { color: var(--bad); border-color: transparent; }
 /* v3.93: on the rest screen the timer and "rest" lead; the next exercise is a step below */
 .nextc h3 { font-size: 19px; }
+/* v3.94: a section title that must be an h2 for the outline (no skipped level) but looks like a card title */
+h2.as-h3 { font-size: 23px; line-height: 1.1; }

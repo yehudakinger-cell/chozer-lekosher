@@ -428,6 +428,8 @@ function render() {
   ({ home: renderHome, progress: renderProgress, library: renderLibrary, settings: renderSettings })[tab]();
   if (tab === 'progress') wireHabitCheck();
   if (tab === 'settings') wireParq();
+  // v3.94: heading outline without a skipped level. On tabs with no h2, card titles are announced as level 2
+  if (!$('#app h2')) $$('#app h3').forEach(h => h.setAttribute('aria-level', '2'));
   window.scrollTo(0, keepY);
   // a new tab slides in card by card and its numbers count up; re-renders of the same tab stay still
   if (tab !== lastTab) {
@@ -470,7 +472,7 @@ function renderOnboarding() {
     <h1>חוזר לכושר</h1>
     <p>היית ב-15 מתח. הגוף זוכר את זה, ואחרי הפסקה כוח חוזר מהר יותר מבפעם הראשונה.</p>
     <div class="card">
-      <h3>האפליקציה בנויה על מה שהמחקר אומר על התמדה:</h3>
+      <h2 class="as-h3">האפליקציה בנויה על מה שהמחקר אומר על התמדה:</h2>
       <ul class="cues">
         <li><b>לא מפספסים פעמיים.</b> פספוס אחד זה כלום. הרצף נשבר רק אחרי שני פספוסים ברצף.</li>
         <li><b>יש גרסת 5 דקות</b> לימים קשים, והיא נחשבת אימון מלא.</li>
