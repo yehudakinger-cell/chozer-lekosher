@@ -1,13 +1,13 @@
 {
- "v": "3.89",
- "code": 107,
+ "v": "3.90",
+ "code": 108,
  "shell": 2,
  "notes": [
-  "היררכיה ויזואלית: האימון של היום ראשון, הודעות שקטות יותר, כפתור ראשי אחד בולט"
+  "היררכיה ויזואלית: פציעות, ריצה, סיום אימון, מסכי הסבר"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "840d1f3bec74c1737c1b34e07c39e2bd768c996fc9484dc5d5f7add834d3bbe4",
+  "app.js": "7e8f5e85f9d68b1ecfdeb86beef200fca6c302cd2cafcaeffaaeec0f3eb46379",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "53dfa8bc937a91747a37c977b6a574704f9587685a68a74c3175ae2d75df6e89",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -22,12 +22,12 @@
   "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "a6d880edb16a663b20e0d5f71a44387b5000cc90e3d0dae2443721cf7d6ee245",
-  "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
+  "injuries.js": "e67c5fdeaecba60e8ecfa059f6033b4dca3b780d153c2c29bda5b529b997be10",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
-  "style.css": "c3c2ef9babb6f42cc919b9c1684a258eb365cbf0ffa2fce14ec126117f874c66",
-  "version.js": "73b06791f96ba9ec52548ede025563c3e8bdea0926329aaa6e4a74feb02bd06f"
+  "style.css": "c8d7f95dd6c68c49db4bb6a425baabf1f916c9d0e20ca394b14222fa2a5fd2e9",
+  "version.js": "e91a239018a5f5e0a36706708e68617b1bcecce19d636e78aaec06a1b399d6a8"
  }
 }

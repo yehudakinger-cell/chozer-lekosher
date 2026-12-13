@@ -1721,14 +1721,14 @@ function celebrate(xp, badges, ups, comeback, prevBest, extra) {
   const moodAsk = !extra.pain;
   o.innerHTML = `<div class="ov-body center" style="padding-top:32px">
     <div class="big acc">יום אימון ${n}</div>
-    ${moodAsk ? `<div class="card" id="moodQ" style="text-align:start"><div class="small muted">איך אתה מרגיש עכשיו לעומת לפני האימון?</div><div class="cio mt"><button class="chip" data-mood="1">יותר טוב</button><button class="chip" data-mood="0">אותו דבר</button><button class="chip" data-mood="-1">פחות טוב</button></div></div>` : ''}
     ${comeback ? '<p class="mt"><b style="color:var(--acc)">חזרת אחרי פספוס. זה הדבר הכי חשוב שאפשר לעשות.</b></p>' : ''}
+    ${badges.length ? `<div class="card"><h3>תג חדש!</h3><div class="badges">${badges.map((b, i) => `<div class="badge got newbadge" style="--bi:${i}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>` : ''}
     <div class="hchips" style="justify-content:center;margin:10px 0 14px"><span class="hchip ${chainRecord ? 'prchip' : ''}" data-info="streak">🔥 רצף <b class="${chainRecord ? 'upbump' : ''}">${ci.chain}</b>${chainRecord ? ' · שיא חדש!' : ''}</span></div>
     ${weekDots()}
     ${nx ? `<div class="card hero" style="text-align:start"><div class="small muted">האימון הבא</div><h3 style="margin:4px 0 0">${nx}</h3><p class="small" style="margin:6px 0 0">${extra.pain ? 'אם עדיין כואב, עושים רק תרגילים שלא מכאיבים. אפשר גם להחליף בגרסת 5 דקות.' : 'אותה שעה, אותו מקום. ככה זה הופך לאוטומטי.'}</p></div>` : ''}
     ${changesHtml(extra.changes)}
     ${ups.length ? `<div class="card" style="text-align:start"><h3>📈 עדכוני יעד לפעם הבאה</h3><ul class="cues">${ups.map(u => `<li>${esc(u)}</li>`).join('')}</ul></div>` : ''}
-    ${badges.length ? `<div class="card"><h3>תג חדש!</h3><div class="badges">${badges.map((b, i) => `<div class="badge got newbadge" style="--bi:${i}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>` : ''}
+    ${moodAsk ? `<div class="card" id="moodQ" style="text-align:start"><div class="small muted">איך אתה מרגיש עכשיו לעומת לפני האימון?</div><div class="cio mt"><button class="chip" data-mood="1">יותר טוב</button><button class="chip" data-mood="0">אותו דבר</button><button class="chip" data-mood="-1">פחות טוב</button></div></div>` : ''}
     <p style="color:var(--text)">${esc(extra.pain ? 'עצרת כשהגוף ביקש. זה חלק מלהתאמן חכם, לא חולשה.' : rnd(['אתה אדם שמתאמן. זה לא תלוי במוטיבציה, זה מי שאתה.', 'מה שעשית היום ירגיש קטן. אחרי חודשיים זה ירגיש ענק.', 'לא השווית את עצמך לאף אחד, ועדיין התקדמת.', 'הגוף שלך זוכר. כל אימון מחזיר עוד חתיכה.']))}</p>
     ${extra.runIdx != null ? '<button class="btn mt" id="act">📊 כל המדדים של הריצה</button>' : ''}
     <button class="btn primary mt" id="home">חזרה לבית</button>

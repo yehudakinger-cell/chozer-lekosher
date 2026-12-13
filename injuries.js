@@ -216,7 +216,8 @@ function injAnswerHtml(o, sev) {
 function painPicker(pre, onDone, onCancel) {
   let q = pre && pre.area ? area(pre.area).n.split(' ')[0] : '', pick = null, sev = (pre && pre.sev) || 1, side = null;
   const cancel = () => { closeModal(); if (onCancel) onCancel(); };
-  const item = o => `<button class="injopt" data-id="${o.id}">${esc(o.n)}</button>`;
+  // v3.90: the place reads first (bold), what happened second (muted)
+  const item = o => { const k = o.n.indexOf(": "); return `<button class="injopt" data-id="${o.id}">${k > 0 ? `<b>${esc(o.n.slice(0, k))}</b><span>${esc(o.n.slice(k + 2))}</span>` : esc(o.n)}</button>`; };
   const list = () => {
     const r = q ? injSearch(q) : INJ_COMMON.map(injById).filter(Boolean);
     return (q ? '' : '<div class="small muted">נפוצים:</div>') + (r.length ? r.map(item).join('') : '<p class="small">לא נמצא. נסה מילה אחרת, למשל "ברך", "קרסול", "מתח", "ריצה", או "אחר".</p>');
@@ -238,9 +239,10 @@ function painPicker(pre, onDone, onCancel) {
     bind(); $('#pNo', m).onclick = cancel;
   });
   const detail = () => sheet(`<button class="btn small ghost" id="pBack">חזרה לחיפוש</button>
+    <h2 class="mt">${esc(pick.n)}</h2>
     <h3 class="mt">כמה חזק?</h3><div class="cio wrapit">${PAIN_SEV.map(o => `<button class="chip ${sev === o.k ? 'on' : ''}" data-sev="${o.k}">${o.n}</button>`).join('')}</div>
     ${PAIRED.includes(pick.area) ? `<h3 class="mt">איזה צד?</h3><div class="cio wrapit">${[['R', 'ימין'], ['L', 'שמאל'], ['B', 'שניהם']].map(([k, n]) => `<button class="chip ${side === k ? 'on' : ''}" data-side="${k}">${n}</button>`).join('')}</div>` : ''}
-    <div class="mt">${injAnswerHtml(pick, sev)}</div>
+    <div class="mt notitle">${injAnswerHtml(pick, sev)}</div>
     <button class="btn primary mt" id="pOk">שמור והתאם את האימונים</button><button class="btn ghost" id="pNo">ביטול</button>`, m => {
     $$('[data-sev]', m).forEach(b => b.onclick = () => { sev = +b.dataset.sev; detail(); });
     $$('[data-side]', m).forEach(b => b.onclick = () => { side = b.dataset.side; detail(); });
