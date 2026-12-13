@@ -1,15 +1,15 @@
 {
- "v": "3.85",
- "code": 103,
+ "v": "3.86",
+ "code": 104,
  "shell": 2,
  "notes": [
-  "מבדק אתמול מקל, יום מנוחה אחרי 7 ימים, חזרה אחרי הפסקה, 7 טיפים מחקריים"
+  "תיקון חורים: עד 3 הודעות בבית, רצף 7 בלי הליכות, מכה בראש, שאלון בריאות מקל עד אישור רופא, תאריך לידה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "712d7005bdef3997c9c08458efcafc0db57903002596c3b3cc75486aaac30079",
+  "app.js": "f33ade3fd627a4856ae5089a011e3ba4276125e2b6e60a6eb0551fc2c469941b",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "b7810eb40f6543ef35a68dabdd22c121e7a06c097299ca6fb3394f2123b189a4",
+  "coach.js": "53dfa8bc937a91747a37c977b6a574704f9587685a68a74c3175ae2d75df6e89",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "a1e4004074899a35771898b80c9779dcae9381aedaa6442aedcf8f6546f57091"
+  "version.js": "a94195f11884ba8d4888fd30508e101cd9a2298a155dc6079230f4d70ba6e6b0"
  }
 }

@@ -249,8 +249,10 @@ function adaptStrength(items, ci, kind) {
     out.forEach(x => { if (['pullup', 'pushup', 'negative'].includes(x.ex) && x.sets > 1) { x.sets--; x.amrap = false; hit = true; } });
     if (hit) ch.push({ t: 'מבדק אתמול: מתח ושכיבות עם סט אחד פחות', why: 'מבדק הוא מאמץ מקסימלי. השרירים צריכים כ-48 שעות להתאושש ממנו (McLester 2003).' });
   }
+  // v3.86: PAR-Q "yes" without a doctor's OK = no max efforts (Warburton 2011)
+  if (kind === 'strength' && S.parq && S.parq.yes && !S.parq.ok && out.some(x => x.amrap)) { out.forEach(x => { x.amrap = false; }); ch.push({ t: 'בלי סט מקסימלי עד אישור רופא', why: 'ענית "כן" בשאלון הבריאות. אחרי בדיקה אצל רופא מסמנים בהגדרות "רופא אישר".' }); }
   // v3.84: graded return after a head injury (concussion consensus, Patricios 2023: step by step, no max efforts)
-  { const hd = injuries().find(x => x.healed && x.area === 'head' && daysAgo(x.healed) < 6);
+  { const hd = injuries().find(x => x.healed && (x.site === 'head' || x.area === 'head') && daysAgo(x.healed) < 6);
     if (hd && kind === 'strength') { out.forEach(x => { if (isMain(x) && x.sets) { x.sets = Math.max(1, x.sets - 1); x.amrap = false; } }); out = out.filter(x => !['broadjump', 'nordic', 'bearcrawl'].includes(x.ex)); ch.push({ t: 'חזרה אחרי מכה בראש: בלי מאמץ מקסימלי', why: 'חוזרים בשלבים: כל שלב לפחות 24 שעות בלי תסמינים (Patricios 2023). כאב ראש או סחרחורת חוזרים? עוצרים וחוזרים שלב.' }); } }
   // v3.83: back after 3+ weeks without strength: targets ~15% lower for this workout (strength fades after weeks off)
   { const lastS = S.sessions.filter(s => s.type === 'strength').map(s => s.date).sort().pop();
@@ -429,7 +431,8 @@ function adaptRun(rb, ci) {
   } else if (rd.r === 1) {
     ch.push({ t: 'אותה ריצה, אבל אם הקצב כבד, מאטים', why: `${rd.why[0]}. הקצב היום יכול להיות איטי מהרגיל, וזה בסדר.` });
   }
-  { const hd = injuries().find(x => x.healed && x.area === 'head' && daysAgo(x.healed) < 6);
+  if (S.parq && S.parq.yes && !S.parq.ok && !toWalk && o.phases.some(p => p.k === 'fast')) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; delete p.tt; } }); ch.push({ t: 'ריצה קלה בלבד עד אישור רופא', why: 'ענית "כן" בשאלון הבריאות. אחרי בדיקה מסמנים בהגדרות "רופא אישר".' }); }
+  { const hd = injuries().find(x => x.healed && (x.site === 'head' || x.area === 'head') && daysAgo(x.healed) < 6);
     if (hd && !toWalk) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } }); ch.push({ t: 'חזרה אחרי מכה בראש: ריצה קלה בלבד', why: 'שבוע ראשון בלי קטעים מהירים. תסמינים חוזרים = עוצרים (Patricios 2023).' }); } }
   if (typeof taperOn === 'function' && taperOn() && !toWalk) {
     const n = gibDays();
