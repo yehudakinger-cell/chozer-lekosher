@@ -737,3 +737,5 @@ span.goal { font-weight: 500; }
 /* v3.91 type scale (Karantina): screen title 44 > the day's workout 34 > card titles 23 > body 16 > labels 13 */
 .card h3 { font-size: 23px; }
 .btn.sub.danger { color: var(--bad); border-color: transparent; }
+/* v3.93: on the rest screen the timer and "rest" lead; the next exercise is a step below */
+.nextc h3 { font-size: 19px; }
