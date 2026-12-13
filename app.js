@@ -739,7 +739,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${fbChip()}<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button><button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner(), weekPlanBanner(), bodyBanner(), whyBanner()])}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
+    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()])}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${fbBanner() || (banner ? '' : backupBanner())}
     <div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday ? '<button class="btn" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -773,6 +773,8 @@ function renderHome() {
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
+  if ($('#parqGo')) $('#parqGo').onclick = () => setTab('settings');
+  if ($('#parqLater')) $('#parqLater').onclick = () => { S.flags.parqAsk = dk(); save(); render(); };
   if ($('#wkOk')) $('#wkOk').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); render(); };
   if ($('#wkEdit')) $('#wkEdit').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); setTab('settings'); };
   if ($('#bodyGo')) $('#bodyGo').onclick = () => { S.flags.bodyAsk = dk(); save(); setTab('settings'); };
@@ -2028,10 +2030,19 @@ function streak7Banner() {
 function restartBanner() {
   const last = S.sessions.map(s => s.date).sort().pop();
   if (!last || daysAgo(last) < 4 || daysAgo(last) > 30 || S.sessions.some(s => s.date === dk())) return '';
+  if (C().checkins.some(x => x.body === 'sick' && daysAgo(x.d) <= 7) || activeInjuries().length) return '';
   return `<div class="banner small"><b>${daysAgo(last)} ימים מהאימון האחרון</b><br>להתחיל קטן: גם 5 דקות נחשבות. צעד ראשון קטן מחזיר את ההרגל (Lally 2010).</div>`;
 }
 // v3.86: home shows at most 3 messages, most important first
-function topBanners(list) { return list.filter(Boolean).slice(0, 3).join(''); }
+function topBanners(list, ask) {
+  const a = (ask || []).filter(Boolean).slice(0, 1), l = list.filter(Boolean);
+  return l.slice(0, 3 - a.length).concat(a).join('');
+}
+function parqBanner() {
+  if (S.parq || (S.flags.parqAsk && daysAgo(S.flags.parqAsk) < 14)) return '';
+  return `<div class="banner small"><b>🩺 שאלון בריאות קצר</b>: 7 שאלות כן/לא לפני אימונים קשים (PAR-Q+, Warburton 2011).
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="parqGo">למלא</button><button class="btn small ghost" id="parqLater">אחר כך</button></div></div>`;
+}
 function loadBanner() {
   const ho = hoursOverAge();
   if (ho) return `<div class="banner small"><b>⚠ ${ho.h.toFixed(1)} שעות אימון השבוע</b><br>בגיל ${ho.a}, יותר שעות אימון בשבוע מהגיל בשנים קשור ליותר פציעות עומס (Jayanthi 2015). כדאי יום מנוחה נוסף השבוע.</div>`;

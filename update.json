@@ -1,13 +1,13 @@
 {
- "v": "3.86",
- "code": 104,
+ "v": "3.87",
+ "code": 105,
  "shell": 2,
  "notes": [
-  "תיקון חורים: עד 3 הודעות בבית, רצף 7 בלי הליכות, מכה בראש, שאלון בריאות מקל עד אישור רופא, תאריך לידה"
+  "שאלון בריאות בבית, מקום קבוע לשאלות בבית, בלי תזכורת חזרה בזמן מחלה או פציעה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "f33ade3fd627a4856ae5089a011e3ba4276125e2b6e60a6eb0551fc2c469941b",
+  "app.js": "601e14afd2dc276f264faf2a864d3f7102657091ffa65d583451a869282ad686",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "53dfa8bc937a91747a37c977b6a574704f9587685a68a74c3175ae2d75df6e89",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -19,7 +19,7 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
-  "icons.js": "2560b8e012545d940cf29ade4f459cc6b60af5293389634c68eb2c4795a86f47",
+  "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "a6d880edb16a663b20e0d5f71a44387b5000cc90e3d0dae2443721cf7d6ee245",
   "injuries.js": "e3c3b89c6275e386d1646e620d8afaaae05d2ff0af428a37fd740a703413cf5a",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "a94195f11884ba8d4888fd30508e101cd9a2298a155dc6079230f4d70ba6e6b0"
+  "version.js": "82a2c6598546b298453cd394c2b95ef77c432b56f3724cc10df9be46ac862869"
  }
 }

@@ -90,6 +90,7 @@ function ic(n, cls) {
 
 // emoji -> icon name; '' = drop; '#10' = number disc; 'm1' = medal disc
 const EMOJI_IC = {
+  '🩺': 'pulse', '🎧': 'sound',
   '▶': 'play', '⏸': 'pause', '❚❚': 'pause', '⏹': 'stop', '⏭': 'skip', '✓': 'check', '✕': 'x', '✗': 'x', '↩': 'undo', '⬆': 'up', '↔': 'swap',
   '🔥': 'flame', '🎖': 'award', '💪': 'barbell', '🏃': 'run', '🚶': 'walk', '🛰': 'gps', '📊': 'chart', '📈': 'trend', '⚓': 'anchor',
   '✍': 'pencil', '⚽': 'ball', '🛌': 'moon', '😴': 'moon', '🚫': 'ban', '🎯': 'target', '👍': 'thumb', '🎉': 'spark', '🧠': 'spark',
