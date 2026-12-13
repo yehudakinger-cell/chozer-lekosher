@@ -615,7 +615,7 @@ function estMinutes(items) {
   items.forEach(it => { const per = it.secs ? it.secs * (it.sides || EX[it.ex].perSide ? 2 : 1) : (it.reps || 8) * (it.ex === 'negative' ? 7 : 3) * (EX[it.ex].perSide ? 2 : 1) + 5; s += it.sets * (per + it.rest); });
   return Math.round(s / 60);
 }
-// Tip of the day, and "one more tip" steps through the rest (not saved: tomorrow starts from tomorrow's tip).
+// Tip card: a random tip (see tipIdx). tipOrder is kept for older tests.
 let tipOff = 0;
 // the 60 tips added in 3.54 (from index 21) come first, one a day from 9/12/2026
 // v3.64: tips come in a shuffled order (a new shuffle each round), not 1, 2, 3... Same tip all day; no repeats until all were shown.
@@ -624,9 +624,16 @@ function tipOrder(seed) {
   for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// v3.88: a random tip each time the app opens, and "one more tip" picks another random one.
+// The last 20 shown are skipped, so the same tip does not come back soon.
+let tipCur = null, tipCurOff = -1;
 function tipIdx() {
-  const n = TIPS.length, d = daysBetween(new Date(2026, 11, 9), new Date()) + tipOff;
-  return tipOrder(Math.floor(d / n) + 3)[((d % n) + n) % n];
+  if (tipCur != null && tipCurOff === tipOff) return tipCur;
+  const seen = (S.tipSeen || []).slice(-Math.min(20, TIPS.length - 1));
+  const pool = TIPS.map((_, i) => i).filter(i => !seen.includes(i) && i !== tipCur);
+  tipCur = pool[Math.floor(Math.random() * pool.length)]; tipCurOff = tipOff;
+  S.tipSeen = seen.concat(tipCur).slice(-20); save();
+  return tipCur;
 }
 // v3.69: streak goal row on the week card
 function streakGoalHtml(ci) {

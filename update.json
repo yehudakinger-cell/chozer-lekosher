@@ -1,13 +1,13 @@
 {
- "v": "3.87",
- "code": 105,
+ "v": "3.88",
+ "code": 106,
  "shell": 2,
  "notes": [
-  "שאלון בריאות בבית, מקום קבוע לשאלות בבית, בלי תזכורת חזרה בזמן מחלה או פציעה"
+  "טיפ אקראי בכל פתיחה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "601e14afd2dc276f264faf2a864d3f7102657091ffa65d583451a869282ad686",
+  "app.js": "1ec7fc378f34fc8daacbb98b856c1ff7b5118bb4c1f94efaacc66d414bb2d3e7",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "53dfa8bc937a91747a37c977b6a574704f9587685a68a74c3175ae2d75df6e89",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -28,6 +28,6 @@
   "rehab.js": "d8da89bb94b59916e7280d8187340b18e55c39b8a549702b0a62ba815eef8b66",
   "run.js": "8ad504ef3ef1f009a81de73478b828d31618ef4dbc9747509309c50e88672af3",
   "style.css": "616b990b26e9d3a0226293704a6eb11c59b14041861dc13d6b7ba2c2fec6be93",
-  "version.js": "82a2c6598546b298453cd394c2b95ef77c432b56f3724cc10df9be46ac862869"
+  "version.js": "bee6b994c3b47de2825c6397185c5d5e5b3527f2a1362e3e8fb8805cc7b41474"
  }
 }
