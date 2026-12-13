@@ -1,9 +1,9 @@
 {
- "v": "3.94",
- "code": 112,
+ "v": "3.95",
+ "code": 113,
  "shell": 2,
  "notes": [
-  "היררכיה ויזואלית: מבנה כותרות בלי דילוג"
+  "כללי עיצוב: מטרות מגע 44, ריווח אחיד, משוב ללחיצה"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
-  "style.css": "0e2d9d4db244b0a5ed3cb11141e6b93417a0841686e768b1d71a6d51eaf46828",
-  "version.js": "1d7569d711880cb634a62795930cabfd71f0010e41aec53d7e3a214ad42d99fe"
+  "style.css": "da4b08f0481fb778dcdf38208533cf750843cf7c3840b200380a9a1772368bd3",
+  "version.js": "ee034aa25b07c7bc01926ee021b5be6895de642632a2e46b4ca5d8651be4bac6"
  }
 }
