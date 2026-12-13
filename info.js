@@ -12,7 +12,7 @@ const infoList = items => `<ul class="notes">${items.filter(Boolean).map(x => `<
 // acts: [label, fn] pairs; the first one is the main button. The sheet closes before the action runs.
 function infoSheet(title, body, acts) {
   acts = (acts || []).filter(Boolean).slice(0, 3);
-  modal(`<h2>${title}</h2>${body}<div class="iacts">${acts.map((a, i) => `<button class="btn ${i ? '' : 'primary'} mt" data-act="${i}">${a[0]}</button>`).join('')}<button class="btn ${acts.length ? 'ghost' : ''} mt" id="infoOk">${acts.length ? 'סגור' : 'הבנתי'}</button></div>`, m => {
+  modal(`<h2>${title}</h2>${body}<div class="iacts">${acts.map((a, i) => `<button class="btn ${i ? '' : 'primary'} mt" data-act="${i}">${a[0]}</button>`).join('')}<button class="btn ${acts.length ? 'sub' : ''} mt" id="infoOk">${acts.length ? 'סגור' : 'הבנתי'}</button></div>`, m => {
     $('#infoOk', m).onclick = () => closeModal();
     $$('[data-act]', m).forEach(b => b.onclick = () => { closeModal(true); acts[+b.dataset.act][1](); });
   });

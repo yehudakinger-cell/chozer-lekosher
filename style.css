@@ -724,3 +724,10 @@ label.f { font-size: 14px; color: var(--muted); font-weight: 600; margin: 14px 0
 #lmap.rmap { height: 34vh; min-height: 200px; }
 /* v3.90: a goal sentence inside text reads as text, not as a second heading */
 span.goal { font-weight: 500; }
+/* v3.90: only the main button pulses (one moving thing per screen), and as a neutral ring, not a colored glow */
+@keyframes breathe { 0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,.45), 0 0 0 0 rgba(255,255,255,.22); } 50% { box-shadow: 0 4px 12px rgba(0,0,0,.45), 0 0 0 9px rgba(255,255,255,0); } }
+@keyframes ring { 0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 0 rgba(255,255,255,.22); } 60% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 14px rgba(255,255,255,0); } }
+.week .day.today { animation: rise .4s .28s both; }
+/* v3.90: run summary: distance, pace and time lead; the detail grid is one level below */
+.asum b { font-size: 38px; }
+.agrid b { font-size: 21px; }
