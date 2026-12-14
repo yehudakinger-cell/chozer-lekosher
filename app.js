@@ -98,6 +98,7 @@ function modal(html, onMount) {
   closeModal(true);
   $$('.modal-bg.closing').forEach(x => x.remove());
   modalEl = document.createElement('div');
+  document.documentElement.classList.add('sheet-open'); // the page behind a sheet stays put
   modalEl.className = 'modal-bg';
   modalEl.innerHTML = `<div class="modal">${html}</div>`;
   modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
@@ -145,6 +146,7 @@ function sheetSwipe(bg) {
 function closeModal(instant) {
   if (!modalEl) return;
   const el = modalEl; modalEl = null;
+  document.documentElement.classList.remove('sheet-open');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (instant || reduce) { el.remove(); return; }
   el.classList.add('closing');

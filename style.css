@@ -794,3 +794,7 @@ h2 + .demo, h3 + .demo { margin-top: 8px; }
 .cio, .fbrow .cio { gap: 8px; }
 /* v4.01: the 8px gaps cost the live run 12px; the map gives them back so pause and stop stay on screen */
 #lmap.rmap { height: 32vh; }
+/* v4.02: while a sheet is open the page behind it does not scroll; scrolling inside the sheet does not leak out */
+html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:has(.modal-bg:not(.closing)) body { overflow: hidden; }
+.modal { overscroll-behavior: contain; }
+.modal-bg { overscroll-behavior: contain; }

@@ -1,13 +1,13 @@
 {
- "v": "4.01",
- "code": 119,
+ "v": "4.02",
+ "code": 120,
  "shell": 2,
  "notes": [
-  "יותר מרווח: 8 פיקסלים בין כפתורים, צ'יפים וקופסאות"
+  "כשחלון פתוח מלמטה, המסך שמאחוריו לא זז"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "32dfe891f918390fb7ae43dd7ac8ee4a79c82ee63a9d0baa15904dc3386280ca",
+  "app.js": "7edb7bf60edd12edc99ec1ae50a1b7ac689ad5174810c62ab23e00c746340f90",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "492166bafc854feb0db3423cdedf0202ba7ad09b54026348586092c4830bacec",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
-  "style.css": "cf519592819239444f747cdc14e8707bf9a8cad43399fdbeb609140b6e921443",
-  "version.js": "90cc2f9676a1272d59e32535176822bb71cbde11fc3a83d9ee0e3bfbe96ae676"
+  "style.css": "c0eea82495a7394ad6bd1237de51d6b01c148c284ccfb7ff6bc08a6fddb74289",
+  "version.js": "8a3f71b9cd13708265267cd5e38c35a57d16a9d57160db4d7d017bdcd10e3dc3"
  }
 }
