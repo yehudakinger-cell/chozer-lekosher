@@ -1,9 +1,9 @@
 {
- "v": "3.97",
- "code": 115,
+ "v": "3.98",
+ "code": 116,
  "shell": 2,
  "notes": [
-  "אריחי מידע מסומנים ככפתורים מיד, גם כשהמסך לא מצויר"
+  "החץ באריחים לא עולה על הטקסט גם בטקסט מוגדל"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
-  "style.css": "61a6f03dada26cc47fa34485dd270a828356ddff3cc4e4ae594f8942860ed45a",
-  "version.js": "f3e57f1f0b7fd2209f64c55dcc7997816076d61d30ce2dbc1dd53cb20193ffb4"
+  "style.css": "037df0b091a2a44b6f7fd58031e31d9fa774f988af57bc0ca4bf625ab58ad986",
+  "version.js": "6ccdb303279612285c528cd5d613aa562f9ae4a958b6bce0d25ea0c49677860d"
  }
 }
