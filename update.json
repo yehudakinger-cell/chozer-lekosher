@@ -1,13 +1,13 @@
 {
- "v": "4.02",
- "code": 120,
+ "v": "4.03",
+ "code": 121,
  "shell": 2,
  "notes": [
-  "כשחלון פתוח מלמטה, המסך שמאחוריו לא זז"
+  "פציעות מסודרות: בוחרים מקום ואז מה קרה, דף בית נקי כשפצועים, כלל צילום מלא לקרסול"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "7edb7bf60edd12edc99ec1ae50a1b7ac689ad5174810c62ab23e00c746340f90",
+  "app.js": "cbfe8b4f2bfb77576b8231ca2bf259062d69dec9eecaf5ee23db86768a39f4e4",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "492166bafc854feb0db3423cdedf0202ba7ad09b54026348586092c4830bacec",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -22,12 +22,12 @@
   "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "11ff43cc545dc9e6229ccfe5c6bad3fc855447f5f50d3bd0aca08662707600a5",
-  "injuries.js": "e67c5fdeaecba60e8ecfa059f6033b4dca3b780d153c2c29bda5b529b997be10",
+  "injuries.js": "b3b7e207393ea9e74c3d716d4a80e4449f702c2e312175ca399292a0b6d82d98",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
   "style.css": "c0eea82495a7394ad6bd1237de51d6b01c148c284ccfb7ff6bc08a6fddb74289",
-  "version.js": "8a3f71b9cd13708265267cd5e38c35a57d16a9d57160db4d7d017bdcd10e3dc3"
+  "version.js": "6e631ac64f2efaea31abe4fcf74c18ec16cca566c551b49c76a2637f30c4971d"
  }
 }

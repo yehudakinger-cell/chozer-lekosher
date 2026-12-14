@@ -70,8 +70,8 @@ const SITES = [
   ['footouter', 'צד חיצוני של כף הרגל', 'foot', 'כף רגל חיצונית מטטרסל חמישי', 'העצם החיצונית (מטטרסל 5): נפגעת בנקע.', 'כאב על בסיס העצם החיצונית אחרי נקע: צילום (כלל אוטווה).'],
   ['bigtoe', 'בוהן גדולה', 'foot', 'בוהן גדולה אצבע רגל', 'מפרק הבוהן הגדולה: כיפוף חזק בדחיפה ("בוהן דשא").', ''],
   ['toes', 'אצבעות הרגל', 'foot', 'אצבעות רגל ציפורן', 'אצבעות הרגל: מכה, נעל צרה, ציפורן.', 'אצבע עקומה אחרי מכה: להיבדק.'],
-  ['ankleouter', 'קרסול חיצוני', 'ankle', 'קרסול חיצוני נקע', 'הרצועות החיצוניות: הנקע הנפוץ ביותר.', 'אי אפשר ללכת 4 צעדים, או כאב על קצה העצם החיצונית: צילום (כלל אוטווה).'],
-  ['ankleinner', 'קרסול פנימי', 'ankle', 'קרסול פנימי', 'הרצועה הפנימית או גיד הטיביאליס (עובד קשה עם פלטפוס).', 'כאב על קצה העצם הפנימית אחרי נקע: צילום.'],
+  ['ankleouter', 'קרסול חיצוני', 'ankle', 'קרסול חיצוני נקע', 'הרצועות החיצוניות: הנקע הנפוץ ביותר.', 'צילום אם אחד מאלה: אי אפשר לעשות 4 צעדים, או כאב בלחיצה על הקצה האחורי של העצם הבולטת בקרסול (בחוץ או בפנים), על בסיס העצם החיצונית של כף הרגל (מטטרסל 5), או על העצם הפנימית באמצע כף הרגל (נביקולר) (כלל אוטווה).'],
+  ['ankleinner', 'קרסול פנימי', 'ankle', 'קרסול פנימי', 'הרצועה הפנימית או גיד הטיביאליס (עובד קשה עם פלטפוס).', 'צילום אם אחד מאלה: אי אפשר לעשות 4 צעדים, או כאב בלחיצה על הקצה האחורי של העצם הבולטת בקרסול (בחוץ או בפנים), על בסיס העצם החיצונית של כף הרגל (מטטרסל 5), או על העצם הפנימית באמצע כף הרגל (נביקולר) (כלל אוטווה).'],
   ['anklefront', 'קדמת הקרסול', 'ankle', 'קרסול קדמי', 'קדמת הקרסול: צביטה בכריעה עמוקה, או נקע גבוה.', 'כאב בין שתי עצמות השוק מעל הקרסול אחרי סיבוב: נקע גבוה, להיבדק.'],
   ['skin', 'עור (שלפוחית / שפשוף / חתך)', 'foot', 'עור שלפוחית שפשוף חתך יבלת', 'שכבת העור: שלפוחית, שפשוף, חתך או יבלת.', 'אדמומיות שמתפשטת, חום, מוגלה או פס אדום: רופא (זיהום).'],
 ];
@@ -135,7 +135,7 @@ const MECH = [
 
 // Hand-written notes for common combinations (site|mech).
 const SPECIAL = {
-  'ankleouter|sprain': 'נקע קרסול חיצוני: הפציעה הכי נפוצה בספורט. רובם חוזרים לריצה תוך 2-6 שבועות. תרגילי שיווי משקל 6 שבועות אחרי מורידים נקע חוזר.',
+  'ankleouter|sprain': 'נקע קרסול חיצוני: הפציעה הכי נפוצה בספורט. רוב הנקעים מחלימים בלי ניתוח. תרגילי שיווי משקל ב-6 השבועות שאחרי מורידים נקע חוזר.',
   'kneedeep|sprain': 'סיבוב של הברך עם פופ ונפיחות תוך שעות = חשד לקרע ברצועה הצולבת. להיבדק אצל רופא אורתופד.',
   'innerknee|sprain': 'סיבוב עם מכה מבחוץ פוגע ברצועה הפנימית (MCL). רוב קרעי ה-MCL מחלימים בלי ניתוח תוך 2-8 שבועות.',
   'hamstring|pop': 'קרע המסטרינג בספרינט: נפוץ מאוד. חוזרים לספרינט רק כשאין כאב במתיחה ובכוח מלא. אחרי החזרה: Nordic מוריד קרע חוזר בכחצי.',
@@ -172,12 +172,15 @@ const SPECIAL = {
   'forefoot|run': 'כאב בכרית כף הרגל בריצה: אם הכאב בנקודה על עצם ומחמיר בכל ריצה, זה שבר מאמץ עד שהוכח אחרת.',
 };
 
+// "Pop / sudden muscle tear" and muscle soreness only where there is a muscle (not on an ankle bone or a finger).
+const MUSCLE_SITES = ['neckback', 'neckside', 'trap', 'lowtrap', 'scapula', 'backshoulder', 'frontshoulder', 'biceps', 'triceps', 'forearm', 'pec', 'abs', 'oblique', 'groin', 'lowbackmid', 'lowbackside', 'glute', 'hipfront', 'quad', 'hamstring', 'hamtop', 'adductor', 'itb', 'shinfront', 'shinouter', 'calf', 'achilles', 'arch'];
 // Build every option once.
 const INJ = [];
 SITES.forEach(([k, n, ar, syn, c, red]) => MECH.forEach(m => {
   if (m.skinOnly ? k !== 'skin' && !['palm', 'heelbottom', 'forefoot', 'bigtoe', 'toes', 'heelback'].includes(k) : k === 'skin' && m.k !== 'hit' && m.k !== 'other') return;
   if (m.ap !== '*' && !m.ap.includes(ar)) return;
   if (k === 'head' && !['hit', 'fall', 'other'].includes(m.k)) return;
+  if (['pop', 'stiff', 'cramp'].includes(m.k) && !MUSCLE_SITES.includes(k)) return;
   if (k === 'stitch' && !['run', 'other'].includes(m.k)) return;
   INJ.push({ id: k + '|' + m.k, site: k, mech: m.k, n: `${n}: ${m.n}`, area: ar, q: injNorm(`${n} ${syn} ${m.n} ${m.s} ${area(ar).n}`) });
 }));
@@ -218,9 +221,17 @@ function painPicker(pre, onDone, onCancel) {
   const cancel = () => { closeModal(); if (onCancel) onCancel(); };
   // v3.90: the place reads first (bold), what happened second (muted)
   const item = o => { const k = o.n.indexOf(": "); return `<button class="injopt" data-id="${o.id}">${k > 0 ? `<b>${esc(o.n.slice(0, k))}</b><span>${esc(o.n.slice(k + 2))}</span>` : esc(o.n)}</button>`; };
+  // v4.03: a search that hits several places shows the places first; tapping one shows only what can happen there
+  let place = null;
+  const ORDER = ['sprain', 'hit', 'fall', 'pop', 'swelling', 'overuse', 'run', 'afterrun', 'jump', 'stairs', 'squat'];
+  const rank = o => { const i = ORDER.indexOf(o.mech); return i < 0 ? 99 : i; };
   const list = () => {
+    if (place) return `<button class="btn small ghost" id="pPlace">‹ כל המקומות</button><div class="small muted mt">מה קרה ב${esc(siteOf(place)[1])}?</div>` + INJ.filter(o => o.site === place).sort((a, b) => rank(a) - rank(b)).map(o => `<button class="injopt" data-id="${o.id}">${esc(mechOf(o.mech).n)}</button>`).join('');
     const r = q ? injSearch(q) : INJ_COMMON.map(injById).filter(Boolean);
-    return (q ? '' : '<div class="small muted">נפוצים:</div>') + (r.length ? r.map(item).join('') : '<p class="small">לא נמצא. נסה מילה אחרת, למשל "ברך", "קרסול", "מתח", "ריצה", או "אחר".</p>');
+    if (!r.length) return '<p class="small">לא נמצא. נסה מילה אחרת, למשל "ברך", "קרסול", "מתח", "ריצה", או "אחר".</p>';
+    const sites = [...new Set(r.map(o => o.site))];
+    if (q && sites.length > 1 && r.length > 6) return '<div class="small muted">איפה בדיוק?</div>' + sites.map(k => `<button class="injopt" data-site="${k}"><b>${esc(siteOf(k)[1])}</b></button>`).join('');
+    return (q ? '' : '<div class="small muted">נפוצים:</div>') + r.sort((a, b) => rank(a) - rank(b)).map(item).join('');
   };
   // Update the open sheet in place (no new sheet, no slide-in replay): on phones a rebuilt sheet mid-keyboard-close could swallow taps.
   const sheet = (html, mount) => {
@@ -234,8 +245,12 @@ function painPicker(pre, onDone, onCancel) {
     <div id="injList" class="injlist">${list()}</div>
     <button class="btn ghost mt" id="pNo">ביטול</button>`, m => {
     const inp = $('#injQ', m), box = $('#injList', m);
-    const bind = () => $$('.injopt', box).forEach(b => b.onclick = () => { pick = injById(b.dataset.id); detail(); });
-    inp.oninput = () => { q = inp.value; box.innerHTML = list(); box.scrollTop = 0; bind(); };
+    const redraw = () => { box.innerHTML = list(); box.scrollTop = 0; bind(); };
+    const bind = () => {
+      $$('.injopt', box).forEach(b => b.onclick = () => { if (b.dataset.site) { place = b.dataset.site; redraw(); return; } pick = injById(b.dataset.id); detail(); });
+      const back = $('#pPlace', box); if (back) back.onclick = () => { place = null; redraw(); };
+    };
+    inp.oninput = () => { q = inp.value; place = null; redraw(); };
     bind(); $('#pNo', m).onclick = cancel;
   });
   const detail = () => sheet(`<button class="btn small ghost" id="pBack">חזרה לחיפוש</button>
