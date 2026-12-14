@@ -785,8 +785,8 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span><span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>${hurt ? '' : fbChip()}${hurt ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${hurt ? banner : ""}<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${hurt ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${hurt ? '' : fbChip()}${hurt ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+    ${hurt ? injHeroHtml(injNow) : `<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday && !hurt ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
@@ -797,7 +797,7 @@ function renderHome() {
         ${fbOn() && !hurt ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
-    </div>
+    </div>`}
     ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], (hurt ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${hurt ? '' : banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${(hurt ? '' : fbBanner()) || (banner ? '' : backupBanner())}
     <div class="card"><h3>השבוע</h3>${weekStrip()}
       <div class="hr"></div>
@@ -816,7 +816,7 @@ function renderHome() {
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
-    ${injuryCard()}
+    ${hurt && activeInjuries().length === 1 ? '' : injuryCard()}
     <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
@@ -834,6 +834,7 @@ function renderHome() {
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
+  if ($('#injStr')) $('#injStr').onclick = () => preStart('strength');
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
@@ -2436,3 +2437,19 @@ if (S.onboarded) {
   else { if (!recoverRunPrompt() && S.active && S.active.type === 'g') { S.active = null; save(); } offerResume(); }
 }
 setTimeout(whatsNew, 1200);
+
+// v4.04: strong injury = one card on top: what hurts, which rehab stage, what to do today. Nothing else repeats it.
+function injHeroHtml(injNow) {
+  const x = injNow.filter(seriousInjury).sort((a, b) => rehabStage(a) - rehabStage(b))[0];
+  const t = rehabTrack(x), s = rehabStage(x), more = injNow.length - 1;
+  return `<div class="card hero inj-hero"><span class="tag">🩹 פציעה${t ? ` · שיקום שלב ${s} מתוך 5` : ''}</span>
+    <h2 class="mt">${esc(painName(x))}</h2>
+    <p class="small muted">${PAIN_SEV[x.sev - 1].n} · מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}${t ? ` · ${esc(stageName(x))}` : ''}${more > 0 ? ` · ועוד ${more} למטה` : ''}</p>
+    ${t ? `<div class="rbar"><i style="width:${s * 20}%"></i></div>` : ''}
+    <p class="mt">היום: מנוחה${t ? ' ותרגילי שיקום עדינים' : ''}. הרצף מוקפא עד שלב 3 (חיזוק): לא עולה ולא נשבר.</p>
+    ${t ? '<button class="btn primary mt" id="injRehab">🩹 תרגילי שיקום היום</button>' : ''}
+    <button class="btn ${t ? 'sub' : 'primary mt'}" id="injStr">💪 רוצה לזוז? אימון כוח בלי רגליים</button>
+    <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
+      ${t ? `<button class="btn small" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
+      <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
+}

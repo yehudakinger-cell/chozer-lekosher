@@ -1,15 +1,15 @@
 {
- "v": "4.03",
- "code": 121,
+ "v": "4.04",
+ "code": 122,
  "shell": 2,
  "notes": [
-  "פציעות מסודרות: בוחרים מקום ואז מה קרה, דף בית נקי כשפצועים, כלל צילום מלא לקרסול"
+  "פציעה: כרטיס אחד בראש דף הבית במקום שלוש הודעות, בלי הליכה במקום באימון כשהקרסול פצוע"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "cbfe8b4f2bfb77576b8231ca2bf259062d69dec9eecaf5ee23db86768a39f4e4",
+  "app.js": "14e804eece02bd12d71f752cb716f690a1e1c75a7379b2c6ea4d180d12b2ed67",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "492166bafc854feb0db3423cdedf0202ba7ad09b54026348586092c4830bacec",
+  "coach.js": "67afe4a4fdc174492c449ca56f07447a12cd672a1844d88e0acfe95bee57825a",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,6 +28,6 @@
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
   "style.css": "c0eea82495a7394ad6bd1237de51d6b01c148c284ccfb7ff6bc08a6fddb74289",
-  "version.js": "6e631ac64f2efaea31abe4fcf74c18ec16cca566c551b49c76a2637f30c4971d"
+  "version.js": "19e6ae5414d999b59c670813295ecbb809f5ca384f85005ef08af7d91bb0ed48"
  }
 }

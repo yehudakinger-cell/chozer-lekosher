@@ -59,8 +59,8 @@ const PAIN_AREAS = [
   { k: 'hamstring', n: 'ירך אחורית', ex: ['split', 'bridge'], leg: true },
   { k: 'knee', n: 'ברך', ex: ['squat', 'split', 'calf', 'hipflex', 'birddog', 'catcamel'], leg: true } /* + kneeling exercises */,
   { k: 'shin', n: 'שוק (קדמי)', ex: ['calf', 'march'], leg: true },
-  { k: 'calf', n: 'שוק אחורית / אכילס', ex: ['calf'], leg: true },
-  { k: 'ankle', n: 'קרסול', ex: ['calf', 'split', 'squat', 'shortfoot'], leg: true },
+  { k: 'calf', n: 'שוק אחורית / אכילס', ex: ['calf', 'march'], leg: true },
+  { k: 'ankle', n: 'קרסול', ex: ['calf', 'split', 'squat', 'shortfoot', 'march'], leg: true },
   { k: 'foot', n: 'כף רגל', ex: ['calf', 'shortfoot', 'march'], health: 'feet', leg: true },
 ];
 const PAIN_TYPES = [
