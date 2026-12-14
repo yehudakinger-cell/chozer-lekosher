@@ -379,7 +379,7 @@ function markInfoTiles() {
   $$(INFO_SEL).forEach(t => { if (!t.hasAttribute('role') && infoTarget(t) === t) { t.setAttribute('role', 'button'); t.tabIndex = 0; } });
 }
 let markQueued = false;
-new MutationObserver(() => { if (markQueued) return; markQueued = true; requestAnimationFrame(() => { markQueued = false; markInfoTiles(); }); })
+new MutationObserver(() => { if (markQueued) return; markQueued = true; setTimeout(() => { markQueued = false; markInfoTiles(); }, 0); })
   .observe(document.body, { childList: true, subtree: true });
 markInfoTiles();
 document.addEventListener('keydown', e => {

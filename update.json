@@ -1,9 +1,9 @@
 {
- "v": "3.96",
- "code": 114,
+ "v": "3.97",
+ "code": 115,
  "shell": 2,
  "notes": [
-  "עיצוב: כפתורים משניים נראים כמו כפתורים, אזורי לחיצה גדולים יותר בריצה, סולם גדלי טקסט אחד, התאמה לטלפון קטן"
+  "אריחי מידע מסומנים ככפתורים מיד, גם כשהמסך לא מצויר"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -21,13 +21,13 @@
   "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
   "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "16ef35fe7433ab37b34cd216484211c942062e770235527492d457d0cfc04853",
+  "info.js": "11ff43cc545dc9e6229ccfe5c6bad3fc855447f5f50d3bd0aca08662707600a5",
   "injuries.js": "e67c5fdeaecba60e8ecfa059f6033b4dca3b780d153c2c29bda5b529b997be10",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
   "style.css": "61a6f03dada26cc47fa34485dd270a828356ddff3cc4e4ae594f8942860ed45a",
-  "version.js": "ffa04e968a73ec9fa9c0ec040d9af835766de69c332ee298df3bac5cabd7a83b"
+  "version.js": "f3e57f1f0b7fd2209f64c55dcc7997816076d61d30ce2dbc1dd53cb20193ffb4"
  }
 }
