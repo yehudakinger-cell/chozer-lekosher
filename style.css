@@ -779,3 +779,18 @@ summary:active { opacity: .7; }
 /* 3 buttons side by side sit on one line: the stacked-button gap (.btn + .btn) must not push the second one down, and buttons in one row share one height */
 .row > .btn, .row > .chip { margin-top: 0; }
 .row > .btn { align-self: stretch; }
+/* v4.01 white space (tests/design-audit.js, rule 6): 8px between anything you can tap, 8px between boxes */
+.hchips, .wtools, .injlist, .week { gap: 8px; }
+.chip { margin-left: 8px; }
+.btn.small + .btn.small { margin-inline-start: 8px; }
+.row > .btn.small + .btn.small { margin-inline-start: 0; }
+details.more .btn.small { padding-inline: 8px; }
+.gline { margin: 8px 0; }
+.phase.slim { margin: 8px 0; }
+h2 + .demo, h3 + .demo { margin-top: 8px; }
+.btn + p { margin-top: 8px; }
+.big + .card { margin-top: 14px; }
+.injlist + *, * + .injlist { margin-top: 8px; }
+.cio, .fbrow .cio { gap: 8px; }
+/* v4.01: the 8px gaps cost the live run 12px; the map gives them back so pause and stop stay on screen */
+#lmap.rmap { height: 32vh; }

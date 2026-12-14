@@ -790,7 +790,7 @@ function renderHome() {
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
         ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
-        ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>${hardYesterday() ? '<p class="small muted" style="margin:6px 0 0">אתמול היה אימון קשה. מבדק אחרי יום מנוחה נותן מספר מדויק יותר.</p>' : ''}` : ''}
+        ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>${hardYesterday() ? '<p class="small muted" style="margin:8px 0 0">אתמול היה אימון קשה. מבדק אחרי יום מנוחה נותן מספר מדויק יותר.</p>' : ''}` : ''}
         ${fbOn() ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
