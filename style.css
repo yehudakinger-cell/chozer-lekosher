@@ -776,3 +776,6 @@ summary:active { opacity: .7; }
 .row > .btn.grow { padding-inline: 8px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 /* 6 the arrow on a tappable tile gets its own lane: text never runs under it, even with large phone text */
 :is(.stat, .lgrid > div, .asum > div, .agrid > div, .rp-sum > div, .badge)[role=button] { padding-inline-end: 18px; }
+/* 3 buttons side by side sit on one line: the stacked-button gap (.btn + .btn) must not push the second one down, and buttons in one row share one height */
+.row > .btn, .row > .chip { margin-top: 0; }
+.row > .btn { align-self: stretch; }
