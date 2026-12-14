@@ -102,8 +102,43 @@ function modal(html, onMount) {
   modalEl.innerHTML = `<div class="modal">${html}</div>`;
   modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
   document.body.appendChild(modalEl);
+  sheetSwipe(modalEl);
   if (onMount) onMount(modalEl);
   return modalEl;
+}
+// v4.00: every sheet closes with a swipe down. The pull starts only when the sheet is scrolled to the top,
+// so a swipe inside a long sheet still scrolls it. Pulled past 110px, or flicked down fast, it closes;
+// otherwise it springs back.
+function sheetSwipe(bg) {
+  const sh = bg.querySelector('.modal'); if (!sh) return;
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, off = false;
+  const reset = () => { sh.style.transition = ''; sh.style.transform = ''; bg.style.background = ''; };
+  sh.addEventListener('touchstart', e => {
+    const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = Date.now(); dy = 0; on = false;
+    off = e.touches.length > 1 || !!e.target.closest('input[type=range], textarea, .hscroll, .map, .rm, canvas');
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (off) return;
+    const t = e.touches[0], d = t.clientY - y0;
+    if (!on) {
+      if (Math.abs(t.clientX - x0) > Math.abs(d)) { off = true; return; } // sideways: not ours
+      if (d > 6 && sh.scrollTop <= 0) { on = true; y0 = t.clientY; sh.style.transition = 'none'; } else return;
+    }
+    dy = Math.max(0, t.clientY - y0);
+    e.preventDefault();
+    sh.style.transform = `translateY(${dy}px)`;
+    bg.style.background = `rgba(4, 6, 9, ${Math.max(0, .7 * (1 - dy / (sh.offsetHeight || 600)))})`;
+  }, { passive: false });
+  const end = () => {
+    if (!on) return; on = false;
+    const fast = dy / Math.max(1, Date.now() - t0) > .6 && dy > 30;
+    if (dy > 110 || fast) {
+      sh.style.transition = 'transform .2s ease-in'; sh.style.transform = 'translateY(100%)';
+      bg.style.pointerEvents = 'none';
+      setTimeout(() => { if (modalEl === bg) closeModal(true); else bg.remove(); }, 200);
+    } else { sh.style.transition = 'transform .25s cubic-bezier(.2,.9,.25,1)'; sh.style.transform = 'translateY(0)'; bg.style.background = ''; setTimeout(reset, 260); }
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
 }
 // Closing slides the sheet down before it leaves. A sheet replaced by another one goes at once,
 // so two sheets never stack. modalEl is cleared right away: the app treats the sheet as gone.
