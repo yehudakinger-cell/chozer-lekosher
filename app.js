@@ -520,7 +520,7 @@ function renderOnboarding() {
     const days = S.profile.sched.map((x, i) => x !== '-' ? `${DAYNAMES[i]} (${TYPE_NAME[x]})` : null).filter(Boolean).join(', ');
     h = `${obSteps()}<h2>ההתחייבות שלך</h2>
     <div class="card hero">
-      <p style="color:var(--text);font-size:17px;line-height:1.7">אני, <b>${esc(p.name || 'מתאמן')}</b>, מתאמן <b>${esc(p.when)}</b>, <b>${esc(p.where)}</b>.<br>
+      <p style="color:var(--text);font-size:18px;line-height:1.7">אני, <b>${esc(p.name || 'מתאמן')}</b>, מתאמן <b>${esc(p.when)}</b>, <b>${esc(p.where)}</b>.<br>
       ימים: ${esc(days)}.<br><br>
       ביום קשה אני עושה את גרסת 5 הדקות.<br>
       בימי מנוחה אני עושה עוגן של 2 דקות, באותה שעה.<br>
@@ -876,7 +876,7 @@ function habitGrid() {
     const k = dk(addDays(start, i));
     const d = addDays(start, i);
     const c = didOn(k) ? 'f' : (S.anchors || []).includes(k) ? 'a' : i < n ? (isSched(d) ? 'p' : 'r') : '';
-    return `<i class="${c} ${i === n ? 't' : ''}" data-k="${k}" data-i="${i}"></i>`;
+    return `<i class="${c} ${i === n ? 't' : ''}" data-k="${k}" data-i="${i}" aria-label="יום ${i + 1}: ${{ f: 'אימון', a: 'עוגן', p: 'פספוס', r: 'מנוחה' }[c] || 'עוד לא הגיע'}${i === n ? ' (היום)' : ''}"></i>`;
   }).join('')}</div>`;
 }
 
@@ -2266,8 +2266,8 @@ function renderSettings() {
     <div class="card"><h3>ריצה עם GPS</h3>
       <div class="row sp mb"><span>הנחיות קוליות (קילומטר, קצב, ריצה / הליכה)</span><button class="toggle ${S.settings.voice !== false ? 'on' : ''}" id="tVoice" role="switch" aria-checked="${S.settings.voice !== false}" aria-label="הנחיות קוליות"></button></div>
       <div class="row sp mb"><div class="grow"><div>עצירה אוטומטית בריצה</div><div class="small muted">כשאתה עומד (רמזור, מנוחה) זמן התנועה והמרחק עוצרים, וממשיכים כשאתה זז</div></div><button class="toggle ${S.settings.autoPause !== false ? 'on' : ''}" id="tAuto" role="switch" aria-checked="${S.settings.autoPause !== false}" aria-label="עצירה אוטומטית בריצה"></button></div>
-      <p class="small">הקול משתמש במנוע הדיבור של הטלפון. אם אין בו עברית, יהיו צפצופים ורטט במקום.</p>
-      <button class="btn small" id="batt">🔋 הגדרות סוללה (שההקלטה לא תיעצר)</button>
+      <p class="small">הקול משתמש במנוע הדיבור של הטלפון. אם אין בו עברית, יהיו צפצופים ורטט במקום. הגדרות הסוללה שומרות שההקלטה לא תיעצר כשהמסך כבוי.</p>
+      <button class="btn small" id="batt">🔋 הגדרות סוללה</button>
     </div>
     <div class="card"><h3>צלילים ורטט</h3>
       <div class="row sp mb"><span>צפצופים בטיימר</span><button class="toggle ${S.settings.sound ? 'on' : ''}" id="tSnd" role="switch" aria-checked="${S.settings.sound}" aria-label="צפצופים"></button></div>

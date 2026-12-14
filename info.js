@@ -334,7 +334,7 @@ function infoBadge(tile) {
 }
 
 // ---------- wiring ----------
-const INFO_SEL = '[data-info], .card.hero > .tag, .week > div.day[data-k], .habit > i[data-k], .stat, .lgrid > div, .asum > div, .agrid > div, .phases > div, .ladder li[data-ms], .ladder li[data-req], .badge, .rp-sum > div, .rprev.compact .rp-tl, .effort li:not([data-idx])';
+const INFO_SEL = '[data-info], .card.hero > .tag, .week > div.day[data-k], .habit > i[data-k], .stat, .lgrid > div, .asum > div, .agrid > div, .phases > div, .ladder li[data-ms], .ladder li[data-req], .badge, .rp-sum > div, .effort li:not([data-idx])';
 function infoTarget(el) {
   if (!el || !el.closest) return null;
   const t = el.closest(INFO_SEL);
@@ -369,6 +369,13 @@ document.addEventListener('pointerdown', e => { const t = infoTarget(e.target); 
 // Screen readers and keyboards: the tiles say they are buttons and open with Enter or Space.
 // tabindex adds no look: a tap never shows the focus ring (it is :focus-visible only).
 function markInfoTiles() {
+  // v3.96: every input says what it is: the label in front of it, or its placeholder
+  $$('input:not([type=hidden]), textarea, select').forEach(f => {
+    if ((f.labels && f.labels.length) || f.hasAttribute('aria-label')) return;
+    const l = f.previousElementSibling;
+    if (l && l.tagName === 'LABEL') { if (f.id) l.htmlFor = f.id; else f.setAttribute('aria-label', l.textContent.trim()); }
+    else { const p = f.getAttribute('placeholder') || (f.closest('.modal') && (f.closest('.modal').querySelector('h2, h3') || {}).textContent); if (p) f.setAttribute('aria-label', p.trim()); }
+  });
   $$(INFO_SEL).forEach(t => { if (!t.hasAttribute('role') && infoTarget(t) === t) { t.setAttribute('role', 'button'); t.tabIndex = 0; } });
 }
 let markQueued = false;
