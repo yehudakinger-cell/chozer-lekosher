@@ -834,6 +834,8 @@ function renderHome() {
   setTimeout(askSkipReason, 500);
   if ($('#injAnchor')) $('#injAnchor').onclick = () => preStart('anchor');
   if ($('#injRehab')) $('#injRehab').onclick = () => preStart('rehab');
+  if ($('#acuteOk')) $('#acuteOk').onclick = () => { injNow.filter(acutePhase).map(a => injuries().find(i => i.id === a.id) || a).forEach(y => { y.acuteOk = dk(); y.stageAt = dk(); }); save(); render(); toast('מעולה. מהיום: שלב 1, תנועה עדינה בלי כאב.', 3000); };
+  if ($('#acuteNo')) $('#acuteNo').onclick = () => { injNow.filter(acutePhase).map(a => injuries().find(i => i.id === a.id) || a).forEach(y => { y.checked = dk(); }); save(); render(); toast(daysAgo(injNow.find(acutePhase).d) >= 5 ? 'כבר כמה ימים וזה לא יורד. כדאי להראות לרופא.' : 'ממשיכים במנוחה. נשאל שוב מחר.', 3500); };
   if ($('#injStr')) $('#injStr').onclick = () => preStart('strength');
   if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
@@ -1226,6 +1228,7 @@ function warmUpPhases(phs) {
 
 // ---------- pre-start (2-minute rule + why) ----------
 function preStart(kind, ci) {
+  if (kind === 'rehab' && rehabInjuries().length && rehabInjuries().every(acutePhase)) { acuteSheet(); return; }
   const p = S.profile, useCI = ['strength', 'mini', 'run', 'free'].includes(kind); // v3.59: a free run asks too, so injuries count
   ci = ci || (useCI ? defaultCI() : null);
   const rb = kind === 'run' ? buildRun() : null;
@@ -2442,6 +2445,7 @@ setTimeout(whatsNew, 1200);
 function injHeroHtml(injNow) {
   const x = injNow.filter(seriousInjury).sort((a, b) => rehabStage(a) - rehabStage(b))[0];
   const t = rehabTrack(x), s = rehabStage(x), more = injNow.length - 1;
+  if (acutePhase(x)) return acuteHeroHtml(x, more);
   return `<div class="card hero inj-hero"><span class="tag">🩹 פציעה${t ? ` · שיקום שלב ${s} מתוך 5` : ''}</span>
     <h2 class="mt">${esc(painName(x))}</h2>
     <p class="small muted">${PAIN_SEV[x.sev - 1].n} · מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}${t ? ` · ${esc(stageName(x))}` : ''}${more > 0 ? ` · ועוד ${more} למטה` : ''}</p>
@@ -2452,4 +2456,21 @@ function injHeroHtml(injNow) {
     <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
       ${t ? `<button class="btn small" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
+}
+
+function acuteSteps() { return '<ul class="cues"><li>מנוחה. דורכים רק כמה שחייבים</li><li>רגל מורמת מעל גובה הלב</li><li>קרח 15-20 דקות כל כמה שעות, עם בד בין הקרח לעור</li><li>תחבושת לחץ, לא חזקה מדי</li></ul>'; }
+function acuteHeroHtml(x, more) {
+  const d = daysAgo(x.d), ask = d >= 2 && x.checked !== today();
+  return `<div class="card hero inj-hero"><span class="tag">🩹 פציעה · שלב 0: מנוחה</span>
+    <h2 class="mt">${esc(painName(x))}</h2>
+    <p class="small muted">${PAIN_SEV[x.sev - 1].n} · מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · יום ${d + 1}${more > 0 ? ` · ועוד ${more} למטה` : ''}</p>
+    <p class="mt">בימים הראשונים לא עושים תרגילים לאזור. רק לתת לו להירגע:</p>${acuteSteps()}
+    <p class="small">הרצף מוקפא: לא עולה ולא נשבר. כאב חזק בלחיצה על העצם, או שאי אפשר לדרוך: צילום.</p>
+    ${ask ? '<p class="mt"><b>הכאב במנוחה ירד?</b></p><button class="btn primary" id="acuteOk">✓ כן, ירד</button><button class="btn sub" id="acuteNo">עדיין כואב</button>' : `<p class="small muted mt">${d >= 2 ? 'מחר' : d === 1 ? 'מחר' : 'בעוד יומיים'} נשאל אם הכאב במנוחה ירד, ואז מתחילים תנועה עדינה.</p>`}
+    <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
+      <button class="btn small" id="injStr">💪 אימון כוח בלי רגליים</button><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
+      <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
+}
+function acuteSheet() {
+  modal(`<h2>שלב 0: מנוחה</h2><p>בפציעה חזקה, בימים הראשונים לא עושים תרגילי שיקום:</p>${acuteSteps()}<p class="small">כשהכאב במנוחה יורד (בדרך כלל אחרי 2-3 ימים), דף הבית ישאל, ואז מתחילים בתנועה עדינה.</p><button class="btn primary mt" id="acX">הבנתי</button>`, m => { $('#acX', m).onclick = () => closeModal(); });
 }

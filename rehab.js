@@ -249,12 +249,14 @@ function stageItems(x) {
   return list.filter(i => EX[i.ex]).map(i => Object.assign({}, i));
 }
 // Injuries in rehab: active, with a track. The rehab session and the strength sessions both read this.
+// v4.05 stage 0: strong injury, first days: rest, ice, elevation, no exercises, until pain at rest goes down
+function acutePhase(x) { return seriousInjury(x) && rehabStage(x) === 1 && !x.acuteOk; }
 function rehabInjuries() { return activeInjuries().filter(x => rehabTrack(x)); }
 function buildRehab() {
   const out = [], seen = new Set();
   const legs = rehabInjuries().some(x => area(x.area).leg && rehabStage(x) >= 3);
   if (rehabInjuries().some(x => rehabStage(x) >= 3)) out.push({ ex: 'march', sec: 'חימום', secs: 60, sets: 1, rest: 0 });
-  rehabInjuries().forEach(x => {
+  rehabInjuries().filter(x => !acutePhase(x)).forEach(x => {
     const t = rehabTrack(x), sec = `שיקום: ${t.n}`;
     stageItems(x).forEach((it, i) => {
       if (seen.has(it.ex)) return; seen.add(it.ex);

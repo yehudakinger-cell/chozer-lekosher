@@ -1,13 +1,13 @@
 {
- "v": "4.04",
- "code": 122,
+ "v": "4.05",
+ "code": 123,
  "shell": 2,
  "notes": [
-  "פציעה: כרטיס אחד בראש דף הבית במקום שלוש הודעות, בלי הליכה במקום באימון כשהקרסול פצוע"
+  "פציעה חזקה: שלב 0 בימים הראשונים. מנוחה, קרח והרמה בלי תרגילים, עד שהכאב במנוחה יורד"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "14e804eece02bd12d71f752cb716f690a1e1c75a7379b2c6ea4d180d12b2ed67",
+  "app.js": "5f64d0db6aea35b011958ab5d8739a3e2ac19c2ced405aae5db6496f75ec4882",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "67afe4a4fdc174492c449ca56f07447a12cd672a1844d88e0acfe95bee57825a",
   "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
@@ -25,9 +25,9 @@
   "injuries.js": "b3b7e207393ea9e74c3d716d4a80e4449f702c2e312175ca399292a0b6d82d98",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "ed82faee3596fc5588a290897fda36b6d10b4afa53fb959809c3c4b6d968563d",
+  "rehab.js": "b8a5be2f51358b360760b2a4a69243073c3002f925ff66c4c0292cec3d6f6271",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
   "style.css": "c0eea82495a7394ad6bd1237de51d6b01c148c284ccfb7ff6bc08a6fddb74289",
-  "version.js": "19e6ae5414d999b59c670813295ecbb809f5ca384f85005ef08af7d91bb0ed48"
+  "version.js": "23d22cc87dab6db2e24125bb61f89b150850639fa31adc0e0a76083f4603200f"
  }
 }
