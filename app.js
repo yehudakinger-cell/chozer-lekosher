@@ -817,7 +817,7 @@ function renderHome() {
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
     ${hurt && activeInjuries().length === 1 ? '' : injuryCard()}
-    <div class="card"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
+    <div class="card tipnote"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
   if ($('#parqGo')) $('#parqGo').onclick = () => setTab('settings');
