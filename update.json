@@ -1,16 +1,16 @@
 {
- "v": "4.06",
- "code": 124,
+ "v": "4.07",
+ "code": 125,
  "shell": 2,
  "notes": [
-  "עיצוב: גוון זית כהה במקום אפור-כחול גנרי, כרטיסים בלי קווי מסגרת, טיפ יומי כהערה ולא כרטיס"
+  "300 טיפים חדשים: מתח, ריצה, כדורגל, גיבוש, פציעות, שינה, תזונה והרגלים"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
   "app.js": "016f60fa40aa402f051e1da5240f8029eaa916077ad164ec290f44b0ec22df6d",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "67afe4a4fdc174492c449ca56f07447a12cd672a1844d88e0acfe95bee57825a",
-  "exercises.js": "79deac639bc4cb7d1244a17fd9db166b932fceda311b0defdb676dbb60a225f9",
+  "exercises.js": "01bbf637ae9f4ab7f652bd5ec1f42ed7ed37197646a933d23091800dd0481edf",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
@@ -28,6 +28,6 @@
   "rehab.js": "b8a5be2f51358b360760b2a4a69243073c3002f925ff66c4c0292cec3d6f6271",
   "run.js": "dabcef02a7322648458edb1a7556c8e6427e52f696d458be1e4aae2675b00912",
   "style.css": "da5e74ff148893ed2b6d9f9bf301842591b0d0033e0ce8711d079e7c3262c229",
-  "version.js": "687ee0678c1c59cd2ab82e28b2c89289f9386a17864084f81295af1058ce7bc5"
+  "version.js": "92325a746a261a3e387879e9c57d95dfe2cfabae06fa282470c2ef398eee5aae"
  }
 }
