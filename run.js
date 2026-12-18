@@ -435,7 +435,7 @@ function runPreviewHtml(rb, o = {}) {
   const pace = p => { const r = phasePace(p, E); return r ? `<small class="rp-pace">קצב יעד ${paceRangeTxt(r)} לק״מ</small>` : ''; };
   const rows = groupPhases(ph).map(g => `<li><i class="rp-d ${phaseCls(g.A)}"></i><div>${g.n > 1 ? `<b>${g.n} פעמים:</b> ${what(g.A)}${pace(g.A)}<div class="small">וביניהן: ${what(g.B)}</div>` : what(g.A) + pace(g.A)}</div></li>`).join('');
   return `<div class="rprev${o.compact ? ' compact' : ''}">
-    <div class="rp-sum"><div><b>${(plannedDistance(rb) / 1000).toFixed(1)}</b><span>ק״מ בערך</span></div><div><b>${Math.round(tot / 60)}</b><span>דקות בסך הכל</span></div>${rb.walkOnly ? '<div><b>0</b><span>דקות ריצה</span></div>' : `<div><b>${Math.max(1, Math.round(runS / 60))}</b><span>דקות ריצה</span></div>`}</div>
+    <div class="rp-sum"><div><b>${(plannedDistance(rb) / 1000).toFixed(1)}</b><span>ק״מ בערך</span></div><div><b>${Math.round(tot / 60)}</b><span>דקות בסך הכל</span></div>${rb.walkOnly ? '<div><b>0</b><span>דקות ריצה</span></div>' : (Math.round(runS / 60) <= 1 ? '<div><b>1</b><span>דקת ריצה</span></div>' : `<div><b>${Math.round(runS / 60)}</b><span>דקות ריצה</span></div>`)}</div>
     <div class="rp-tl" aria-hidden="true">${ph.map(p => `<i class="${phaseCls(p)}" style="flex:${Math.max(phaseSecs(p), 25)}"></i>`).join('')}</div>
     <div class="rp-leg small">${[['pre', 'חימום ומניעה'], ['walk', 'הליכה'], ['run', 'ריצה'], ['fast', 'מהיר']].filter(([k]) => has(k)).map(([k, n]) => `<span><i class="${k}"></i>${n}</span>`).join('')}</div>
     ${o.compact ? '' : `<ol class="rp-list">${rows}</ol>`}

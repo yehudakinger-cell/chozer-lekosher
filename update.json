@@ -1,13 +1,13 @@
 {
- "v": "4.08",
- "code": 126,
+ "v": "4.09",
+ "code": 127,
  "shell": 2,
  "notes": [
-  "פציעה קלה ובינונית: הודעה אחת בראש הדף, הליכה מוצגת כהליכה, בלי מבדק ושאלונים. רצף מוקפא כתוב נכון בפציעה חזקה"
+  "ניסוחים בפציעה: הליכה במקום ריצה ברור, בלי סתירות, שלב 0 מותאם גם ליד וכתף"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "08b5584ec14501bdc9d9c73f2da3bdd86af9b04d7353b62d1283a97e1f077185",
+  "app.js": "3cf1e7affdd3fba70ac3a93703b29e437070471e9a4816a1637f5888915af941",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "1495eaa301579d52da1a1ce1bd43fb695e1a9812f44315d6cf46d490f44a49f0",
   "exercises.js": "01bbf637ae9f4ab7f652bd5ec1f42ed7ed37197646a933d23091800dd0481edf",
@@ -26,8 +26,8 @@
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "b8a5be2f51358b360760b2a4a69243073c3002f925ff66c4c0292cec3d6f6271",
-  "run.js": "229d47ad9a5b3c2ac7f746447ad309d9ebd9027beab461fcfd57baf452932bdc",
+  "run.js": "0f87b807d4cb2b4b6e8d925c0a7b14e50cf78aa4c94c0e5f418b3f6421cfd27c",
   "style.css": "da5e74ff148893ed2b6d9f9bf301842591b0d0033e0ce8711d079e7c3262c229",
-  "version.js": "33b65d52f8b4dab3dd227fcdbcfe0ae72fcca71d26a59c66c3797326668128fb"
+  "version.js": "e7721668b64324fcd06b1926e84154e947819c8d3993d1a7a1eda2c350c0c9cb"
  }
 }

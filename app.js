@@ -744,7 +744,7 @@ function renderHome() {
       ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שלב החיזוק.</b><br>הוא לא עולה ולא נשבר. היום: מנוחה ותרגילי שיקום עדינים (שלב ${Math.min(...injNow.filter(seriousInjury).map(rehabStage))}, לא חובה). רוצה לזוז? אימון כוח בלי רגליים מותר. כשמגיעים לשלב 3 (חיזוק), חוזרים לאימונים הרגילים.${rehabInjuries().length ? '<div class="row mt" style="gap:8px"><button class="btn small" id="injRehab">🩹 תרגילי שיקום עדינים</button></div>' : ''}</div>`
       : anchorToday
         ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
-        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>${type === 'R' ? 'הריצה של היום כבר מותאמת לפציעה.' : 'האימון של היום כבר מותאם לפציעה.'}${t ? ' תרגילי השיקום בנפרד, בכפתור למטה.' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}${t ? `<button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
+        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>האימון של היום כבר מותאם לפציעה.${t ? ' תרגילי השיקום לא בתוך האימון: הם בכפתור "שיקום היום".' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}${t ? `<button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
   }
 
   let todayCard, todayRun = null;
@@ -768,8 +768,8 @@ function renderHome() {
     todayRun = { rb, ch: ad.ch, block: !!ad.block };
     homeRun = todayRun;
     if (ad.block) todayCard = `<span class="tag blue">🏃 הריצה של היום</span><h2 class="mt">היום בלי ריצה</h2><p><b>${esc(ad.ch[0].t)}.</b> ${esc(ad.ch[0].why)}</p><p class="small">בלחיצה למטה: אימון כוח בלי רגליים במקום, או מנוחה.</p>`;
-    else todayCard = `<span class="tag blue">${rb.walkOnly ? '🚶 היום: הליכה' : '🏃 הריצה של היום'}${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${rb.walkOnly ? 'הליכה מהירה במקום ריצה' : esc(rb.title) + (rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : '')}</h2><p>${rb.walkOnly ? `${Math.round(rb.phases.reduce((a, p) => a + (p.s || 0), 0) / 60)} דקות הליכה מהירה. אותה שגרה, בלי מכות על הרגל. הריצה חוזרת בשלב 3 של השיקום.` : esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
-      ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
+    else todayCard = `<span class="tag blue">${rb.walkOnly ? '🚶 היום: הליכה' : '🏃 הריצה של היום'}${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${rb.walkOnly ? 'הליכה מהירה במקום ריצה' : esc(rb.title) + (rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : '')}</h2><p>${rb.walkOnly ? `${Math.round(rb.phases.reduce((a, p) => a + (p.s || 0), 0) / 60)} דקות הליכה מהירה. אותה שגרה, בלי הנחיתות של הריצה על הרגל.` : esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
+      ${(() => { const cs = ad.ch.filter(c => !(rb.walkOnly && c.t === 'הליכה מהירה במקום ריצה')).map(c => esc(c.t.replace(': ', ', '))); return cs.length ? `<div class="rp-adapt small">🎯 ${rb.walkOnly ? 'למה הליכה' : 'מותאם להיום'}: ${cs.join('. ')}.</div>` : ''; })()}
       <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' && !rb.walkOnly ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
@@ -785,7 +785,7 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${hurt ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
     ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday && !injured ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -2458,19 +2458,19 @@ function injHeroHtml(injNow) {
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
 }
 
-function acuteSteps() { return '<ul class="cues"><li>מנוחה. דורכים רק כמה שחייבים</li><li>רגל מורמת מעל גובה הלב</li><li>קרח 15-20 דקות כל כמה שעות, עם בד בין הקרח לעור</li><li>תחבושת לחץ, לא חזקה מדי</li></ul>'; }
+function acuteSteps(x) { const leg = !x || area(x.area).leg; return '<ul class="cues"><li>' + (leg ? 'מנוחה. דורכים על הרגל רק כשחייבים' : 'מנוחה. לא מעמיסים על האזור') + '</li><li>' + (leg ? 'הרגל מורמת מעל גובה הלב' : 'האזור מורם, אם אפשר מעל גובה הלב') + '</li><li>קרח 15-20 דקות כל כמה שעות, עם בד בין הקרח לעור</li><li>תחבושת לחץ, לא חזקה מדי</li></ul>'; }
 function acuteHeroHtml(x, more) {
   const d = daysAgo(x.d), ask = d >= 2 && x.checked !== today();
   return `<div class="card hero inj-hero"><span class="tag">🩹 פציעה · שלב 0: מנוחה</span>
     <h2 class="mt">${esc(painName(x))}</h2>
     <p class="small muted">${PAIN_SEV[x.sev - 1].n} · מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · יום ${d + 1}${more > 0 ? ` · ועוד ${more} למטה` : ''}</p>
-    <p class="mt">בימים הראשונים לא עושים תרגילים לאזור. רק לתת לו להירגע:</p>${acuteSteps()}
-    <p class="small">הרצף מוקפא: לא עולה ולא נשבר. כאב חזק בלחיצה על העצם, או שאי אפשר לדרוך: צילום.</p>
+    <p class="mt">בימים הראשונים לא עושים תרגילים לאזור. רק לתת לו להירגע:</p>${acuteSteps(x)}
+    <p class="small">כואב מאוד ללחוץ על העצם${area(x.area).leg ? ', או שאי אפשר לדרוך' : ''}? צריך צילום.</p>
     ${ask ? '<p class="mt"><b>הכאב במנוחה ירד?</b></p><button class="btn primary" id="acuteOk">✓ כן, ירד</button><button class="btn sub" id="acuteNo">עדיין כואב</button>' : `<p class="small muted mt">${d >= 2 ? 'מחר' : d === 1 ? 'מחר' : 'בעוד יומיים'} נשאל אם הכאב במנוחה ירד, ואז מתחילים תנועה עדינה.</p>`}
     <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
       <button class="btn small" id="injStr">💪 אימון כוח בלי רגליים</button><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
 }
 function acuteSheet() {
-  modal(`<h2>שלב 0: מנוחה</h2><p>בפציעה חזקה, בימים הראשונים לא עושים תרגילי שיקום:</p>${acuteSteps()}<p class="small">כשהכאב במנוחה יורד (בדרך כלל אחרי 2-3 ימים), דף הבית ישאל, ואז מתחילים בתנועה עדינה.</p><button class="btn primary mt" id="acX">הבנתי</button>`, m => { $('#acX', m).onclick = () => closeModal(); });
+  modal(`<h2>שלב 0: מנוחה</h2><p>בפציעה חזקה, בימים הראשונים לא עושים תרגילי שיקום:</p>${acuteSteps(rehabInjuries().find(acutePhase))}<p class="small">כשהכאב במנוחה יורד (בדרך כלל אחרי 2-3 ימים), דף הבית ישאל, ואז מתחילים בתנועה עדינה.</p><button class="btn primary mt" id="acX">הבנתי</button>`, m => { $('#acX', m).onclick = () => closeModal(); });
 }
