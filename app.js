@@ -744,13 +744,13 @@ function renderHome() {
       ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שלב החיזוק.</b><br>הוא לא עולה ולא נשבר. היום: מנוחה ותרגילי שיקום עדינים (שלב ${Math.min(...injNow.filter(seriousInjury).map(rehabStage))}, לא חובה). רוצה לזוז? אימון כוח בלי רגליים מותר. כשמגיעים לשלב 3 (חיזוק), חוזרים לאימונים הרגילים.${rehabInjuries().length ? '<div class="row mt" style="gap:8px"><button class="btn small" id="injRehab">🩹 תרגילי שיקום עדינים</button></div>' : ''}</div>`
       : anchorToday
         ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
-        : `<div class="banner"><b>🩹 פציעה (${esc(names)}): הרצף נשמר רק עם פעולה.</b><br>${type === 'R' ? `הריצה של היום כבר מותאמת לפציעה.${rehabInjuries().length ? ' תרגילי השיקום לא בתוך הריצה: עושים אותם בנפרד, בכפתור שיקום.' : ''}` : 'האימון של היום כבר מותאם, ותרגילי השיקום בתוכו.'} אין כוח לאימון שלם? אימון שיקום קצר (כ-${rehabMinutes()} דקות) נחשב יום אימון, ו-2 דקות עוגן שומרות על הרצף.<div class="row wrapit mt" style="gap:8px">${rehabInjuries().length ? '<button class="btn small" id="injRehab">🩹 שיקום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div></div>`;
+        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>${type === 'R' ? 'הריצה של היום כבר מותאמת לפציעה.' : 'האימון של היום כבר מותאם לפציעה.'}${t ? ' תרגילי השיקום בנפרד, בכפתור למטה.' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}${t ? `<button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
   }
 
   let todayCard, todayRun = null;
   homeRun = null;
-  const hurt = injNow.some(seriousInjury); // v4.03: strong injury: no test, no football, no 5-minute version on home
-  const testToday = tl <= 0 && type === 'S' && !doneToday && !hurt;
+  const hurt = injNow.some(seriousInjury), injured = injNow.length > 0; // v4.08: any injury: one injury message, no setup asks // v4.03: strong injury: no test, no football, no 5-minute version on home
+  const testToday = tl <= 0 && type === 'S' && !doneToday && !injured;
   if (doneToday && !testToday) {
     let nx = null;
     for (let i = 1; i <= 7 && !nx; i++) { const d = addDays(today, i), t = p.sched[d.getDay()]; if (t !== '-') nx = { d, t, i }; }
@@ -768,9 +768,9 @@ function renderHome() {
     todayRun = { rb, ch: ad.ch, block: !!ad.block };
     homeRun = todayRun;
     if (ad.block) todayCard = `<span class="tag blue">🏃 הריצה של היום</span><h2 class="mt">היום בלי ריצה</h2><p><b>${esc(ad.ch[0].t)}.</b> ${esc(ad.ch[0].why)}</p><p class="small">בלחיצה למטה: אימון כוח בלי רגליים במקום, או מנוחה.</p>`;
-    else todayCard = `<span class="tag blue">🏃 הריצה של היום${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${esc(rb.title)}${rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : ''}</h2><p>${esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
+    else todayCard = `<span class="tag blue">${rb.walkOnly ? '🚶 היום: הליכה' : '🏃 הריצה של היום'}${rb.type === 'tt' ? ' · מבחן' : ''}</span><h2 class="mt">${rb.walkOnly ? 'הליכה מהירה במקום ריצה' : esc(rb.title) + (rb.kind === 'plan' ? ` מתוך ${RUN_PLAN.length}` : '')}</h2><p>${rb.walkOnly ? `${Math.round(rb.phases.reduce((a, p) => a + (p.s || 0), 0) / 60)} דקות הליכה מהירה. אותה שגרה, בלי מכות על הרגל. הריצה חוזרת בשלב 3 של השיקום.` : esc(rb.desc)}</p>${runPreviewHtml(rb, { compact: true })}
       ${ad.ch.length ? `<div class="rp-adapt small">🎯 מותאם להיום: ${ad.ch.map(c => esc(c.t)).join(' · ')}</div>` : ''}
-      <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
+      <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="runInfo">🗺️ המסלול וכל האימון</button>${rb.kind === 'plan' && !rb.walkOnly ? '<button class="btn small ghost" id="runEasy">🚀 קל לי מדי</button>' : ''}</div>`;
   } else {
     todayCard = anchorToday
       ? `<span class="tag gray">היום · מנוחה</span><h2 class="mt">העוגן הושלם ✓</h2><p>זהו להיום. מנוחה אמיתית, והטריגר נשמר. הליכה קלה מותרת ואפילו טובה: היא לא פוגעת בהתאוששות (Saint-Maurice 2020).${(S.health || {}).back ? ' לגב: 30 דקות הליכה היום. תוכנית הליכה הורידה כמעט בחצי את חזרת כאבי הגב (Pocovi 2024).' : ''}</p>`
@@ -781,30 +781,30 @@ function renderHome() {
   const primaryLabel = testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? (todayRun && todayRun.block ? '💪 מה עושים במקום' : todayRun && todayRun.rb.phases.every(p => p.k === 'walk') ? '▶ התחל הליכה' : '▶ התחל ריצה') : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
   const whyLine = p.why || (p.whyChips[0] || '');
   const showGo = !((doneToday && !testToday) || (type === '-' && anchorToday));
-  const testDue = tl <= 0 && !testToday && !hurt;
+  const testDue = tl <= 0 && !testToday && !injured;
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${hurt ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${hurt ? '' : fbChip()}${hurt ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${hurt ? injHeroHtml(injNow) : `<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${hurt ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+    ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
-      ${!doneToday && type !== '-' && !testToday && !hurt ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
+      ${!doneToday && type !== '-' && !testToday && !injured ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
         ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
         ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>${hardYesterday() ? '<p class="small muted" style="margin:8px 0 0">אתמול היה אימון קשה. מבדק אחרי יום מנוחה נותן מספר מדויק יותר.</p>' : ''}` : ''}
-        ${fbOn() && !hurt ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
+        ${fbOn() && !injured ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>`}
-    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], (hurt ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${hurt ? '' : banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${(hurt ? '' : fbBanner()) || (banner ? '' : backupBanner())}
+    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], (injured ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${injured && type !== '-' && !doneToday ? '' : banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${(injured ? '' : fbBanner()) || (banner ? '' : backupBanner())}
     <div class="card"><h3>השבוע</h3>${weekStrip()}
       <div class="hr"></div>
       ${ci.chain === 0 && ci.best > 0
         ? `<div class="row sp"><div><div class="small muted">רצף חדש</div><div class="big acc">0</div></div><div class="grow small muted" style="padding-inline-start:14px">האימון הבא פותח רצף חדש, ו-5 דקות מספיקות. השיא שלך: <b>${ci.best}</b>. אתה יודע לעשות את זה.</div></div>`
-        : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
-      ${hurt ? "" : streakGoalHtml(ci)}
+        : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">${hurt ? 'ימי אימון ברצף. 🧊 מוקפא בזמן הפציעה: לא עולה ולא נשבר עד שלב 3 (חיזוק).' : 'ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.'}${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
+      ${injured ? "" : streakGoalHtml(ci)}
     </div>
     ${gibCard()}
     <div class="card" id="goalsCard"><h3>🎯 המטרות שלך</h3>
@@ -816,7 +816,7 @@ function renderHome() {
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
-    ${hurt && activeInjuries().length === 1 ? '' : injuryCard()}
+    ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard()}
     <div class="card tipnote"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();

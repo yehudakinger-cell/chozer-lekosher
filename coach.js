@@ -406,7 +406,7 @@ function adaptRun(rb, ci) {
   if (toWalk) {
     // the drills and prevention exercises of the warm-up load the injured leg too: out
     o.phases = o.phases.filter(p => !p.pre && !/^חימום דינמי/.test(p.n || '')).map(p => p.k === 'walk' ? p : { k: 'walk', s: Math.round((p.s || (p.m ? p.m / 2.8 : 300)) * 0.8), n: 'הליכה מהירה במקום ריצה' });
-    o.noTT = true; o.tt = undefined;
+    o.noTT = true; o.tt = undefined; o.walkOnly = true; // v4.08: home shows it as a walk, not as the run plan level
     ch.push({ t: 'הליכה מהירה במקום ריצה', why: `כאב ב${legPain.map(p => area(p.area).n).join(', ')}: פחות מכות על הרגל, אותה שגרה. כשהכאב יורד, חוזרים בהדרגה (Gabbett 2016).` });
   } else if (legPain.length) {
     ch.push({ t: 'ריצה קלה בלבד, עוצרים אם הכאב עולה', why: 'כאב קל ועמום עד 3 מתוך 10 שלא מחמיר במהלך הריצה זה בסדר (מודל הרמזור).' });
