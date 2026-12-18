@@ -585,7 +585,7 @@ function gpsWarmScreen(opts) {
   opts.route = null;
   // the last choice is remembered; the first time it is a loop, so a route is ready without asking
   let here = null, seed = 0, kind = ['none', 'loop', 'out'].includes(S.flags.routeKind) ? S.flags.routeKind : 'loop', map = null, busy = false;
-  const km = () => fmtKm(plannedDistance(opts)).replace(/\.?0+$/, '');
+  const km = () => (Math.round(plannedDistance(opts) / 100) / 10).toString(); // v4.10: "בערך 3 ק״מ", not "בערך 2.99"
   o.innerHTML = `${headHtml(opts.title, 0)}<div class="ov-body warm">
     <div id="wmap" class="wmap"></div>
     <div class="gline"><span class="gpsdot sm" id="gdot"></span><div><b id="gt">מחפש GPS…</b><div class="small" id="gs">עדיף לעמוד בשטח פתוח, רחוק מבניינים גבוהים.</div></div></div>
@@ -827,7 +827,7 @@ function updateGpsLive(st) {
   if (!st.paused && !(st.acc > 0)) { G.noFix = G.noFix || Date.now(); if (Date.now() - G.noFix > 20000) $('#lcue', o).textContent = p && p.m ? '📡 אין GPS: המרחק לא נמדד. אפשר ⏭ לדלג לקטע הבא' : '📡 אין GPS כרגע: הזמן נמדד, המרחק יחזור כשיהיה אות'; } else G.noFix = 0;
   if (Trk.native() && st.voice === false && S.settings.voice !== false && (st.t || 0) > 8000 && !G.voiceWarned && !S.flags.voiceWarned) {
     G.voiceWarned = S.flags.voiceWarned = true; save();
-    toast('אין בטלפון קול בעברית, אז ההנחיות יגיעו בצפצוף וברטט. להתקנה: הגדרות > המרת טקסט לדיבור > Google > להוריד עברית.', 7000);
+    toast('אין בטלפון קול בעברית, אז ההנחיות יגיעו בצפצוף וברטט. להתקנה: הגדרות ← המרת טקסט לדיבור ← Google ← להוריד עברית.', 7000);
   }
   const last = G.pts[G.pts.length - 1];
   if (last && G.opts.route && !st.paused) { // off the planned route for ~8 s: say so once, then show the distance
@@ -1022,7 +1022,7 @@ function runDetail(idx) {
       <div><span>עומס אימון</span><b>${g.load}</b></div>
       ${g.hi != null ? `<div><span>גובה מקס׳ / מינ׳</span><b>${g.hi} / ${g.lo} <small>מ׳</small></b></div>` : ''}
     </div>
-    <div class="small muted">צבע המסלול במפה: <span style="color:#b6f23c">ירוק = מהיר מהממוצע</span> · <span style="color:#49b6ff">כחול = איטי</span></div></div>
+    <div class="small muted">צבע המסלול במפה: <span style="color:#b6f23c">ירוק: מהיר מהממוצע</span> · <span style="color:#49b6ff">כחול: איטי</span></div></div>
     ${g.splits && g.splits.length ? `<div class="card"><h3>ספליטים</h3><table class="splits"><tr><th>ק״מ</th><th>קצב</th><th></th><th>GAP</th><th>גובה</th></tr>${g.splits.map(x => `<tr${x.pace === fastest && g.splits.length > 1 ? ' class="best"' : ''}><td>${x.len < 1000 ? (x.len / 1000).toFixed(2) : x.k}</td><td><b>${fmtPace(x.pace)}</b></td><td class="sbar"><i style="width:${sw(x.pace).toFixed(0)}%"></i></td><td>${fmtPace(x.gap)}</td><td><bdi dir="ltr">${x.dAlt == null ? '' : (x.dAlt > 0 ? '+' : '') + x.dAlt}</bdi></td></tr>`).join('')}</table></div>` : ''}
     ${pts.length > 5 ? `<div class="card"><h3>קצב וגובה</h3>${paceElevSvg(pts)}</div>` : ''}
     ${Object.keys(g.best || {}).length ? `<div class="card"><h3>מאמצים מיטביים</h3><ul class="effort">${BEST_DISTS.filter(([D]) => g.best[D]).map(([D, n]) => `<li><span>${medal((g.medals || {})[D])} ${n}</span><b>${fmtDur(g.best[D])}</b></li>`).join('')}</ul></div>` : ''}

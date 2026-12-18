@@ -77,7 +77,7 @@ function prehabAdd(it, day, ph) {
     add({ ex: 'addsqueeze', reps: 5, sets: 2, note: 'כל לחיצה 5 שניות.' });
     add({ ex: 'kneedrive', reps: 5, sets: 2, note: 'כל חזרה 5 שניות.' });
     add({ ex: 'plank', secs: [0, 30, 40, 45, 60][ph], sets: 2 });
-    add({ ex: 'neckiso', reps: 3, sets: 1, note: 'סבב = מצח, עורף, ימין, שמאל. 5 שניות כל כיוון.' });
+    add({ ex: 'neckiso', reps: 3, sets: 1, note: 'סבב: מצח, עורף, ימין, שמאל. 5 שניות כל כיוון.' });
     if (ph >= 2) add({ ex: 'revnordic', reps: Math.min(6, 3 + Math.floor(done('revnordic') / 4)), sets: 2 });
   }
   // the protections set in "my body": flat feet get the shin and Achilles, the back gets the one-leg bridge

@@ -389,8 +389,8 @@ const BADGES = [
   { id: 'ten', i: '🔟', t: '10 ימי אימון', test: () => trainDays() >= 10 },
   { id: 'quarter', i: '🏅', t: '25 ימי אימון', test: () => trainDays() >= 25 },
   { id: 'record', i: '📈', t: 'שיא חדש במבדק', test: () => !!S.flags.record },
-  { id: 'pull8', i: '🤝', t: '8 מתח – יותר מחצי הדרך', test: () => testedPull() >= 8 },
-  { id: 'pull15', i: '🎖️', t: '15 מתח – חזרת לשיא', test: () => testedPull() >= 15 },
+  { id: 'pull8', i: '🤝', t: '8 מתח: יותר מחצי הדרך', test: () => testedPull() >= 8 },
+  { id: 'pull15', i: '🎖️', t: '15 מתח: חזרת לשיא', test: () => testedPull() >= 15 },
   { id: 'run20', i: '🏃', t: '20 דקות ריצה רצופה', test: () => !!S.flags.run20 },
   { id: 'habit66', i: '🧠', t: '66 יום של הרגל', test: () => S.profile.start && daysBetween(startDate(), new Date()) >= 66 && new Set(S.sessions.map(x => x.date).concat(S.anchors || [])).size >= 40 },
   { id: 'fifty', i: '🔥', t: '50 ימי אימון', test: () => trainDays() >= 50 },
@@ -411,8 +411,8 @@ function checkBadges() {
 
 // ---------- reminders ----------
 const NOTIF_MSGS = [
-  'הגיע הזמן. תבטיח לעצמך רק 2 דקות – זה הכל.',
-  'אימון קצר היום = עוד צעד ל-15 מתח.',
+  'הגיע הזמן. תבטיח לעצמך רק 2 דקות, וזהו.',
+  'גם אימון קצר היום הוא עוד צעד ל-15 מתח.',
   'יום קשה? גם 5 דקות נחשבות. העיקר לא לפספס פעמיים.',
   'כל אימון הוא הצבעה לאדם שאתה רוצה להיות.',
   'הגוף זוכר את הכוח שהיה לך. בוא נחזיר אותו.'
@@ -507,7 +507,7 @@ function renderOnboarding() {
   if (ob === 0) {
     h = `<div class="center mt"><div class="demo" id="obDemo" style="max-width:260px;margin:0 auto 16px"></div></div>
     <h1>חוזר לכושר</h1>
-    <p>היית ב-15 מתח. הגוף זוכר את זה, ואחרי הפסקה כוח חוזר מהר יותר מבפעם הראשונה.</p>
+    <p>היית ב-15 מתח. הגוף זוכר את זה, ואחרי הפסקה כוח חוזר מהר יותר מאשר בפעם הראשונה.</p>
     <div class="card">
       <h2 class="as-h3">האפליקציה בנויה על מה שהמחקר אומר על התמדה:</h2>
       <ul class="cues">
@@ -576,7 +576,7 @@ function schedEditor() {
 }
 function schedSummary() {
   const s = S.profile.sched.filter(x => x === 'S').length, r = S.profile.sched.filter(x => x === 'R').length;
-  return `${s} ימי כוח, ${r} ימי ריצה, ${7 - s - r} ימי מנוחה.` + (s + r > 5 ? ' זה הרבה לחזרה אחרי הפסקה. שקול להוריד יום.' : '') + (s < 2 ? ' מומלץ לפחות 2 ימי כוח.' : '') + (s + r >= 7 ? ' אין אף יום מנוחה: מומלץ לפחות יום אחד בשבוע בלי אימון, הוא מוריד פציעות עומס (Brenner 2016).' : '') + (S.profile.sched.some((x, i) => x === 'S' && S.profile.sched[(i + 1) % 7] === 'S') ? ' יש ימי כוח רצופים: אותם שרירים צריכים 48 שעות. עדיף יום ריצה או מנוחה ביניהם.' : '');
+  return `${s} ימי כוח, ${r} ימי ריצה, ${7 - s - r === 1 ? 'יום מנוחה אחד' : (7 - s - r) + ' ימי מנוחה'}.` + (s + r > 5 ? ' זה הרבה לחזרה אחרי הפסקה. שקול להוריד יום.' : '') + (s < 2 ? ' מומלץ לפחות 2 ימי כוח.' : '') + (s + r >= 7 ? ' אין אף יום מנוחה: מומלץ לפחות יום אחד בשבוע בלי אימון, הוא מוריד פציעות עומס (Brenner 2016).' : '') + (S.profile.sched.some((x, i) => x === 'S' && S.profile.sched[(i + 1) % 7] === 'S') ? ' יש ימי כוח רצופים: אותם שרירים צריכים 48 שעות. עדיף יום ריצה או מנוחה ביניהם.' : '');
 }
 function wireSched(root, onChange) {
   $$('.day[data-i]', root).forEach(b => b.onclick = () => {
@@ -679,7 +679,7 @@ function streakGoalHtml(ci) {
   const st = ST();
   if (!st.goal) {
     const opts = STREAK_GOALS.filter(g => g > ci.chain).slice(0, 3);
-    return `<div class="hr"></div><div class="sgoal"><div class="small"><b style="color:var(--text)">🎯 יעד רצף:</b> לכמה ימי אימון ברצף אתה מתחייב? מגיעים ליעד = מקבלים 🧊 הקפאה ששומרת על הרצף ביום רע.</div>
+    return `<div class="hr"></div><div class="sgoal"><div class="small"><b style="color:var(--text)">🎯 יעד רצף:</b> לכמה ימי אימון ברצף אתה מתחייב? מגיעים ליעד ומקבלים 🧊 הקפאה, ששומרת על הרצף ביום רע.</div>
       <div class="cio wrapit mt">${opts.map(g => `<button class="chip" data-sgoal="${g}">${g} ימים</button>`).join('')}</div></div>`;
   }
   const left = st.goal - ci.chain;
@@ -923,9 +923,9 @@ function habitGrid() {
 
 // ---------- workout builders ----------
 // Notes shown on the exercise screen when a body limit applies.
-const WRIST_NOTE = 'שורש כף יד: על אגרופים או על ידיות/משקולות, כך שהשורש נשאר ישר. כאב חד = עוצרים.';
-const SHOULDER_NOTE = 'כתף: תנועה בשליטה, בלי לקפוץ ובלי להתנדנד. כאב חד בכתף = עוצרים את התרגיל.';
-const BACK_NOTE = 'גב: אגן ובטן נעולים, הגב לא מתקשת. כאב בגב = טווח קטן יותר או מדלגים.';
+const WRIST_NOTE = 'שורש כף יד: על אגרופים או על ידיות/משקולות, כך שהשורש נשאר ישר. כאב חד, עוצרים.';
+const SHOULDER_NOTE = 'כתף: תנועה בשליטה, בלי לקפוץ ובלי להתנדנד. כאב חד בכתף, עוצרים את התרגיל.';
+const BACK_NOTE = 'גב: אגן ובטן נעולים, הגב לא מתקשת. כאב בגב? טווח קטן יותר או מדלגים.';
 // Strength days alternate A (legs, pelvis, lower back) and B (shoulders, core, wrist).
 // Pull-ups and push-ups are in every session: they are the main goal and the selection standard.
 // Weighted lifts: start light; +1 kg after a session where every set reached the target reps, otherwise
@@ -945,7 +945,7 @@ function proteinG() { return Math.round((S.profile.weight || 60) * 1.6); }
 // Max heart rate estimate (Tanaka 2001: 208 - 0.7 x age); easy running stays under ~75% of it.
 function easyHr() { const a = age(); return a == null ? null : Math.round((208 - 0.7 * a) * 0.75); }
 function personalTip(t) {
-  if (t === '{SLEEP}') return `שינה של ${sleepNeed()} שעות בלילה בגילך = יותר כוח ופחות פציעות (AASM).`;
+  if (t === '{SLEEP}') return `שינה של ${sleepNeed()} שעות בלילה בגילך נותנת יותר כוח ופחות פציעות (AASM).`;
   if (t === '{PROTEIN}') return `חלבון: בערך ${proteinG()} גרם ביום לפי המשקל שלך (1.6 גרם לק״ג). הכי טוב בחלוקה ל-4 ארוחות של כ-${Math.round((S.profile.weight || 60) * 0.4)} גרם (Schoenfeld & Aragon 2018). ביצים, עוף, קטניות, מוצרי חלב.`;
   return t;
 }
@@ -1188,7 +1188,7 @@ function buildRun() {
     desc += ' בסוף: 4 האצות של 20 שניות. הן משפרות את חיסכון הריצה בלי לעייף (Paavolainen 1999).';
   }
   { const cads = S.sessions.filter(s => s.gps && s.gps.cad > 100 && !s.gps.walk).slice(-3).map(s => s.gps.cad); if (cads.length >= 2 && cads.reduce((a, b) => a + b, 0) / cads.length < 160) guard += ` הקדנס שלך בריצות האחרונות: ${Math.round(cads.reduce((a, b) => a + b, 0) / cads.length)} צעדים לדקה. נסה 5-10% יותר: צעד קצר יותר מוריד עומס מהברך (Heiderscheit 2011).`; }
-  if (heatNow()) guard += ' חם עכשיו: עדיף לרוץ בבוקר או בערב. אם רצים עכשיו: מים לפני, צל, ולהאט. סחרחורת או בחילה = עוצרים (Casa 2015).';
+  if (heatNow()) guard += ' חם עכשיו: עדיף לרוץ בבוקר או בערב. אם רצים עכשיו: מים לפני, צל, ולהאט. סחרחורת או בחילה, עוצרים (Casa 2015).';
   return { kind: 'elite', type, title: RUN_TYPE_NAME[type], desc: desc + guard, phases: type === 'ruck' ? phs : warmUpPhases(phs) };
 }
 // v3.78: a long easy run is split after 5 minutes, so the voice can give one cadence cue (Heiderscheit 2011)
@@ -1569,7 +1569,7 @@ function renderRest(secs, note) {
   }, 150);
   W.int = id;
   $('#plus').onclick = () => { end += 15000; total = Math.max(total, (end - Date.now()) / 1000); };
-  $('#skip').onclick = () => { stopTimer(); W.restSkips = (W.restSkips || 0) + 1; if (W.restSkips === 3) toast('מנוחה מלאה בין סטים = יותר חזרות ויותר כוח (Schoenfeld 2016). שווה לחכות.', 3500); renderStep(); };
+  $('#skip').onclick = () => { stopTimer(); W.restSkips = (W.restSkips || 0) + 1; if (W.restSkips === 3) toast('מנוחה מלאה בין סטים נותנת יותר חזרות ויותר כוח (Schoenfeld 2016). שווה לחכות.', 3500); renderStep(); };
   $('#undo').onclick = () => { stopTimer(); undoLast(); };
 }
 // Shared "pain" safety message for strength and run.
@@ -2176,7 +2176,7 @@ function eliteCard() {
   return `<div class="card" id="eliteCard"><h3>🎖️ הדרך לכושר קרבי עילית</h3>
     <div class="phases">${ELITE.map(e => `<div class="${e.n < ph ? 'done' : e.n === ph ? 'cur' : ''}"><b>${e.n}</b><span>${e.name}</span></div>`).join('')}</div>
     <p class="small mt"><b style="color:var(--text)">עכשיו: ${ELITE[ph - 1].name}.</b> <span class="goal">${ELITE[ph - 1].goal}</span></p>
-    <p class="small">כל תחום מתקדם לבד: <b style="color:var(--text)">כוח בשלב ${strPhase()}, ריצה בשלב ${runPhase()}</b>. הדרגה כאן עולה כששניהם עומדים בדרישות.</p>
+    <p class="small">כל תחום מתקדם לבד: <b style="color:var(--text)">כוח בשלב ${strPhase()}, ריצה בשלב ${runPhase()}</b>. השלב הכללי עולה רק כששניהם עומדים בדרישות.</p>
     ${next ? `<h3 class="mt goal">כדי לעלות לשלב ${next.n} (${next.name})</h3><ul class="ladder">${reqRows(next.req)}</ul>` : '<div class="banner good mt">אתה בשלב העילית. מכאן: לשמור על הכושר, לא להיפצע, ולהתקרב ליעדי הגיבוש.</div>'}
     ${hasBar() ? '' : '<div class="banner small mt">בלי מוט אי אפשר לבדוק מתח, ולכן אי אפשר לעלות לשלב 3. חתירה מתחת לשולחן בונה בסיס, אבל למתח צריך מוט: מוט למשקוף (בערך 60-120 ₪), או מתקן כושר בפארק.</div>'}
     <h3 class="mt goal">יעד: מוכן לגיבוש</h3>
@@ -2218,7 +2218,7 @@ function sessionDetail(idx) {
   });
 }
 function chart(tests) {
-  if (tests.length < 2) return `<p class="small">הגרף יופיע אחרי המבדק הראשון${testDaysLeft() > 0 ? ` (בעוד ${testDaysLeft()} ימים)` : '. הוא מחכה לך כבר עכשיו.'}</p>`;
+  if (tests.length < 2) return `<p class="small">הגרף יופיע אחרי המבדק הראשון${testDaysLeft() > 0 ? ` (בעוד ${testDaysLeft()} ימים)` : '. אפשר לעשות אותו כבר עכשיו.'}</p>`;
   const W_ = 300, H = 150, pd = 22;
   const maxV = Math.max(15, ...tests.map(t => Math.max(t.pull, t.push)));
   const x = i => pd + i * (W_ - 2 * pd) / (tests.length - 1);
@@ -2292,9 +2292,9 @@ function renderSettings() {
     <div class="card"><h3>הגוף שלי</h3><p class="small">התוכנית מותאמת לפי מה שמסומן כאן: תרגילים נוספים, גרסאות בטוחות והערות במסך התרגיל.</p>
       ${[['back', 'גב תחתון כואב / pelvic tilt', 'חתול-גמל, McGill (curl-up, פלאנק צד, ציפור-כלב), בלי כפיפות בטן'], ['shoulder', 'כתפיים לא יציבות', 'מתח שכמות במקום תלייה, push-up plus, סיבוב חיצוני, לחיצה מעל הראש רק משלב 2'], ['wrist', 'שורש כף יד רגיש', 'חימום שורש, חיזוק עם בקבוק, שכיבות על אגרופים / ידיות'], ['feet', 'פלטפוס', 'קיצור כף רגל והרמות עקב']].map(([k, t, d]) => `<div class="row sp mt"><div class="grow"><div>${t}</div><div class="small muted">${d}</div></div><button class="toggle ${S.health[k] ? 'on' : ''}" data-h="${k}" role="switch" aria-checked="${!!S.health[k]}" aria-label="${t}"></button></div>`).join('')}
       <div class="row sp mt"><div class="grow"><div>יש לי מוט מתח</div><div class="small muted">בלי מוט: חתירה מתחת לשולחן במקום מתח, ובמבדק סופרים חתירות</div></div><button class="toggle ${hasBar() ? 'on' : ''}" id="tBar" role="switch" aria-checked="${hasBar()}" aria-label="יש לי מוט מתח"></button></div>
-      <label class="f">משקל (ק״ג: קלוריות, משקל התיק במסע ובמתח עם משקל)</label><input type="number" id="sKg" min="30" max="150" inputmode="numeric" value="${p.weight || 60}">
-      <label class="f">גובה (ס״מ: מזהה תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
-      <label class="f">תאריך לידה (שינה, דופק, תקרות משקל ושבוע קל לפי גיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
+      <label class="f">משקל בק״ג (לחישוב קלוריות, משקל התיק במסע ומתח עם משקל)</label><input type="number" id="sKg" min="30" max="150" inputmode="numeric" value="${p.weight || 60}">
+      <label class="f">גובה בס״מ (לזיהוי תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
+      <label class="f">תאריך לידה (להתאמת שינה, דופק, תקרות משקל ושבוע קל לגיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
     <div class="card"><h3>🩺 שאלון בריאות (PAR-Q+)</h3>${parqHtml()}</div>
     <div class="card"><h3>🎧 רק באימון</h3><p class="small">פודקאסט, פלייליסט או סדרה שמותר לשמוע רק בזמן אימון. זה הכפיל את ההגעה לחדר כושר במחקר (Milkman 2014).</p>
@@ -2308,7 +2308,7 @@ function renderSettings() {
     <div class="card"><h3>ריצה עם GPS</h3>
       <div class="row sp mb"><span>הנחיות קוליות (קילומטר, קצב, ריצה / הליכה)</span><button class="toggle ${S.settings.voice !== false ? 'on' : ''}" id="tVoice" role="switch" aria-checked="${S.settings.voice !== false}" aria-label="הנחיות קוליות"></button></div>
       <div class="row sp mb"><div class="grow"><div>עצירה אוטומטית בריצה</div><div class="small muted">כשאתה עומד (רמזור, מנוחה) זמן התנועה והמרחק עוצרים, וממשיכים כשאתה זז</div></div><button class="toggle ${S.settings.autoPause !== false ? 'on' : ''}" id="tAuto" role="switch" aria-checked="${S.settings.autoPause !== false}" aria-label="עצירה אוטומטית בריצה"></button></div>
-      <p class="small">הקול משתמש במנוע הדיבור של הטלפון. אם אין בו עברית, יהיו צפצופים ורטט במקום. הגדרות הסוללה שומרות שההקלטה לא תיעצר כשהמסך כבוי.</p>
+      <p class="small">הקול משתמש במנוע הדיבור של הטלפון. אם אין בו עברית, יהיו צפצופים ורטט במקום. הגדרות הסוללה דואגות שההקלטה לא תיעצר כשהמסך כבוי.</p>
       <button class="btn small" id="batt">🔋 הגדרות סוללה</button>
     </div>
     <div class="card"><h3>צלילים ורטט</h3>
@@ -2328,7 +2328,7 @@ function renderSettings() {
       <li><b>כושר קרבי עילית:</b> 4 שלבים. עולים רק לפי מבדקים אמיתיים. רוב הריצות קלות, 1-2 ריצות איכות בשבוע, ומבחן 2000 מ׳ פעם בחודש.</li>
       <li><b>ריצה-הליכה הדרגתית:</b> קצב עלייה מהיר מדי ופציעות הם הסיבות העיקריות לנשירה מתוכניות ריצה למתחילים.</li>
     </ul></div>
-    <div class="banner small">האפליקציה לא מחליפה רופא או פיזיותרפיסט. כאב חד או כאב במפרק = עוצרים. כדאי לבדוק אצל פיזיותרפיסט את סוג ה-pelvic tilt, את הכתפיים ואת שורש כף היד. כאב גב שמקרין לרגל, נימול או חולשה = לרופא לפני שממשיכים.</div>
+    <div class="banner small">האפליקציה לא מחליפה רופא או פיזיותרפיסט. כאב חד או כאב במפרק, עוצרים. כדאי לבדוק אצל פיזיותרפיסט את סוג ה-pelvic tilt, את הכתפיים ואת שורש כף היד. כאב גב שמקרין לרגל, נימול או חולשה? לרופא לפני שממשיכים.</div>
     <div class="card"><h3>גיבוי</h3><p class="small">הנתונים נשמרים רק בטלפון. כדאי לשמור גיבוי מדי פעם. <b style="color:var(--text)">${S.flags.lastBackup ? `גיבוי אחרון: ${backupAge()}.` : 'עוד לא גיבית.'}</b></p>
       <button class="btn" id="exp">ייצוא גיבוי (שיתוף)</button><button class="btn" id="imp">שחזור מגיבוי</button></div>
     <div class="card"><h3>אזור מסוכן</h3><button class="btn danger" id="reset">איפוס כל הנתונים</button></div>
@@ -2376,7 +2376,7 @@ function renderSettings() {
       for (const k in d) if (k !== '_tracks' && k in def && def[k] !== null && d[k] !== null && (Array.isArray(def[k]) !== Array.isArray(d[k]) || typeof def[k] !== typeof d[k])) throw 0;
       const tr = d._tracks; delete d._tracks;
       localStorage.setItem(KEY, JSON.stringify(d));
-      if (tr && typeof tr === 'object' && !Array.isArray(tr)) try { localStorage.setItem(TRACK_KEY, JSON.stringify(Object.assign(loadTracks(), tr))); } catch (e2) { toast('המסלולים לא נכנסו: אין מקום'); } S = load(); syncReminder(); toast('שוחזר בהצלחה'); render(); } catch (e) { toast('הטקסט לא תקין'); } };
+      if (tr && typeof tr === 'object' && !Array.isArray(tr)) try { localStorage.setItem(TRACK_KEY, JSON.stringify(Object.assign(loadTracks(), tr))); } catch (e2) { toast('המסלולים לא נשמרו: אין מקום בטלפון'); } S = load(); syncReminder(); toast('שוחזר בהצלחה'); render(); } catch (e) { toast('טקסט הגיבוי לא תקין'); } };
   });
   $('#reset').onclick = () => modal(`<h2>למחוק הכל?</h2><p>כל האימונים, המבדקים וההתקדמות יימחקו לצמיתות. אי אפשר לבטל.</p><button class="btn danger" id="yes">כן, למחוק הכל</button><button class="btn ghost" id="no">ביטול</button>`, m => {
     $('#no', m).onclick = closeModal;
@@ -2412,7 +2412,7 @@ function updStatus() {
     $('#updChk').onclick = () => { $('#updChk').textContent = 'בודק…'; native('checkUpdates'); };
   }
 }
-window.onUpdateChecked = () => { updStatus(); const i = JSON.parse(native('updateInfo') || '{}'); if (!(i.pending > ((window.APP_VER || {}).code || 0)) && !i.error) toast('אין גרסה חדשה'); };
+window.onUpdateChecked = () => { updStatus(); const i = JSON.parse(native('updateInfo') || '{}'); if (!(i.pending > ((window.APP_VER || {}).code || 0)) && !i.error) toast('יש לך כבר את הגרסה האחרונה'); };
 
 // Once per version: what changed. A fresh install learns the version silently. Compared by code, so going back
 // to an older version (after a failed update) never announces it as new.

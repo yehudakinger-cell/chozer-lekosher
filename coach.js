@@ -156,7 +156,7 @@ function readiness(ci) {
 function blockReason(ci) {
   if (ci.pains.some(p => p.site === 'head')) return { t: 'מכה בראש: אין אימונים עד שאין תסמינים', why: 'חשד לזעזוע מוח: מנוחה מכל ספורט עד שאין כאב ראש, סחרחורת או רגישות לאור, וחזרה רק באישור רופא. כשעובר מסמנים "החלמתי" ומתחילים בהדרגה. היום לא נחשב פספוס.', excuse: true, hard: true };
   if (ci.pains.some(p => p.mech === 'weak')) return { t: 'חולשה פתאומית: היום לא מתאמנים, ונבדקים', why: 'חולשה היא לא כאב אימון רגיל. רופא בהקדם. היום לא נחשב פספוס.', excuse: true, hard: true };
-  if (ci.body === 'sick' && ci.sick === 'below') return { t: 'היום לא מתאמנים. חום או תסמינים מתחת לצוואר = מנוחה מלאה', why: 'אימון עם חום מאריך את המחלה ומסוכן ללב ("בדיקת הצוואר", ACSM). היום לא נחשב פספוס.', excuse: true };
+  if (ci.body === 'sick' && ci.sick === 'below') return { t: 'היום לא מתאמנים. חום או תסמינים מתחת לצוואר: מנוחה מלאה', why: 'אימון עם חום מאריך את המחלה ומסוכן ללב ("בדיקת הצוואר", ACSM). היום לא נחשב פספוס.', excuse: true };
   const red = ci.pains.find(p => painRed(p) && !(p.stage >= 3));
   if (red) return {
     t: area(red.area).k === 'chest' ? 'כאב בחזה: לא מתאמנים, ופונים לרופא' : `${area(red.area).n}: ${red.when === 'night' ? 'כאב גם במנוחה ובלילה' : (PAIN_TYPES.find(x => x.k === red.type) || {}).n}`,
@@ -200,7 +200,7 @@ function adaptStrength(items, ci, kind) {
       if (out.some(x => uni.includes(x.ex) && a.ex.includes(x.ex))) ch.push({ t: `${a.n}: תרגילים של צד אחד רק עם ${limb} ${good}`, why: `אימון ה${limb} הבריאה שומר חלק מהכוח גם בצד הפצוע (cross-education, Manca 2017).` });
     }
     if (p.sev === 1 && (p.type === 'dull' || p.type === 'sore')) {
-      out.forEach(x => { if (blocked.has(x.ex)) x.note = ['כאב קל באזור: עד 3 מתוך 10 ולא מחמיר = ממשיכים. מחמיר = עוצרים את התרגיל.', x.note].filter(Boolean).join(' · '); });
+      out.forEach(x => { if (blocked.has(x.ex)) x.note = ['כאב קל באזור: עד 3 מתוך 10 ולא מחמיר? ממשיכים. מחמיר? עוצרים את התרגיל.', x.note].filter(Boolean).join(' · '); });
       ch.push({ t: `${a.n}: ממשיכים בזהירות`, why: 'כאב קל ועמום שלא מחמיר במהלך האימון ועובר עד מחר הוא בסדר (מודל הרמזור).' });
       return;
     }
@@ -350,7 +350,7 @@ function adaptStrength(items, ci, kind) {
   if (rd.r >= 2 || (c.deloadUntil && c.deloadUntil >= today()) || (ci && (ci.body === 'pain' || ci.body === 'sick'))) out.forEach(x => { x.amrap = false; });
   if (rd.r < 3 && rd.great) {
     const helped = topHelped();
-    ch.push({ t: 'יום טוב: אם הסט האחרון קל, הוסף חזרה', why: `שינה טובה ואנרגיה גבוהה = יום לנסות יותר.${helped ? ` בעבר מה שעזר לך: ${helped}.` : ''}` });
+    ch.push({ t: 'יום טוב: אם הסט האחרון קל, הוסף חזרה', why: `שינה טובה ואנרגיה גבוהה: יום טוב לנסות יותר.${helped ? ` בעבר מה שעזר לך: ${helped}.` : ''}` });
   }
   return { items: out, ch, noProg: rd.r >= 2 };
 }
@@ -433,7 +433,7 @@ function adaptRun(rb, ci) {
   }
   if (S.parq && S.parq.yes && !S.parq.ok && !toWalk && o.phases.some(p => p.k === 'fast')) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; delete p.tt; } }); ch.push({ t: 'ריצה קלה בלבד עד אישור רופא', why: 'ענית "כן" בשאלון הבריאות. אחרי בדיקה מסמנים בהגדרות "רופא אישר".' }); }
   { const hd = injuries().find(x => x.healed && (x.site === 'head' || x.area === 'head') && daysAgo(x.healed) < 6);
-    if (hd && !toWalk) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } }); ch.push({ t: 'חזרה אחרי מכה בראש: ריצה קלה בלבד', why: 'שבוע ראשון בלי קטעים מהירים. תסמינים חוזרים = עוצרים (Patricios 2023).' }); } }
+    if (hd && !toWalk) { o.phases.forEach(p => { if (p.k === 'fast') { Object.assign(p, { k: 'run', n: 'ריצה קלה' }); delete p.m; } }); ch.push({ t: 'חזרה אחרי מכה בראש: ריצה קלה בלבד', why: 'שבוע ראשון בלי קטעים מהירים. תסמינים חוזרים? עוצרים (Patricios 2023).' }); } }
   if (typeof taperOn === 'function' && taperOn() && !toWalk) {
     const n = gibDays();
     o.phases.forEach(p => { if (p.k === 'run' && p.s > 300) p.s = Math.round(p.s * (n <= 2 ? 0.4 : 0.6) / 30) * 30; });
@@ -583,7 +583,7 @@ function coachAfterStrength(log, pat, done) {
         pat.drop.forEach(e => { c.hold[e] = plusDays(7); });
         ch.push({ t: `${names}: היעד קפוא לשבוע`, why: { sleep: 'שינה קצרה פוגעת בביצועים. היעד יחכה עד שהשינה תחזור, ואז ממשיכים.', stress: 'לחץ מאט התאוששות (Stults-Kolehmainen 2014). לא מעלים יעד בשבוע עמוס.', sick: 'אחרי מחלה הכוח חוזר תוך כשבוע. לא מעלים יעד עד אז.', food: 'בלי מספיק אוכל הגוף לא מתאושש. ארוחה עם חלבון אחרי אימון עוזרת.' }[v] });
       } else {
-        c.deloadUntil = plusDays(7); c.deloadWhy = 'ירידה בשני אימונים ברצף בלי סיבה ברורה = עייפות מצטברת. שבוע קל מחזיר את הביצועים (Bell 2023).';
+        c.deloadUntil = plusDays(7); c.deloadWhy = 'ירידה בשני אימונים ברצף בלי סיבה ברורה הם סימן לעייפות מצטברת. שבוע קל מחזיר את הביצועים (Bell 2023).';
         ch.push({ t: 'השבוע הבא: שבוע קל (סט אחד פחות)', why: c.deloadWhy });
       }
       next();
@@ -714,7 +714,7 @@ function askHarder(done) {
       const base = Math.max(it.reps, (S.prog[it.ex] && S.prog[it.ex].t) || 0), nt = Math.min(it.ex === 'pushup' || it.ex === 'pullup' ? 99 : capFor(it.ex), base + 2); // you said it was easy: past the 80%-of-best cap
       if (nt > base) { S.prog[it.ex] = { t: nt }; out.push(EX[it.ex].name + ' ' + nt); }
     });
-    return out.length ? [{ t: 'יעדים חדשים: ' + out.join(', '), why: 'קל מדי = הרבה חזרות ברזרבה. עולים 2 בבת אחת (Helms 2016).' }] : [];
+    return out.length ? [{ t: 'יעדים חדשים: ' + out.join(', '), why: 'קל מדי אומר שנשארו הרבה חזרות ברזרבה. עולים 2 בבת אחת (Helms 2016).' }] : [];
   };
   modal(`<h2>האימון היה קל מדי</h2>
     ${why.length ? `<p><b>היום האימון הוקל:</b> ${why.join(' · ')}. מה שתבחר למטה גם מבטל את ההקלה.</p>` : ''}
@@ -724,7 +724,7 @@ function askHarder(done) {
     <button class="btn ghost" id="hdNo">לא, להשאיר כרגיל</button>
     <p class="small muted mt" style="text-align:start">שרירים שלא כואבים למחרת זה לא סימן שהאימון לא עבד: הכאב נחלש ככל שהגוף מתרגל לתרגילים. המדד הנכון: בסט האחרון נשארו רק 1-3 חזרות בכוח.</p>`, m => {
     const go = out => { closeModal(); save(); done(out); };
-    if ($('#hdSet', m)) $('#hdSet', m).onclick = () => { c.boostUntil = plusDays(21); go(unLight().concat(raise(), [{ t: 'ל-3 שבועות: סט נוסף בכל תרגיל עיקרי', why: 'יותר סטים = יותר גירוי לשריר (Schoenfeld 2017). אפשר לבטל בכל רגע מהבית.' }])); };
+    if ($('#hdSet', m)) $('#hdSet', m).onclick = () => { c.boostUntil = plusDays(21); go(unLight().concat(raise(), [{ t: 'ל-3 שבועות: סט נוסף בכל תרגיל עיקרי', why: 'יותר סטים נותנים יותר גירוי לשריר (Schoenfeld 2017). אפשר לבטל בכל רגע מהבית.' }])); };
     $('#hdReps', m).onclick = () => go(unLight().concat(raise()));
     $('#hdNo', m).onclick = () => go([]);
   });
@@ -902,7 +902,7 @@ function wireCheckin(m, kind, ci) {
     }
     if (k === 'body' && v === 'sick') {
       closeModal();
-      askChips('איפה התסמינים?', 'הכלל המקובל ("בדיקת הצוואר"): רק מעל הצוואר = אפשר להתאמן קל. מתחת לצוואר או חום = מנוחה.',
+      askChips('איפה התסמינים?', 'הכלל המקובל ("בדיקת הצוואר"): רק מעל הצוואר: אפשר להתאמן קל. מתחת לצוואר או חום: מנוחה.',
         [['above', '👃 רק מעל הצוואר (נזלת, גרון, עיטוש)'], ['below', '🤒 חום / גוף כואב / שיעול / בטן']],
         s => { if (s) Object.assign(ci, { body: 'sick', sick: s, pains: [], carried: false }); preStart(kind, ci); });
       return;

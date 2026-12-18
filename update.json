@@ -1,16 +1,16 @@
 {
- "v": "4.09",
- "code": 127,
+ "v": "4.10",
+ "code": 128,
  "shell": 2,
  "notes": [
-  "ניסוחים בפציעה: הליכה במקום ריצה ברור, בלי סתירות, שלב 0 מותאם גם ליד וכתף"
+  "ניסוחים בכל האפליקציה: בלי סימני = ומקפים, משפטים ברורים יותר בתרגילים, בהגדרות ובהודעות"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "3cf1e7affdd3fba70ac3a93703b29e437070471e9a4816a1637f5888915af941",
+  "app.js": "54d416d80264500d134263e447fd7040533065cb5601cacd199790473d2bed60",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "1495eaa301579d52da1a1ce1bd43fb695e1a9812f44315d6cf46d490f44a49f0",
-  "exercises.js": "01bbf637ae9f4ab7f652bd5ec1f42ed7ed37197646a933d23091800dd0481edf",
+  "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
+  "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
@@ -18,16 +18,16 @@
   "fonts/karantina-lat.woff2": "e25d8653a0b302d15fc973ee094b31752938b82f84b3e75e8f1c51fc589a1e6a",
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
-  "football.js": "226f1e4609b116050d3e7c6c2a576c94930b53888544c93189c079bd99948b3e",
+  "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
   "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "11ff43cc545dc9e6229ccfe5c6bad3fc855447f5f50d3bd0aca08662707600a5",
-  "injuries.js": "b3b7e207393ea9e74c3d716d4a80e4449f702c2e312175ca399292a0b6d82d98",
+  "injuries.js": "58e13e99bff113f0e13dea91ad80ac53eb4765a0a78b14db8dac694128fadf16",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "b8a5be2f51358b360760b2a4a69243073c3002f925ff66c4c0292cec3d6f6271",
-  "run.js": "0f87b807d4cb2b4b6e8d925c0a7b14e50cf78aa4c94c0e5f418b3f6421cfd27c",
+  "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
   "style.css": "da5e74ff148893ed2b6d9f9bf301842591b0d0033e0ce8711d079e7c3262c229",
-  "version.js": "e7721668b64324fcd06b1926e84154e947819c8d3993d1a7a1eda2c350c0c9cb"
+  "version.js": "7dce91daa2b4da3b114baef80eba75103356590fa7c0ce7ff9792899b44c9921"
  }
 }
