@@ -1,9 +1,9 @@
 {
- "v": "4.11",
- "code": 129,
+ "v": "4.12",
+ "code": 130,
  "shell": 2,
  "notes": [
-  "שיקום: בבית רואים מתי בודקים מעבר שלב, והגיליון מסודר ב-3 חלקים"
+  "שיקום: האפליקציה שואלת בבית שאלות כן/לא, וכן על הכל מעביר שלב לבד"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
@@ -25,9 +25,9 @@
   "injuries.js": "58e13e99bff113f0e13dea91ad80ac53eb4765a0a78b14db8dac694128fadf16",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "7389ca28368539b0ad8d2c8f0c5b29dbb413cbdf899714f5f68d9245b5a9b1c5",
+  "rehab.js": "747b4bacb1338298378213ab2459eac78d3f7f091ace6646f6379e3ff1b0cbde",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
-  "style.css": "63ae9c6795ce8dcd6a51d036ef4d12f8ce77ff4b6b4d81492e4c408f6137ab1a",
-  "version.js": "84d30067599dfe4006fc21d01cff5e3c5f17044ca8102cef9f2bdc4c119282f5"
+  "style.css": "3d819fb7f5ac46baf098b9b9071fa76677263f33208808fc385ddc423b5b043d",
+  "version.js": "092f4b1fe7e44beb6ada22bc031064b49ab62925cb78070a3d4b1e35e60038c4"
  }
 }
