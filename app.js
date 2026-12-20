@@ -785,7 +785,7 @@ function renderHome() {
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured || newbie() ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured || newbie() ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
     ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday && !injured ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
@@ -801,7 +801,7 @@ function renderHome() {
     ${topBanners([
       // order: things that ask you to act or have a way out first, general encouragement after
       banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner(),
-      streakBanner(ci), modeBanner(), copingBanner(), hardBanner(), loadBanner(), fatigueBanner(),
+      streakBanner(ci), modeBanner(), copingBanner(), hardBanner(), loadBanner(), fatigueBanner(), unlockBanner(),
       injured && type !== '-' && !doneToday ? '' : banner,
       restartBanner(), streak7Banner(), freshStartBanner(), suggestBanner(),
       remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : '',
@@ -812,12 +812,12 @@ function renderHome() {
       ${ci.chain === 0 && ci.best > 0
         ? `<div class="row sp"><div><div class="small muted">רצף חדש</div><div class="big acc">0</div></div><div class="grow small muted" style="padding-inline-start:14px">האימון הבא פותח רצף חדש, ו-5 דקות מספיקות. השיא שלך: <b>${ci.best}</b>. אתה יודע לעשות את זה.</div></div>`
         : `<div class="row sp"><div><div class="small muted">הרצף שלך</div><div class="big acc">${ci.chain}</div></div><div class="grow small muted" style="padding-inline-start:14px">${hurt ? 'ימי אימון ברצף. 🧊 מוקפא בזמן הפציעה: לא עולה ולא נשבר עד שלב 3 (חיזוק).' : 'ימי אימון ברצף. רק שני פספוסים צמודים שוברים אותו. מנוחה לא שוברת.'}${ci.best > ci.chain ? `<br>שיא: ${ci.best}` : ''}</div></div>`}
-      ${injured ? "" : streakGoalHtml(ci)}
+      ${injured || newbie() ? "" : streakGoalHtml(ci)}
     </div>
     ${gibCard()}
     <div class="card" id="goalsCard"><h3>🎯 המטרות שלך</h3>
       <div class="exg"><div class="row sp small"><span><b>${ms.n} מתח</b> · ${esc(ms.t)}</span><span><b>${bp}</b> / ${ms.n}</span></div><div class="bar"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div></div>
-      ${moreGoalsHtml()}
+      ${newbie() ? '' : moreGoalsHtml()}
       ${tl > 0 ? `<p class="small mt">מבדק הבא ${testWhenTxt()}</p>` : ''}
       <details class="more habitfold"><summary>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</summary>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
@@ -828,6 +828,7 @@ function renderHome() {
     <div class="card tipnote"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
+  if ($('#unlockOk')) $('#unlockOk').onclick = () => { S.flags.unlockSeen = 1; save(); render(); };
   if ($('#parqGo')) $('#parqGo').onclick = () => setTab('settings');
   if ($('#parqLater')) $('#parqLater').onclick = () => { S.flags.parqAsk = dk(); save(); render(); };
   if ($('#wkOk')) $('#wkOk').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); render(); };
@@ -2097,6 +2098,17 @@ function restartBanner() {
   return `<div class="banner small"><b>${daysAgo(last)} ימים מהאימון האחרון</b><br>להתחיל קטן: גם 5 דקות נחשבות. צעד ראשון קטן מחזיר את ההרגל (Lally 2010).</div>`;
 }
 // v3.86: home shows at most 3 messages, most important first
+// v4.15: gradual reveal. The first 5 workouts show the basics (workout, run, streak); then the elite phase,
+// tests, streak goals and extra goals open, with one message. "Show everything" in settings opens all now.
+const REVEAL_AT = 5;
+function workoutsDone() { return S.sessions.filter(s => s.type !== 'test').length; }
+function newbie() { return !S.flags.showAll && workoutsDone() < REVEAL_AT; }
+function unlockBanner() {
+  if (S.flags.showAll || S.flags.unlockSeen || workoutsDone() < REVEAL_AT) return '';
+  const fifth = S.sessions.filter(s => s.type !== 'test')[REVEAL_AT - 1]; if (!fifth || daysAgo(fifth.date) > 7) return ''; // long-time users: no news
+  return `<div class="banner good"><b>🎉 ${REVEAL_AT} אימונים! נפתחו עוד דברים:</b> שלבי עילית (שלב ${elitePhase()}/4 למעלה), מבדק כוח כל 14 יום, יעד רצף ומטרות נוספות בכרטיס המטרות.
+    <div class="row mt"><button class="btn small" id="unlockOk">הבנתי</button></div></div>`;
+}
 // v4.14: one message on home at a time. The list is in priority order; the others show on a later day.
 function topBanners(list, ask) {
   const l = list.filter(Boolean), a = (ask || []).filter(Boolean);
@@ -2324,6 +2336,7 @@ function renderSettings() {
       <button class="btn small" id="batt">🔋 הגדרות סוללה</button>
     </div>
     <div class="card"><h3>צלילים ורטט</h3>
+      <div class="row sp mb"><span>להציג הכל מההתחלה<br><small class="muted">בלי לחכות ל-${REVEAL_AT} אימונים: שלבי עילית, מבדקים, יעד רצף</small></span><button class="toggle ${S.flags.showAll ? 'on' : ''}" id="tAll" role="switch" aria-checked="${!!S.flags.showAll}" aria-label="להציג הכל"></button></div>
       <div class="row sp mb"><span>צפצופים בטיימר</span><button class="toggle ${S.settings.sound ? 'on' : ''}" id="tSnd" role="switch" aria-checked="${S.settings.sound}" aria-label="צפצופים"></button></div>
       <div class="row sp"><span>רטט</span><button class="toggle ${S.settings.vib ? 'on' : ''}" id="tVib" role="switch" aria-checked="${S.settings.vib}" aria-label="רטט"></button></div>
     </div>
@@ -2377,6 +2390,7 @@ function renderSettings() {
     if (native('notificationsAllowed') === false) { native('requestNotifications'); toast('צריך לאשר התראות. אם לא מופיעה בקשה: הגדרות הטלפון ← אפליקציות ← חוזר לכושר ← התראות', 5000); return; }
     native('testNotification');
   };
+  $('#tAll').onclick = e => { S.flags.showAll = !S.flags.showAll; e.target.classList.toggle('on', S.flags.showAll); e.target.setAttribute('aria-checked', S.flags.showAll); save(); };
   $('#tSnd').onclick = e => { S.settings.sound = !S.settings.sound; e.target.classList.toggle('on', S.settings.sound); e.target.setAttribute('aria-checked', S.settings.sound); save(); beep(); };
   $('#tVib').onclick = e => { S.settings.vib = !S.settings.vib; e.target.classList.toggle('on', S.settings.vib); e.target.setAttribute('aria-checked', S.settings.vib); save(); vib(80); };
   $('#exp').onclick = () => { exportBackup(); render(); };

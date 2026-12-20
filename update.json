@@ -1,13 +1,13 @@
 {
- "v": "4.14",
- "code": 132,
+ "v": "4.15",
+ "code": 133,
  "shell": 2,
  "notes": [
-  "בית קליל: הודעה אחת בכל פעם לפי חשיבות, מטרות והרגל בכרטיס אחד"
+  "חשיפה הדרגתית: ב-5 האימונים הראשונים רק הבסיס, ואז נפתחים שלבי עילית, מבדקים ויעדים. מתג 'להציג הכל' בהגדרות"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "292d1f91b1786dd76228518119a6d247b8e43d41542fcc80b8ca2e3095a75d0e",
+  "app.js": "117a6e54315e44502d3d2cc3f26384cfd55fd4a650769d6c6c4ce8e0f036e813",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
@@ -28,6 +28,6 @@
   "rehab.js": "e5e646cfb6cbddd066237a04a1389ee8cfe58fb40b4bac2eab792185f70d3b48",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
   "style.css": "8a1fa9df65efba07eb328d161d9544e0c63d7cc0754fb2c549d84dd3d9083c92",
-  "version.js": "6b964dff9636f7b8b4f7c9d01e981c661a4793c94fc40d45ef955ab08918f0aa"
+  "version.js": "58509d9e5e43968ecf839c96a51de7441057d2d0dc1efe337a6b95fa8b682093"
  }
 }
