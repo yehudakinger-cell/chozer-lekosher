@@ -744,7 +744,7 @@ function renderHome() {
       ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שלב החיזוק.</b><br>הוא לא עולה ולא נשבר. היום: מנוחה ותרגילי שיקום עדינים (שלב ${Math.min(...injNow.filter(seriousInjury).map(rehabStage))}, לא חובה). רוצה לזוז? אימון כוח בלי רגליים מותר. כשמגיעים לשלב 3 (חיזוק), חוזרים לאימונים הרגילים.${rehabInjuries().length ? '<div class="row mt" style="gap:8px"><button class="btn small" id="injRehab">🩹 תרגילי שיקום עדינים</button></div>' : ''}</div>`
       : anchorToday
         ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
-        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>האימון של היום כבר מותאם לפציעה.${t ? ' תרגילי השיקום לא בתוך האימון: הם בכפתור "שיקום היום".' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}${t ? `<button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
+        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>האימון של היום כבר מותאם לפציעה.${t ? ' תרגילי השיקום לא בתוך האימון: הם בכפתור "שיקום היום".' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}${t ? stageNextHtml(x) : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
   }
 
   let todayCard, todayRun = null;
@@ -2449,12 +2449,12 @@ function injHeroHtml(injNow) {
   return `<div class="card hero inj-hero"><span class="tag">🩹 פציעה${t ? ` · שיקום שלב ${s} מתוך 5` : ''}</span>
     <h2 class="mt">${esc(painName(x))}</h2>
     <p class="small muted">${PAIN_SEV[x.sev - 1].n} · מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}${t ? ` · ${esc(stageName(x))}` : ''}${more > 0 ? ` · ועוד ${more} למטה` : ''}</p>
-    ${t ? `<div class="rbar"><i style="width:${s * 20}%"></i></div>` : ''}
+    ${t ? `<div class="rbar"><i style="width:${s * 20}%"></i></div>${stageNextHtml(x)}` : ''}
     <p class="mt">היום: מנוחה${t ? ' ותרגילי שיקום עדינים' : ''}. הרצף מוקפא עד שלב 3 (חיזוק): לא עולה ולא נשבר.</p>
     ${t ? '<button class="btn primary mt" id="injRehab">🩹 תרגילי שיקום היום</button>' : ''}
     <button class="btn ${t ? 'sub' : 'primary mt'}" id="injStr">💪 רוצה לזוז? אימון כוח בלי רגליים</button>
     <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
-      ${t ? `<button class="btn small" onclick="rehabSheet(${x.id})">שלבים ותנאים</button>` : ''}<button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
+      <button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
 }
 

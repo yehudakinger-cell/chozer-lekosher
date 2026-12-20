@@ -295,41 +295,63 @@ function rehabAddOns(out, kind) {
   return ch;
 }
 
-// ---------- the rehab sheet: stages, exercises, criteria ----------
+// v4.11: where the injury stands and what the next step is, in one line (home card, banner, sheet)
+function stageNext(x) {
+  const s = rehabStage(x), wait = Math.max(0, STAGE_MIN_DAYS - stageDays(x)), when = wait === 1 ? 'מחר' : `בעוד ${wait} ימים`;
+  const goal = s >= 5 ? 'סיום השיקום' : `מעבר לשלב ${s + 1}`;
+  return { s, wait, ready: !wait, txt: wait ? `${goal}: בודקים ${when}` : `אפשר לבדוק ${s >= 5 ? 'אם סיימת את השיקום' : `אם עוברים לשלב ${s + 1}`}` };
+}
+function stageNextHtml(x) {
+  const n = stageNext(x);
+  return `<div class="rnext${n.ready ? ' ready' : ''}"><span>${n.ready ? '🎯' : '⏳'} ${esc(n.txt)}</span>${n.ready ? `<button class="btn small primary" onclick="rehabSheet(${x.id})">לבדיקה</button>` : `<button class="btn small ghost" onclick="rehabSheet(${x.id})">איך זה עובד</button>`}</div>`;
+}
+
+// ---------- the rehab sheet: 1 what to do every day, 2 how to move on, 3 if it got worse ----------
 function rehabSheet(id) {
   const x = injuries().find(i => i.id === id); if (!x) return;
-  const t = rehabTrack(x), s = rehabStage(x), days = stageDays(x);
-  const pass = s >= 5 ? LAST_PASS : t.pass[s - 1];
-  const wait = Math.max(0, STAGE_MIN_DAYS - days);
+  const t = rehabTrack(x), s = rehabStage(x), wait = stageNext(x).wait, last = s >= 5;
+  const pass = last ? LAST_PASS : t.pass[s - 1];
   const dose = i => i.reps ? `${i.sets} × ${i.reps}${EX[i.ex].perSide ? ' לכל צד' : ''}` : `${i.sets} × ${i.secs} שניות${i.sides ? ' לכל צד' : ''}`;
+  const goal = last ? 'מסיימים את השיקום' : `עוברים לשלב ${s + 1} (${stageName(x, s + 1)})`;
   modal(`<h2>שיקום: ${esc(painName(x))}</h2>
     <div class="rsteps">${REHAB_STAGES.map((st, i) => `<div class="${i + 1 < s ? 'done' : i + 1 === s ? 'on' : ''}"><b>${i + 1}</b><span>${esc(stageName(x, i + 1))}</span></div>`).join('')}</div>
-    <p>${esc(t.up && REHAB_STAGES[s - 1].dUp ? REHAB_STAGES[s - 1].dUp : REHAB_STAGES[s - 1].d)}</p>
-    <h3>התרגילים בשלב הזה</h3>
+    <p>אתה בשלב <b>${s} מתוך 5</b>. ${esc(t.up && REHAB_STAGES[s - 1].dUp ? REHAB_STAGES[s - 1].dUp : REHAB_STAGES[s - 1].d)}</p>
+    <h3 class="mt">1. מה עושים כל יום</h3>
     <ul class="notes">${stageItems(x).map(i => `<li><b>${esc(EX[i.ex].name)}</b> · ${dose(i)}${i.note ? ` · ${esc(i.note)}` : ''}</li>`).join('')}</ul>
+    <button class="btn" id="rhGo">🩹 להתחיל את התרגילים</button>
+    <h3 class="mt">2. איך ${goal}</h3>
+    <p class="small">שני דברים צריכים להתקיים:</p>
+    <p class="rrule${wait ? '' : ' ok'}"><b>${wait ? '⏳' : '✓'}</b> לפחות ${STAGE_MIN_DAYS} ימים בשלב, כדי לראות איך האזור מגיב למחרת. ${wait ? `<b>אפשר לבדוק ${wait === 1 ? 'מחר' : `בעוד ${wait} ימים`}.</b>` : 'עבר.'}</p>
+    <p class="rrule">כל התנאים האלה נכונים. מסמנים רק מה שנכון היום:</p>
+    <div class="rchecks">${pass.map((c, i) => `<label class="rcheck"><input type="checkbox" data-c="${i}"${wait ? ' disabled' : ''}> <span>${esc(c)}</span></label>`).join('')}</div>
+    <p class="small mt" id="rhStat"></p>
+    <button class="btn" id="rhNext" disabled>${last ? '✓ החלמתי: חוזר לגמרי' : `✓ עוברים לשלב ${s + 1}`}</button>
+    <h3 class="mt">3. אם החמיר</h3>
     <p class="small">${esc(painRule(t))}</p>
-    <h3 class="mt">${s >= 5 ? 'מסיימים את השיקום כש:' : 'עוברים לשלב הבא כש:'}</h3>
-    <div class="rchecks">${pass.map((c, i) => `<label class="rcheck"><input type="checkbox" data-c="${i}"> <span>${esc(c)}</span></label>`).join('')}</div>
-    ${wait ? `<p class="small muted">בכל שלב לפחות ${STAGE_MIN_DAYS} ימים, כדי לראות איך האזור מגיב למחרת. אפשר לעבור ${wait === 1 ? 'מחר' : `בעוד ${wait} ימים`}.</p>` : ''}
-    <button class="btn mt" id="rhNext" disabled>${s >= 5 ? 'החלמתי: חוזר לגמרי' : `עברתי: לשלב ${s + 1}`}</button>
-    <button class="btn primary" id="rhGo">🩹 לתרגילי השיקום עכשיו</button>
-    ${s > 1 ? '<button class="btn ghost" id="rhBack">החמיר: שלב אחורה</button>' : ''}
-    ${s < 5 ? '<button class="btn ghost small" id="rhHeal">כבר לא כואב בכלל: החלמתי</button>' : ''}
+    ${s > 1 ? `<button class="btn ghost" id="rhBack">החמיר: חוזרים לשלב ${s - 1}</button>` : ''}
+    ${!last ? '<button class="btn ghost small" id="rhHeal">כבר לא כואב בכלל: החלמתי</button>' : ''}
     <button class="btn ghost small" id="rhClose">סגירה</button>
     <p class="small muted">מבוסס על: ${esc(t.src)}; Ardern 2016 (חזרה לספורט לפי קריטריונים).${x.sev >= 3 ? ' כאב חזק או שלא משתפר תוך שבועיים: רופא או פיזיותרפיסט.' : ''}</p>`, m => {
-    const boxes = $$('input[type=checkbox]', m), btn = $('#rhNext', m);
-    // v3.91: the main (lime) button is what you can do now: the exercises, or moving on once every box is ticked
-    const upd = () => { btn.disabled = !!wait || !boxes.every(b => b.checked); btn.classList.toggle("primary", !btn.disabled); const go = $("#rhGo", m); if (go) go.classList.toggle("primary", btn.disabled); };
-    boxes.forEach(b => b.onchange = upd);
+    const boxes = $$('input[type=checkbox]', m), btn = $('#rhNext', m), stat = $('#rhStat', m), go = $('#rhGo', m);
+    const upd = () => {
+      const left = boxes.filter(b => !b.checked).length;
+      btn.disabled = !!wait || left > 0;
+      btn.classList.toggle('primary', !btn.disabled); go.classList.toggle('primary', btn.disabled);
+      stat.textContent = wait ? 'בינתיים ממשיכים בתרגילים של השלב הזה. כשיגיע הזמן, יופיע בבית "אפשר לבדוק".'
+        : left ? `חסר עוד ${left === 1 ? 'תנאי אחד' : `${left} תנאים`}. לא נכון עדיין? זה רגיל: ממשיכים בשלב הזה ובודקים שוב בעוד יום-יומיים.`
+        : `הכל נכון. לוחצים על הכפתור ו${last ? 'השיקום מסתיים' : 'התרגילים מתעדכנים לשלב הבא'}.`;
+    };
+    boxes.forEach(b => b.onchange = upd); upd();
     btn.onclick = () => {
       closeModal();
-      if (s >= 5) { healInjury(x.id); return; }
+      if (last) { healInjury(x.id); return; }
       setStage(x, s + 1); save(); syncReminder();
       toast(`שלב ${s + 1}: ${stageName(x)}. התרגילים התעדכנו.`, 3200); render();
     };
-    $('#rhGo', m).onclick = () => { closeModal(); preStart('rehab'); };
+    go.onclick = () => { closeModal(); preStart('rehab'); };
     if ($('#rhBack', m)) $('#rhBack', m).onclick = () => { closeModal(); setStage(x, s - 1); save(); syncReminder(); toast(`חזרה לשלב ${s - 1}. זה חלק רגיל מהשיקום, לא כישלון.`, 3200); render(); };
     if ($('#rhHeal', m)) $('#rhHeal', m).onclick = () => { closeModal(); healInjury(x.id); };
     $('#rhClose', m).onclick = closeModal;
   });
 }
+

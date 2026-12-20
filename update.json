@@ -1,13 +1,13 @@
 {
- "v": "4.10",
- "code": 128,
+ "v": "4.11",
+ "code": 129,
  "shell": 2,
  "notes": [
-  "ניסוחים בכל האפליקציה: בלי סימני = ומקפים, משפטים ברורים יותר בתרגילים, בהגדרות ובהודעות"
+  "שיקום: בבית רואים מתי בודקים מעבר שלב, והגיליון מסודר ב-3 חלקים"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "54d416d80264500d134263e447fd7040533065cb5601cacd199790473d2bed60",
+  "app.js": "86a87df2e52e2dfa2eed574d418aa028815f4480b1e991dc84255dab6bb9e594",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
@@ -25,9 +25,9 @@
   "injuries.js": "58e13e99bff113f0e13dea91ad80ac53eb4765a0a78b14db8dac694128fadf16",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "b8a5be2f51358b360760b2a4a69243073c3002f925ff66c4c0292cec3d6f6271",
+  "rehab.js": "7389ca28368539b0ad8d2c8f0c5b29dbb413cbdf899714f5f68d9245b5a9b1c5",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
-  "style.css": "da5e74ff148893ed2b6d9f9bf301842591b0d0033e0ce8711d079e7c3262c229",
-  "version.js": "7dce91daa2b4da3b114baef80eba75103356590fa7c0ce7ff9792899b44c9921"
+  "style.css": "63ae9c6795ce8dcd6a51d036ef4d12f8ce77ff4b6b4d81492e4c408f6137ab1a",
+  "version.js": "84d30067599dfe4006fc21d01cff5e3c5f17044ca8102cef9f2bdc4c119282f5"
  }
 }
