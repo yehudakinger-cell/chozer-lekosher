@@ -798,6 +798,7 @@ function renderHome() {
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>`}
+    ${hintHtml({ type, injured, done: doneToday, test: testToday, freezes: st.freezes || 0 })}
     ${topBanners([
       // order: things that ask you to act or have a way out first, general encouragement after
       banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner(),
@@ -827,7 +828,7 @@ function renderHome() {
     ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard()}
     <div class="card tipnote"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
-  wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
+  wireHints(); wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
   if ($('#unlockOk')) $('#unlockOk').onclick = () => { S.flags.unlockSeen = 1; save(); render(); };
   if ($('#parqGo')) $('#parqGo').onclick = () => setTab('settings');
   if ($('#parqLater')) $('#parqLater').onclick = () => { S.flags.parqAsk = dk(); save(); render(); };
@@ -2108,6 +2109,23 @@ function unlockBanner() {
   const fifth = S.sessions.filter(s => s.type !== 'test')[REVEAL_AT - 1]; if (!fifth || daysAgo(fifth.date) > 7) return ''; // long-time users: no news
   return `<div class="banner good"><b>🎉 ${REVEAL_AT} אימונים! נפתחו עוד דברים:</b> שלבי עילית (שלב ${elitePhase()}/4 למעלה), מבדק כוח כל 14 יום, יעד רצף ומטרות נוספות בכרטיס המטרות.
     <div class="row mt"><button class="btn small" id="unlockOk">הבנתי</button></div></div>`;
+}
+// v4.16: one-line explanations, once each. One per screen, the first that fits today; "הבנתי" hides it for good.
+const HINTS = [
+  ['streak', () => true, 'רצף = ימי אימון ברצף. מנוחה לא נחשבת פספוס, ורק שני פספוסים צמודים שוברים אותו.'],
+  ['anchor', c => c.type === '-', 'עוגן = 2 דקות תנועה ביום מנוחה. הוא שומר על ההרגל, לא על הכוח.'],
+  ['walkrun', c => c.type === 'R' && !c.injured, 'הליכה-ריצה: קטעי ריצה קצרים עם הליכה ביניהם. ככה הגוף מתרגל לאט, בלי פציעות. הריצה מתארכת כל שבוע.'],
+  ['mini', c => c.type === 'S' && !c.injured && !c.done && !c.test, 'יום קשה? "גרסת 5 דקות" למטה נחשבת אימון, והרצף נשמר.'],
+  ['freeze', c => c.freezes > 0, 'הקפאה (🧊 ליד הרצף) = יום פספוס שלא שובר את הרצף. מרוויחים אותה כשמגיעים ליעד רצף.'],
+  ['phase', () => !newbie(), 'שלב (🎖 למעלה) עולה רק אחרי מבדק אמיתי, לא לפי זמן. לחיצה על הצ׳יפ מראה מה צריך לשלב הבא.']
+];
+function hintHtml(c) {
+  if (S.flags.noHints || S.flags.hintDay === dk()) return ''; // one a day: after 'got it', the next one waits for tomorrow
+  const seen = S.flags.hints || {}, h = HINTS.find(([k, when]) => !seen[k] && when(c));
+  return h ? `<div class="hint" data-hint="${h[0]}"><span>💡 ${esc(h[2])}</span><button class="btn small ghost" data-hint-ok="${h[0]}">הבנתי</button></div>` : '';
+}
+function wireHints() {
+  $$('[data-hint-ok]').forEach(b => b.onclick = () => { S.flags.hints = Object.assign({}, S.flags.hints, { [b.dataset.hintOk]: 1 }); S.flags.hintDay = dk(); save(); render(); });
 }
 // v4.14: one message on home at a time. The list is in priority order; the others show on a later day.
 function topBanners(list, ask) {

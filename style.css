@@ -199,6 +199,9 @@ ul.effort { list-style: none; padding: 0; margin: 0; }
 .rcheck { display: flex; gap: 10px; align-items: flex-start; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; line-height: 1.45; }
 .rcheck input { width: 20px; height: 20px; padding: 0; margin: 2px 0 0; flex: none; accent-color: var(--acc); }
 .btn:disabled { opacity: .4; filter: saturate(.4); cursor: default; }
+.hint { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--acc-d); font-size: 14px; line-height: 1.45; }
+.hint span { flex: 1; }
+.hint .btn { flex: none; width: auto; margin: 0; }
 .rnext { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--card2); font-size: 14px; line-height: 1.4; }
 .rnext.ready { box-shadow: inset 0 0 0 1.5px var(--acc); }
 .rnext .btn { flex: none; margin: 0; }

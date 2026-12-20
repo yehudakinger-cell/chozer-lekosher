@@ -1,13 +1,13 @@
 {
- "v": "4.15",
- "code": 133,
+ "v": "4.16",
+ "code": 134,
  "shell": 2,
  "notes": [
-  "חשיפה הדרגתית: ב-5 האימונים הראשונים רק הבסיס, ואז נפתחים שלבי עילית, מבדקים ויעדים. מתג 'להציג הכל' בהגדרות"
+  "בועות הסבר: שורה אחת ביום על מושג חדש (רצף, עוגן, הליכה-ריצה, הקפאה, שלב), כל אחת פעם אחת"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "117a6e54315e44502d3d2cc3f26384cfd55fd4a650769d6c6c4ce8e0f036e813",
+  "app.js": "73854030f8328d640bf655b98cec33c5e7104682f39debaec1dc34eebe2b50df",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
@@ -27,7 +27,7 @@
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
   "rehab.js": "e5e646cfb6cbddd066237a04a1389ee8cfe58fb40b4bac2eab792185f70d3b48",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
-  "style.css": "8a1fa9df65efba07eb328d161d9544e0c63d7cc0754fb2c549d84dd3d9083c92",
-  "version.js": "58509d9e5e43968ecf839c96a51de7441057d2d0dc1efe337a6b95fa8b682093"
+  "style.css": "63e6cb3ce7f8bfd3068e1ceccfec420254e47c2ad70707e31bc7e271bf91123b",
+  "version.js": "77e28305bcd8443637ee18b983aab730ea9fbcea922960c231be283898a501c6"
  }
 }
