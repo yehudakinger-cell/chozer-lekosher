@@ -1,13 +1,13 @@
 {
- "v": "4.12",
- "code": 130,
+ "v": "4.13",
+ "code": 131,
  "shell": 2,
  "notes": [
-  "שיקום: האפליקציה שואלת בבית שאלות כן/לא, וכן על הכל מעביר שלב לבד"
+  "שיקום: שאלת כאב 0-10 בסוף כל אימון, בדיקת בוקר, גרף כאב, ואזהרה אחרי שבועיים בלי התקדמות"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "86a87df2e52e2dfa2eed574d418aa028815f4480b1e991dc84255dab6bb9e594",
+  "app.js": "bb82ee36b1434b0682d639afbe47981e2854b5e002fe2518de165de782e3f0c0",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
@@ -25,9 +25,9 @@
   "injuries.js": "58e13e99bff113f0e13dea91ad80ac53eb4765a0a78b14db8dac694128fadf16",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "747b4bacb1338298378213ab2459eac78d3f7f091ace6646f6379e3ff1b0cbde",
+  "rehab.js": "e5e646cfb6cbddd066237a04a1389ee8cfe58fb40b4bac2eab792185f70d3b48",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
-  "style.css": "3d819fb7f5ac46baf098b9b9071fa76677263f33208808fc385ddc423b5b043d",
-  "version.js": "092f4b1fe7e44beb6ada22bc031064b49ab62925cb78070a3d4b1e35e60038c4"
+  "style.css": "8a1fa9df65efba07eb328d161d9544e0c63d7cc0754fb2c549d84dd3d9083c92",
+  "version.js": "fededcbe66ba52f6b4f5915c63a26a33cffddb6f51196c486a7728a2c3411086"
  }
 }

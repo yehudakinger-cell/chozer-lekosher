@@ -306,13 +306,49 @@ function stageNext(x) {
   const goal = last ? 'סיום השיקום' : `שלב ${s + 1}`;
   return { s, wait, ready: !wait, txt: wait ? `${x.notYet === today() ? 'עוד לא. ' : ''}${when} אשאל אותך כמה שאלות, ואם הכל כן: עוברים ל${goal}.` : '' };
 }
+// v4.13: pain after every rehab session (0-10), checked again the next morning (pain-monitoring model, Silbernagel 2007)
+const painLimit = x => { const t = rehabTrack(x); return t && t.tendon ? 5 : 3; };
+function rehabPainHtml() {
+  return `<h3 class="mt">כמה כאב באזור הפצוע בזמן התרגילים?</h3><p class="small" style="margin:-4px 0 10px">0 = בכלל לא, 10 = הכי חזק שיש. לחיצה אחת שומרת.</p><div id="rate" class="painscale">${Array.from({ length: 11 }, (_, i) => `<button class="chip" data-r="${i}">${i}</button>`).join('')}</div>`;
+}
+// Too much pain: one stage back is the advice, the choice stays yours.
+function painBackModal(x, why, done) {
+  const s = rehabStage(x);
+  modal(`<h2>${esc(why)}</h2>
+    ${s > 1 ? `<p>ההמלצה: לחזור לשלב ${s - 1} (${esc(stageName(x, s - 1))}) לכמה ימים, כדי לתת לאזור להירגע. זה חלק רגיל מהשיקום.</p>
+    <button class="btn primary" id="pbBack">חוזרים לשלב ${s - 1}</button><button class="btn ghost" id="pbStay">נשאר בשלב, ומקל בפעם הבאה</button>`
+    : `<p>אתה כבר בשלב הראשון. יומיים בלי תרגילי השיקום, רק תנועה עדינה בלי כאב. לא משתפר? רופא או פיזיותרפיסט.</p><button class="btn primary" id="pbStay">הבנתי</button>`}`, m => {
+    if ($('#pbBack', m)) $('#pbBack', m).onclick = () => { closeModal(); setStage(x, s - 1); x.chk = null; save(); syncReminder(); toast(`חזרה לשלב ${s - 1}. התרגילים התעדכנו.`, 3200); render(); done && done(); };
+    $('#pbStay', m).onclick = () => { closeModal(); render(); done && done(); };
+  });
+}
+function rehabAfter(p, done) {
+  const list = rehabInjuries().filter(x => !acutePhase(x));
+  list.forEach(x => { x.pains = (x.pains || []).filter(e => e.d !== today()).concat({ d: today(), p }).slice(-60); x.morn = today(); });
+  save();
+  const over = list.find(x => p > painLimit(x));
+  if (over) painBackModal(over, `כאב של ${p} מתוך 10: יותר מדי לשלב הזה`, done);
+  else { toast(p ? `כאב ${p} מתוך 10: בסדר לשלב הזה. מחר בבוקר אשאל אם זה עבר.` : 'בלי כאב. מעולה.', 3200); done(); }
+}
+function rehabMorn(id, yes) {
+  const x = injuries().find(i => i.id === id); if (!x) return;
+  x.morn = null;
+  if (yes) { save(); toast('מצוין. ממשיכים.', 2000); render(); return; }
+  x.notYet = today(); save();
+  painBackModal(x, 'הכאב מאתמול לא עבר עד הבוקר');
+}
 function stageNextHtml(x) {
   const n = stageNext(x), t = rehabTrack(x), s = n.s;
-  if (!n.ready) return `<div class="rnext"><span>⏳ ${esc(n.txt)}</span></div>`;
+  // morning after a rehab session: did yesterday's pain settle? (asked for 2 days, then dropped)
+  if (x.morn && x.morn < today() && daysAgo(x.morn) <= 2)
+    return `<div class="rnext ready rq"><span class="small muted">בדיקת בוקר</span><b>הכאב מהשיקום של ${daysAgo(x.morn) === 1 ? 'אתמול' : 'שלשום'} עבר?</b>
+      <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabMorn(${x.id},1)">כן, עבר</button><button class="btn small ghost" onclick="rehabMorn(${x.id},0)">לא, עדיין כואב</button></div></div>`;
+  const stuck = s < 5 && stageDays(x) >= 14 ? '<p class="small warn mt">כבר שבועיים בשלב הזה. זה קורה, אבל כדאי להראות את האזור לפיזיותרפיסט או לרופא.</p>' : '';
+  if (!n.ready) return `<div class="rnext"><span>⏳ ${esc(n.txt)}</span></div>${stuck}`;
   const pass = s >= 5 ? LAST_PASS : t.pass[s - 1], i = x.chk && x.chk.d === today() ? x.chk.i : 0;
   return `<div class="rnext ready rq"><span class="small muted">בדיקת מעבר ל${s >= 5 ? 'סיום השיקום' : `שלב ${s + 1}`} · שאלה ${i + 1} מתוך ${pass.length}</span>
     <b>${esc(pass[i])}?</b>
-    <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabAns(${x.id},1)">כן</button><button class="btn small ghost" onclick="rehabAns(${x.id},0)">עדיין לא</button></div></div>`;
+    <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabAns(${x.id},1)">כן</button><button class="btn small ghost" onclick="rehabAns(${x.id},0)">עדיין לא</button></div></div>${stuck}`;
 }
 function rehabAns(id, yes) {
   const x = injuries().find(i => i.id === id); if (!x) return;
@@ -343,6 +379,7 @@ function rehabSheet(id) {
     <p>לא צריך ללחוץ כלום. האפליקציה תשאל אותך בכרטיס בבית, כן או לא:</p>
     <ul class="notes">${pass.map(c => `<li>${esc(c)}?</li>`).join('')}</ul>
     <p class="rrule">${wait ? `⏳ ${esc(stageNext(x).txt)}` : '🎯 השאלות מחכות לך עכשיו בכרטיס בבית.'} כן על הכל: עוברים לבד. "עדיין לא": ממשיכים בשלב הזה ונשאל שוב מחר.</p>
+    ${(x.pains || []).length >= 2 ? `<h3 class="mt">הכאב באימוני השיקום</h3><div class="pgraph">${x.pains.slice(-14).map(e => `<i class="${e.p > painLimit(x) ? 'hi' : ''}" style="height:${8 + e.p * 9}%" title="${e.d}"><b>${e.p}</b></i>`).join('')}</div><p class="small muted">14 האימונים האחרונים. קו שיורד = מחלים.</p>` : ''}
     <h3 class="mt">3. אם החמיר</h3>
     <p class="small">${esc(painRule(t))}</p>
     ${s > 1 ? `<button class="btn ghost" id="rhBack">החמיר: חוזרים לשלב ${s - 1}</button>` : ''}

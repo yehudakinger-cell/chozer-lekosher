@@ -1647,7 +1647,7 @@ function finishWorkout(partial) {
   if (W.kind === 'test') { finishTest(mins); return; }
   if (W.kind === 'anchor') { finishAnchor(); return; }
   if (W.kind === 'fifa') { finishFifa(); return; }
-  const gains = partial ? [] : strengthGains(), fbList = fbExercises(W.items);
+  const gains = partial ? [] : strengthGains(), fbList = W.kind === 'rehab' ? [] : fbExercises(W.items);
   finishFx(!partial);
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <div class="fin-ico">${partial ? '👍' : '💪'}</div>
@@ -1656,9 +1656,11 @@ function finishWorkout(partial) {
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${sets}</b><span>סטים</span></div></div>
     ${W.asym && Object.keys(W.asym).length ? `<div class="card" style="text-align:start"><h3>⚖ פער בין הצדדים</h3><ul class="cues">${Object.entries(W.asym).map(([ex, a]) => `<li>${esc(EX[ex].name)}: ימין ${a.r}, שמאל ${a.l}. באימון הבא מתחילים בצד ה${a.r < a.l ? 'ימני' : 'שמאלי'} (החלש), והצד החזק עושה אותו מספר.</li>`).join('')}</ul><p class="small">פער של יותר מ-15% בין הצדדים קשור לביצועים נמוכים יותר ולסיכון פציעה (Bishop 2018). מתחילים בצד החלש כשהוא רענן.</p></div>` : ''}
     ${gains.length ? `<div class="card gain"><h3>📈 יותר מהפעם הקודמת</h3><ul class="cues">${gains.map(g => `<li>${g}</li>`).join('')}</ul></div>` : ''}
-    ${fbList.length ? exFeedbackHtml(W.items) + '<button class="btn primary mt" id="fbSave">שמור ✓</button>' : rateHtml([['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']])}
+    ${fbList.length ? exFeedbackHtml(W.items) + '<button class="btn primary mt" id="fbSave">שמור ✓</button>' : W.kind === 'rehab' ? rehabPainHtml() : rateHtml([['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']])}
   </div>`;
   const saveAll = rating => {
+    let pv = null;
+    if (W.kind === 'rehab') { pv = +rating; rating = rehabInjuries().some(x => pv > painLimit(x)) ? 'pain' : 'ok'; }
     const pat = W.kind === 'strength' && !partial ? perfPattern(W.log) : null;
     const ch = processExFeedback(W.fb);
     const ci = chainInfo(), prevBest = ci.best;
@@ -1678,7 +1680,8 @@ function finishWorkout(partial) {
     const easyN = fbList.filter(ex => W.fb && W.fb[ex] && W.fb[ex].v === 'easy').length;
     const tooEasy = W.kind === 'strength' && !partial && rating !== 'pain' && (fbList.length ? easyN * 2 >= fbList.length : rating === 'easy');
     const fin = more => tooEasy ? askHarder(m2 => fin0((more || []).concat(m2 || []))) : fin0(more);
-    if (!fbList.length && rating === 'pain') painModal(() => fin());
+    if (pv != null) rehabAfter(pv, () => fin());
+    else if (!fbList.length && rating === 'pain') painModal(() => fin());
     else if (pat) coachAfterStrength(W.log, pat, fin);
     else fin();
   };
