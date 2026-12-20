@@ -798,7 +798,15 @@ function renderHome() {
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>`}
-    ${topBanners([streakBanner(ci), loadBanner(), fatigueBanner(), hardBanner(), copingBanner(), restartBanner(), streak7Banner(), freshStartBanner()], (injured ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}${remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : ''}${injured && type !== '-' && !doneToday ? '' : banner}${banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner()}${modeBanner()}${suggestBanner()}${(injured ? '' : fbBanner()) || (banner ? '' : backupBanner())}
+    ${topBanners([
+      // order: things that ask you to act or have a way out first, general encouragement after
+      banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner(),
+      streakBanner(ci), modeBanner(), copingBanner(), hardBanner(), loadBanner(), fatigueBanner(),
+      injured && type !== '-' && !doneToday ? '' : banner,
+      restartBanner(), streak7Banner(), freshStartBanner(), suggestBanner(),
+      remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : '',
+      injured ? '' : fbBanner(), backupBanner()
+    ], (injured ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}
     <div class="card"><h3>השבוע</h3>${weekStrip()}
       <div class="hr"></div>
       ${ci.chain === 0 && ci.best > 0
@@ -810,10 +818,10 @@ function renderHome() {
     <div class="card" id="goalsCard"><h3>🎯 המטרות שלך</h3>
       <div class="exg"><div class="row sp small"><span><b>${ms.n} מתח</b> · ${esc(ms.t)}</span><span><b>${bp}</b> / ${ms.n}</span></div><div class="bar"><i style="width:${Math.min(100, bp / ms.n * 100)}%"></i></div></div>
       ${moreGoalsHtml()}
-      ${tl > 0 ? `<p class="small mt">מבדק הבא ${testWhenTxt()}</p>` : ''}</div>
-    <div class="card"><div class="row sp"><h3>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</h3></div>
+      ${tl > 0 ? `<p class="small mt">מבדק הבא ${testWhenTxt()}</p>` : ''}
+      <details class="more habitfold"><summary>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</summary>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
-      <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></div>
+      <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></details></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
     ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard()}
@@ -2089,9 +2097,10 @@ function restartBanner() {
   return `<div class="banner small"><b>${daysAgo(last)} ימים מהאימון האחרון</b><br>להתחיל קטן: גם 5 דקות נחשבות. צעד ראשון קטן מחזיר את ההרגל (Lally 2010).</div>`;
 }
 // v3.86: home shows at most 3 messages, most important first
+// v4.14: one message on home at a time. The list is in priority order; the others show on a later day.
 function topBanners(list, ask) {
-  const a = (ask || []).filter(Boolean).slice(0, 1), l = list.filter(Boolean);
-  return l.slice(0, 3 - a.length).concat(a).join('');
+  const l = list.filter(Boolean), a = (ask || []).filter(Boolean);
+  return l[0] || a[0] || '';
 }
 function parqBanner() {
   if (S.parq || (S.flags.parqAsk && daysAgo(S.flags.parqAsk) < 14)) return '';
