@@ -94,6 +94,14 @@ function toast(msg, ms = 2600) {
 }
 
 let modalEl = null;
+// v4.17: a question on the finish screen. Closing its sheet with a swipe, a tap outside or Back also continues;
+// before, the finish screen stayed up with dead buttons.
+let afterSheet = null;
+function finishStep(fn) {
+  let used = false;
+  const run = arg => { if (afterSheet === run) afterSheet = null; if (used) return; used = true; fn(arg); };
+  return afterSheet = run;
+}
 function modal(html, onMount) {
   closeModal(true);
   $$('.modal-bg.closing').forEach(x => x.remove());
@@ -146,6 +154,7 @@ function sheetSwipe(bg) {
 function closeModal(instant) {
   if (!modalEl) return;
   const el = modalEl; modalEl = null;
+  if (afterSheet) setTimeout(() => { if (afterSheet && !modalEl) afterSheet(); }, 350); // the next sheet, if any, opens before that
   document.documentElement.classList.remove('sheet-open');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (instant || reduce) { el.remove(); return; }
@@ -731,7 +740,7 @@ function renderHome() {
   const ms = MILESTONES.find(m => m.n > bp) || MILESTONES[MILESTONES.length - 1];
   const tl = testDaysLeft();
   const dayIdx = daysBetween(startDate(), today) + 1;
-  let banner = '';
+  let banner = '', shownInj = null;
   if (!doneToday && ci.consec === 1 && !(anchorToday && type === '-')) banner = type === '-'
     ? `<div class="banner"><b>פספסת פעם אחת, וזה בסדר לגמרי.</b><br>היום יום מנוחה, אז הרצף בטוח. עוגן של 2 דקות היום, ובאימון הבא לא מפספסים.</div>`
     : `<div class="banner"><b>פספסת פעם אחת, וזה בסדר לגמרי.</b><br>הכלל היחיד: לא מפספסים פעמיים. היום אפילו 5 דקות שומרות על הרצף.</div>`;
@@ -744,12 +753,16 @@ function renderHome() {
       ? `<div class="banner"><b>🩹 פציעה חזקה (${esc(names)}): הרצף מוקפא עד שלב החיזוק.</b><br>הוא לא עולה ולא נשבר. היום: מנוחה ותרגילי שיקום עדינים (שלב ${Math.min(...injNow.filter(seriousInjury).map(rehabStage))}, לא חובה). רוצה לזוז? אימון כוח בלי רגליים מותר. כשמגיעים לשלב 3 (חיזוק), חוזרים לאימונים הרגילים.${rehabInjuries().length ? '<div class="row mt" style="gap:8px"><button class="btn small" id="injRehab">🩹 תרגילי שיקום עדינים</button></div>' : ''}</div>`
       : anchorToday
         ? `<div class="banner"><b>🩹 עשית את העוגן: הרצף נשמר היום ✓</b><br>אם האזור (${esc(names)}) מרגיש טוב, האימון המותאם עדיין פתוח.</div>`
-        : (() => { const x = injNow[0], t = rehabTrack(x), st = rehabStage(x); return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>האימון של היום כבר מותאם לפציעה.${t ? ' תרגילי השיקום לא בתוך האימון: הם בכפתור "שיקום היום".' : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}${t ? stageNextHtml(x) : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
+        : (() => { const x = injNow.find(rehabTrack) || injNow[0], t = rehabTrack(x), st = rehabStage(x); shownInj = t ? x.id : null; return `<div class="banner"><b>🩹 ${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}${t ? ` · שיקום שלב ${st} מתוך 5` : ''}</b><br>האימון של היום כבר מותאם לפציעה.${t ? (type === 'S' ? ' עד 2 תרגילי שיקום נכנסים לאימון. כולם נמצאים ב"שיקום היום".' : ' תרגילי השיקום נפרדים: בכפתור "שיקום היום".') : ''} בלי כוח לאימון? שיקום קצר (כ-${rehabMinutes()} דקות) או עוגן של 2 דקות שומרים על הרצף.${injNow.length > 1 ? ` (ועוד ${injNow.length - 1} למטה)` : ''}${t ? stageNextHtml(x) : ''}<div class="row wrapit mt" style="gap:8px">${t ? '<button class="btn small" id="injRehab">🩹 שיקום היום</button>' : ''}<button class="btn small ghost" id="injAnchor">⚓ 2 דקות עוגן</button></div><details class="more"><summary>עוד</summary><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></details></div>`; })();
   }
 
   let todayCard, todayRun = null;
   homeRun = null;
   const hurt = injNow.some(seriousInjury), injured = injNow.length > 0; // v4.08: any injury: one injury message, no setup asks // v4.03: strong injury: no test, no football, no 5-minute version on home
+  // rest day, or already trained: the medium-injury banner is not up, so a waiting question gets its own card
+  let askInj = null;
+  if (hurt) { const h = injNow.filter(seriousInjury).sort((a, b) => rehabStage(a) - rehabStage(b))[0]; shownInj = h.id; }
+  else if (shownInj == null) { askInj = injNow.find(x => rehabTrack(x) && stageAsks(x)) || null; if (askInj) shownInj = askInj.id; }
   const testToday = tl <= 0 && type === 'S' && !doneToday && !injured;
   if (doneToday && !testToday) {
     let nx = null;
@@ -798,16 +811,17 @@ function renderHome() {
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>`}
+    ${askInj ? `<div class="card"><h3>🩹 שיקום</h3>${stageNextHtml(askInj)}</div>` : ''}
     ${hintHtml({ type, injured, done: doneToday, test: testToday, freezes: st.freezes || 0 })}
+    ${modeBanner() /* a mode that is on (light week, extra set) always keeps its off button here, outside the queue */}
     ${topBanners([
       // order: things that ask you to act or have a way out first, general encouragement after
-      banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner(),
-      streakBanner(ci), modeBanner(), copingBanner(), hardBanner(), loadBanner(), fatigueBanner(), unlockBanner(),
+      loadBanner(), fatigueBanner(), injured ? '' : unlockBanner(),
       injured && type !== '-' && !doneToday ? '' : banner,
       restartBanner(), streak7Banner(), freshStartBanner(), suggestBanner(),
       remindMove() != null ? `<div class="banner small"><b>⏰ אתה מתאמן בדרך כלל בסביבות ${remindMove()}:00</b>, והתזכורת ב-${pad(S.profile.remind.h)}:${pad(S.profile.remind.m)}. תזכורת קצת לפני השעה האמיתית מחזקת את ההרגל (Wood 2016).<div class="row wrapit mt" style="gap:8px"><button class="btn small" id="rmY">להזיז ל-${pad(Math.max(0, remindMove() - 1))}:30</button><button class="btn small ghost" id="rmN">להשאיר</button></div></div>` : '',
       injured ? '' : fbBanner(), backupBanner()
-    ], (injured ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]))}
+    ], (injured ? [] : [parqBanner(), weekPlanBanner(), bodyBanner(), whyBanner()]), [banner && injNow.length && type !== '-' && !doneToday ? '' : staleBanner(), streakBanner(ci), copingBanner(), hardBanner()])}
     <div class="card"><h3>השבוע</h3>${weekStrip()}
       <div class="hr"></div>
       ${ci.chain === 0 && ci.best > 0
@@ -825,7 +839,7 @@ function renderHome() {
       <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></details></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
-    ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard()}
+    ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard(shownInj)}
     <div class="card tipnote"><div class="row sp"><div class="small muted">טיפ להיום</div><button class="btn small ghost" id="tipNext" style="width:auto;margin:0">עוד טיפ ‹</button></div><p id="tipT" style="margin:6px 0 0;color:var(--text)">${esc(personalTip(TIPS[tipIdx()]))}</p></div>
   </div>`;
   wireHints(); wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
@@ -1670,7 +1684,7 @@ function finishWorkout(partial) {
   </div>`;
   const saveAll = rating => {
     let pv = null;
-    if (W.kind === 'rehab') { pv = +rating; rating = rehabInjuries().some(x => pv > painLimit(x)) ? 'pain' : 'ok'; }
+    if (W.kind === 'rehab') { pv = rating; rating = rehabTrained().some(x => pv[x.id] > painLimit(x)) ? 'pain' : 'ok'; }
     const pat = W.kind === 'strength' && !partial ? perfPattern(W.log) : null;
     const ch = processExFeedback(W.fb);
     const ci = chainInfo(), prevBest = ci.best;
@@ -1689,12 +1703,13 @@ function finishWorkout(partial) {
     // v3.70: half or more of the exercises "too easy" (or the whole workout) = ask how to make it harder
     const easyN = fbList.filter(ex => W.fb && W.fb[ex] && W.fb[ex].v === 'easy').length;
     const tooEasy = W.kind === 'strength' && !partial && rating !== 'pain' && (fbList.length ? easyN * 2 >= fbList.length : rating === 'easy');
-    const fin = more => tooEasy ? askHarder(m2 => fin0((more || []).concat(m2 || []))) : fin0(more);
-    if (pv != null) rehabAfter(pv, () => fin());
-    else if (!fbList.length && rating === 'pain') painModal(() => fin());
-    else if (pat) coachAfterStrength(W.log, pat, fin);
+    const fin = more => tooEasy ? askHarder(finishStep(m2 => fin0((more || []).concat(m2 || [])))) : fin0(more);
+    if (pv != null) rehabAfter(pv, finishStep(() => fin()));
+    else if (!fbList.length && rating === 'pain') painModal(finishStep(() => fin()));
+    else if (pat) coachAfterStrength(W.log, pat, finishStep(fin));
     else fin();
   };
+  if (W.kind === 'rehab') { wireRehabPain(saveAll); return; }
   if (!fbList.length) { wireRate(saveAll); return; }
   wireExFeedback(o);
   $('#fbSave').onclick = () => {
@@ -1962,7 +1977,7 @@ function finishRunSession({ partial, rating, gps, opts, mins }) {
   const rp1 = runPhase();
   const extra = { runIdx: gps ? S.sessions.length - 1 : null, elite: up, pain: rating === 'pain', changes: rp1 > rp0 ? [{ t: `🏃 ריצה: עלית לשלב ${rp1}`, why: RUN_PHASE_UP[rp1] }] : [] };
   save();
-  if (rating === 'pain' && !opts.painDone) painPicker({}, p => { extra.changes = extra.changes.concat(recordPain(p, null)); save(); celebrate(xp, badges, [], comeback, prevBest, extra); }, () => celebrate(xp, badges, [], comeback, prevBest, extra));
+  if (rating === 'pain' && !opts.painDone) { const go = finishStep(() => celebrate(xp, badges, [], comeback, prevBest, extra)); painPicker({}, p => { extra.changes = extra.changes.concat(recordPain(p, null)); save(); go(); }, () => go()); }
   else celebrate(xp, badges, [], comeback, prevBest, extra);
 }
 
@@ -2098,7 +2113,6 @@ function restartBanner() {
   if (C().checkins.some(x => x.body === 'sick' && daysAgo(x.d) <= 7) || activeInjuries().length) return '';
   return `<div class="banner small"><b>${daysAgo(last)} ימים מהאימון האחרון</b><br>להתחיל קטן: גם 5 דקות נחשבות. צעד ראשון קטן מחזיר את ההרגל (Lally 2010).</div>`;
 }
-// v3.86: home shows at most 3 messages, most important first
 // v4.15: gradual reveal. The first 5 workouts show the basics (workout, run, streak); then the elite phase,
 // tests, streak goals and extra goals open, with one message. "Show everything" in settings opens all now.
 const REVEAL_AT = 5;
@@ -2114,10 +2128,10 @@ function unlockBanner() {
 const HINTS = [
   ['streak', () => true, 'רצף = ימי אימון ברצף. מנוחה לא נחשבת פספוס, ורק שני פספוסים צמודים שוברים אותו.'],
   ['anchor', c => c.type === '-', 'עוגן = 2 דקות תנועה ביום מנוחה. הוא שומר על ההרגל, לא על הכוח.'],
-  ['walkrun', c => c.type === 'R' && !c.injured, 'הליכה-ריצה: קטעי ריצה קצרים עם הליכה ביניהם. ככה הגוף מתרגל לאט, בלי פציעות. הריצה מתארכת כל שבוע.'],
-  ['mini', c => c.type === 'S' && !c.injured && !c.done && !c.test, 'יום קשה? "גרסת 5 דקות" למטה נחשבת אימון, והרצף נשמר.'],
+  ['walkrun', c => c.type === 'R' && !c.injured && !c.done && runPhase() === 1, 'הליכה-ריצה: קטעי ריצה קצרים עם הליכה ביניהם. ככה הגוף מתרגל לאט, והסיכון לפציעה קטן. הריצה מתארכת כשעולים רמה.'],
+  ['mini', c => c.type === 'S' && !c.injured && !c.done && !c.test, 'יום קשה? "גרסת 5 דקות" למעלה נחשבת אימון, והרצף נשמר.'],
   ['freeze', c => c.freezes > 0, 'הקפאה (🧊 ליד הרצף) = יום פספוס שלא שובר את הרצף. מרוויחים אותה כשמגיעים ליעד רצף.'],
-  ['phase', () => !newbie(), 'שלב (🎖 למעלה) עולה רק אחרי מבדק אמיתי, לא לפי זמן. לחיצה על הצ׳יפ מראה מה צריך לשלב הבא.']
+  ['phase', c => !newbie() && !c.injured, 'שלב (🎖 למעלה) עולה רק אחרי מבדק אמיתי, לא לפי זמן. לחיצה על הצ׳יפ מראה מה צריך לשלב הבא.']
 ];
 function hintHtml(c) {
   if (S.flags.noHints || S.flags.hintDay === dk()) return ''; // one a day: after 'got it', the next one waits for tomorrow
@@ -2127,10 +2141,13 @@ function hintHtml(c) {
 function wireHints() {
   $$('[data-hint-ok]').forEach(b => b.onclick = () => { S.flags.hints = Object.assign({}, S.flags.hints, { [b.dataset.hintOk]: 1 }); S.flags.hintDay = dk(); save(); render(); });
 }
-// v4.14: one message on home at a time. The list is in priority order; the others show on a later day.
-function topBanners(list, ask) {
-  const l = list.filter(Boolean), a = (ask || []).filter(Boolean);
-  return l[0] || a[0] || '';
+// v4.17: one message on home at a time. `pin` (needs an answer now, or has a deadline) always wins. The others are
+// in priority order: the first shows every second day, and the rest take turns on the days between.
+function topBanners(list, ask, pin, day = daysBetween(new Date(2024, 0, 1), new Date())) {
+  const p = (pin || []).filter(Boolean), q = list.concat(ask || []).filter(Boolean);
+  if (p.length) return p[0];
+  if (q.length < 2 || day % 2 === 0) return q[0] || '';
+  return q[1 + ((day - 1) / 2) % (q.length - 1)];
 }
 function parqBanner() {
   if (S.parq || (S.flags.parqAsk && daysAgo(S.flags.parqAsk) < 14)) return '';

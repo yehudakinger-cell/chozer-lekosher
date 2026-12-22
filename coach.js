@@ -1016,11 +1016,11 @@ function healInjury(id, sure) {
   return healInjury0(id);
 }
 function healInjury0(id) { const x = injuries().find(i => i.id === id); if (x) { x.rtp = rehabStage(x) >= 5; x.healed = today(); save(); syncReminder(); toast(x.rtp ? 'סיימת שיקום מלא! 6 שבועות של תרגילי מניעה לאזור נכנסים לאימוני הכוח.' : rehabTrack(x) ? 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה, ותרגילי מניעה נכנסים ל-6 שבועות.' : 'מעולה. בשבועיים הקרובים האזור חוזר לאימונים בהדרגה.', 3800); render(); } }
-function injuryCard() {
+function injuryCard(shown) { // shown: the injury whose stage question is already higher on the page
   const act = activeInjuries(), ret = returning();
   return `<div class="card"><div class="row sp"><h3>פציעות</h3><button class="btn small ghost" onclick="reportInjury()">דיווח על פציעה / כאב</button></div>
     ${act.length ? `<ul class="chg">${act.map(x => { const t = rehabTrack(x), s = rehabStage(x); return t
-      ? `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · שיקום: שלב ${s} מתוך 5, ${esc(stageName(x))}.</span><div class="rbar"><i style="width:${s * 20}%"></i></div><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="preStart('rehab')">🩹 שיקום היום</button><button class="btn small ghost" onclick="rehabSheet(${x.id})">שלבים ותנאים</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></li>`
+      ? `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')} · ${acutePhase(x) ? 'שלב 0: מנוחה' : `שיקום: שלב ${s} מתוך 5, ${esc(stageName(x))}`}.</span><div class="rbar"><i style="width:${acutePhase(x) ? 0 : s * 20}%"></i></div>${acutePhase(x) || x.id === shown ? '' : stageNextHtml(x)}<div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="preStart('rehab')">🩹 שיקום היום</button><button class="btn small ghost" onclick="rehabSheet(${x.id})">איך עוברים שלב</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></li>`
       : `<li><b>${esc(painName(x))} · ${PAIN_SEV[x.sev - 1].n}</b><span>מאז ${x.d.split('-').reverse().slice(0, 2).join('/')}. התרגילים של האזור מוחלפים או יוצאים.</span><div class="row wrapit mt" style="gap:8px"><button class="btn small" onclick="healInjury(${x.id})">החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div></li>`; }).join('')}</ul>` : ''}
     ${ret.length ? `<p class="small">חזרה הדרגתית: ${ret.map(x => `${esc(painName(x))} (עוד ${14 - daysAgo(x.healed)} ימים) <button class="btn small ghost" style="padding:4px 8px" onclick="deleteInjury(${x.id})" aria-label="מחיקה">🗑️</button>`).join(' · ')}.</p>` : ''}
     ${preventing().length ? `<p class="small">🛡️ מניעה אחרי פציעה: ${preventing().map(x => `${esc(rehabTrack(x).n)} (עוד ${Math.ceil((42 - daysAgo(x.healed)) / 7)} שבועות)`).join(', ')}. התרגילים נכנסים לאימוני הכוח.</p>` : ''}
@@ -1030,7 +1030,7 @@ function injuryCard() {
 
 // v3.59: an injury nobody updated for 10 days still changes every workout and run. Ask about it.
 function staleInjury() {
-  const last = x => [x.d, x.stageAt, x.checked].filter(Boolean).sort().pop();
+  const last = x => [x.d, x.stageAt, x.checked, ((x.pains || []).slice(-1)[0] || {}).d].filter(Boolean).sort().pop();
   const x = activeInjuries().find(y => !NOT_INJURY(y) && last(y) && daysAgo(last(y)) >= 10);
   return x ? { x, days: daysAgo(last(x)), since: daysAgo(x.d) } : null;
 }

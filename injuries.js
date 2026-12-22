@@ -299,9 +299,10 @@ const injKey = x => x.label || x.area + '|' + x.type;
 function addInjury(p, d) {
   const same = activeInjuries().find(x => injKey(x) === injKey(p));
   if (!same) { const x = Object.assign({ id: Date.now(), healed: null }, p, { d }); delete x.stage; rehabInit(x); injuries().push(x); return false; }
-  const prev = rehabStage(same);
+  const prev = rehabStage(same), was = seriousInjury(same);
   Object.assign(same, p, { id: same.id, healed: null, d: same.d < d ? same.d : d, stage: prev, stageAt: same.stageAt, checked: d });
   rehabInit(same, prev);
+  if (!was && seriousInjury(same)) { same.acuteOk = null; same.morn = null; } // a new strong injury in the same place: stage 0 again
   return true;
 }
 // Copies saved before this fix are merged into one, on launch. Returns true when something changed.

@@ -231,7 +231,7 @@ function rehabInit(x, prevStage) {
   if (s < prevStage) setStage(x, s); else x.stage = prevStage;
 }
 // s3: the day the injury first reached strengthening; cleared when it moves back below it.
-function setStage(x, s) { x.stage = s; x.stageAt = today(); if (s >= 3) x.s3 = x.s3 || today(); else x.s3 = null; }
+function setStage(x, s) { x.stage = s; x.stageAt = today(); x.chk = null; x.notYet = null; if (s >= 3) x.s3 = x.s3 || today(); else x.s3 = null; }
 // Injuries saved before 3.52 have no stage yet.
 function ensureStages() {
   let changed = false;
@@ -308,8 +308,20 @@ function stageNext(x) {
 }
 // v4.13: pain after every rehab session (0-10), checked again the next morning (pain-monitoring model, Silbernagel 2007)
 const painLimit = x => { const t = rehabTrack(x); return t && t.tendon ? 5 : 3; };
+const rehabTrained = () => rehabInjuries().filter(x => !acutePhase(x));
+// One scale per injury: a sore knee must not send a good ankle back a stage.
 function rehabPainHtml() {
-  return `<h3 class="mt">כמה כאב באזור הפצוע בזמן התרגילים?</h3><p class="small" style="margin:-4px 0 10px">0 = בכלל לא, 10 = הכי חזק שיש. לחיצה אחת שומרת.</p><div id="rate" class="painscale">${Array.from({ length: 11 }, (_, i) => `<button class="chip" data-r="${i}">${i}</button>`).join('')}</div>`;
+  const list = rehabTrained(), many = list.length > 1;
+  return `<h3 class="mt">כמה כאב היה בזמן התרגילים?</h3><p class="small" style="margin:-4px 0 10px">0 = בכלל לא, 10 = הכי חזק שיש. ${many ? 'עונים על כל אזור, וזה נשמר.' : 'לחיצה אחת שומרת.'}</p><div id="rate">${list.map(x => `${many ? `<p class="mt"><b>${esc(painName(x))}</b></p>` : ''}<div class="painscale" data-inj="${x.id}">${Array.from({ length: 11 }, (_, i) => `<button class="chip" data-r="${i}">${i}</button>`).join('')}</div>`).join('')}</div>`;
+}
+function wireRehabPain(onSave) {
+  const rows = $$('#rate .painscale'), got = {}; let done = false;
+  rows.forEach(row => $$('.chip', row).forEach(c => c.onclick = () => {
+    if (done) return;
+    got[row.dataset.inj] = +c.dataset.r; vib(30);
+    $$('.chip', row).forEach(x => x.classList.toggle('on', x === c));
+    if (Object.keys(got).length === rows.length) { done = true; setTimeout(() => onSave(got), 250); }
+  }));
 }
 // Too much pain: one stage back is the advice, the choice stays yours.
 function painBackModal(x, why, done) {
@@ -322,31 +334,40 @@ function painBackModal(x, why, done) {
     $('#pbStay', m).onclick = () => { closeModal(); render(); done && done(); };
   });
 }
-function rehabAfter(p, done) {
-  const list = rehabInjuries().filter(x => !acutePhase(x));
-  list.forEach(x => { x.pains = (x.pains || []).filter(e => e.d !== today()).concat({ d: today(), p }).slice(-60); x.morn = today(); });
+// pv: { injury id: pain 0-10 }. The highest of the day counts; the morning check comes only when there was pain.
+function rehabAfter(pv, done) {
+  const list = rehabTrained(), over = [];
+  list.forEach(x => {
+    const p = pv[x.id]; if (p == null) return;
+    const old = (x.pains || []).find(e => e.d === today()), top = Math.max(p, old ? old.p : 0);
+    x.pains = (x.pains || []).filter(e => e.d !== today()).concat({ d: today(), p: top }).slice(-60);
+    x.morn = top ? today() : null;
+    if (p > painLimit(x)) { over.push(x); x.notYet = today(); x.chk = null; } // no "ready for the next stage?" on a day like this
+  });
   save();
-  const over = list.find(x => p > painLimit(x));
-  if (over) painBackModal(over, `כאב של ${p} מתוך 10: יותר מדי לשלב הזה`, done);
-  else { toast(p ? `כאב ${p} מתוך 10: בסדר לשלב הזה. מחר בבוקר אשאל אם זה עבר.` : 'בלי כאב. מעולה.', 3200); done(); }
+  if (!over.length) { toast(list.some(x => pv[x.id]) ? 'הכאב בגבול הסביר לשלב הזה. מחר אשאל אם הוא עבר.' : 'בלי כאב. מעולה.', 3200); done(); return; }
+  const ask = i => i >= over.length ? done() : painBackModal(over[i], `${painName(over[i])}: כאב ${pv[over[i].id]} מתוך 10, יותר מדי לשלב הזה`, () => ask(i + 1));
+  ask(0);
 }
 function rehabMorn(id, yes) {
   const x = injuries().find(i => i.id === id); if (!x) return;
-  x.morn = null;
+  x.morn = null; x.checked = today();
   if (yes) { save(); toast('מצוין. ממשיכים.', 2000); render(); return; }
-  x.notYet = today(); save();
+  x.notYet = today(); x.chk = null; save(); render();
   painBackModal(x, 'הכאב מאתמול לא עבר עד הבוקר');
 }
+const mornAsk = x => !!(x.morn && x.morn < today() && daysAgo(x.morn) <= 2);
+const stageAsks = x => mornAsk(x) || stageNext(x).ready;
 function stageNextHtml(x) {
   const n = stageNext(x), t = rehabTrack(x), s = n.s;
   // morning after a rehab session: did yesterday's pain settle? (asked for 2 days, then dropped)
-  if (x.morn && x.morn < today() && daysAgo(x.morn) <= 2)
-    return `<div class="rnext ready rq"><span class="small muted">בדיקת בוקר</span><b>הכאב מהשיקום של ${daysAgo(x.morn) === 1 ? 'אתמול' : 'שלשום'} עבר?</b>
+  if (mornAsk(x))
+    return `<div class="rnext ready rq"><span class="small muted">בדיקת בוקר · ${esc(painName(x))}</span><b>הכאב מהשיקום של ${daysAgo(x.morn) === 1 ? 'אתמול' : 'שלשום'} עבר?</b>
       <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabMorn(${x.id},1)">כן, עבר</button><button class="btn small ghost" onclick="rehabMorn(${x.id},0)">לא, עדיין כואב</button></div></div>`;
   const stuck = s < 5 && stageDays(x) >= 14 ? '<p class="small warn mt">כבר שבועיים בשלב הזה. זה קורה, אבל כדאי להראות את האזור לפיזיותרפיסט או לרופא.</p>' : '';
   if (!n.ready) return `<div class="rnext"><span>⏳ ${esc(n.txt)}</span></div>${stuck}`;
   const pass = s >= 5 ? LAST_PASS : t.pass[s - 1], i = x.chk && x.chk.d === today() ? x.chk.i : 0;
-  return `<div class="rnext ready rq"><span class="small muted">בדיקת מעבר ל${s >= 5 ? 'סיום השיקום' : `שלב ${s + 1}`} · שאלה ${i + 1} מתוך ${pass.length}</span>
+  return `<div class="rnext ready rq"><span class="small muted">${esc(painName(x))} · בדיקת מעבר ל${s >= 5 ? 'סיום השיקום' : `שלב ${s + 1}`} · שאלה ${i + 1} מתוך ${pass.length}</span>
     <b>${esc(pass[i])}?</b>
     <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabAns(${x.id},1)">כן</button><button class="btn small ghost" onclick="rehabAns(${x.id},0)">עדיין לא</button></div></div>${stuck}`;
 }
@@ -354,10 +375,11 @@ function rehabAns(id, yes) {
   const x = injuries().find(i => i.id === id); if (!x) return;
   const t = rehabTrack(x), s = rehabStage(x), pass = s >= 5 ? LAST_PASS : t.pass[s - 1];
   const i = x.chk && x.chk.d === today() ? x.chk.i : 0;
+  x.checked = today();
   if (!yes) { x.notYet = today(); x.chk = null; save(); toast('בסדר, זה רגיל. ממשיכים בתרגילים של השלב הזה, ואשאל שוב מחר.', 3500); render(); return; }
   if (i + 1 < pass.length) { x.chk = { d: today(), i: i + 1 }; save(); render(); return; }
   x.chk = null; x.notYet = null;
-  if (s >= 5) { healInjury(x.id); return; }
+  if (s >= 5) { healInjury(x.id, true); return; } // these answers are the check
   setStage(x, s + 1); save(); syncReminder();
   toast(`עברת לשלב ${s + 1}: ${stageName(x)}. התרגילים התעדכנו.`, 3500); render();
 }
@@ -365,6 +387,7 @@ function rehabAns(id, yes) {
 // ---------- the rehab sheet: 1 what to do every day, 2 how to move on, 3 if it got worse ----------
 function rehabSheet(id) {
   const x = injuries().find(i => i.id === id); if (!x) return;
+  if (acutePhase(x)) { acuteSheet(); return; } // stage 0: rest, no exercises
   const t = rehabTrack(x), s = rehabStage(x), wait = stageNext(x).wait, last = s >= 5;
   const pass = last ? LAST_PASS : t.pass[s - 1];
   const dose = i => i.reps ? `${i.sets} × ${i.reps}${EX[i.ex].perSide ? ' לכל צד' : ''}` : `${i.sets} × ${i.secs} שניות${i.sides ? ' לכל צד' : ''}`;

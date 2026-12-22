@@ -1,15 +1,15 @@
 {
- "v": "4.16",
- "code": 134,
+ "v": "4.17",
+ "code": 135,
  "shell": 2,
  "notes": [
-  "בועות הסבר: שורה אחת ביום על מושג חדש (רצף, עוגן, הליכה-ריצה, הקפאה, שלב), כל אחת פעם אחת"
+  "תיקוני שיקום: שאלות גם ביום מנוחה ואחרי אימון, כאב נפרד לכל פציעה, וסגירת חלון בסוף אימון כבר לא תוקעת את המסך"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "73854030f8328d640bf655b98cec33c5e7104682f39debaec1dc34eebe2b50df",
+  "app.js": "5c8142b0c9fe30d09a6d7fe4fe1f58abd8cc5cc2f780457c22ba30d87a71c1ea",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "e723573266e479f00b22967a13e19d3d3799272730270d502d0d8a4a9ffcb952",
+  "coach.js": "41caa0bddf16ee9d7d8b8b15843d389e763d13601576b0b2b4f01c54a172cd45",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -22,12 +22,12 @@
   "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
   "info.js": "11ff43cc545dc9e6229ccfe5c6bad3fc855447f5f50d3bd0aca08662707600a5",
-  "injuries.js": "58e13e99bff113f0e13dea91ad80ac53eb4765a0a78b14db8dac694128fadf16",
+  "injuries.js": "c509e3a9e7bfbf3c8910ba57713cc05719dcab46c6cfc2b8245b2778ca22fdc9",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "e5e646cfb6cbddd066237a04a1389ee8cfe58fb40b4bac2eab792185f70d3b48",
+  "rehab.js": "991bb0ccb07e9bc82a8f2a08765f77d7812a39ed449fb052b9b7d800e062b89e",
   "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
   "style.css": "63e6cb3ce7f8bfd3068e1ceccfec420254e47c2ad70707e31bc7e271bf91123b",
-  "version.js": "77e28305bcd8443637ee18b983aab730ea9fbcea922960c231be283898a501c6"
+  "version.js": "9db5ed2b223a8c356ad6606a60f21f36a5b02262f08e69c93d702896b0aa4c0e"
  }
 }
