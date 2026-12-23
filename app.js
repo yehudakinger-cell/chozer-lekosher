@@ -332,6 +332,8 @@ function testWhenTxt() { if (parqHold()) return 'אחרי אישור רופא'; 
 function parqHold() { return !!(S.parq && S.parq.yes && !S.parq.ok); }
 function effortHold(kind) {
   const ci = defaultCI(), bl = blockReason(ci);
+  // rehab and the 2-minute anchor are gentle, and made for people in pain: only a fever, a head injury, sudden weakness or chest pain stop them
+  if (bl && (kind === 'rehab' || kind === 'anchor') && ci.body !== 'sick' && !bl.hard && !ci.pains.some(p => painRed(p) && p.area === 'chest')) return null;
   if (bl) return { t: bl.t, why: bl.why };
   if (kind !== 'test') return null;
   if (parqHold()) return { t: 'מבדק רק אחרי אישור רופא', why: 'ענית "כן" בשאלון הבריאות, ומבדק הוא מאמץ מקסימלי. אימונים רגילים ממשיכים, בלי סטים מקסימליים. אחרי בדיקה לוחצים בהגדרות "רופא אישר".', parq: true };
@@ -856,7 +858,7 @@ function renderHome() {
   if (hurt) { const h = injNow.filter(seriousInjury).sort((a, b) => rehabStage(a) - rehabStage(b))[0]; shownInj = h.id; }
   else if (shownInj == null) { askInj = injNow.find(x => rehabTrack(x) && stageAsks(x)) || null; if (askInj) shownInj = askInj.id; }
   const testToday = tl <= 0 && type === 'S' && !doneToday && !injured && !effortHold('test');
-  const restNow = !injured && restToday();
+  const rt = restToday(), restNow = rt && (!injured || rt.sick) ? rt : null;
   if (restNow) {
     todayCard = `<span class="tag gray">היום · מנוחה</span><h2 class="mt">${esc(restNow.t)}</h2><p>${esc(restNow.why)}${restNow.sick ? ' מחר בודקים שוב איך מרגישים.' : ''}</p><button class="btn mt" id="restUndo">${restNow.health ? 'מרגיש אחרת? לעדכן' : 'בכל זאת להתאמן'}</button>`;
   } else if (doneToday && !testToday) {
@@ -894,7 +896,7 @@ function renderHome() {
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
       <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured || newbie() ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured || restNow ? '' : fbChip()}${injured || restNow || newbie() ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero">${restNow ? '' : `<div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>`}${todayCard}
+    ${hurt && !restNow ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday && !restNow ? banner : ''}<div class="card hero">${restNow ? '' : `<div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>`}${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
       ${!doneToday && type !== '-' && !testToday && !injured && !restNow ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
@@ -1429,7 +1431,7 @@ function warmUpPhases(phs) {
 // ---------- pre-start (2-minute rule + why) ----------
 function preStart(kind, ci) {
   if (kind === 'rehab' && rehabInjuries().length && rehabInjuries().every(acutePhase)) { acuteSheet(); return; }
-  if (kind === 'test' || kind === 'fifa') { const h = effortHold(kind); if (h) { holdSheet(h); return; } }
+  if (['test', 'fifa', 'rehab', 'anchor'].includes(kind)) { const h = effortHold(kind); if (h) { holdSheet(h); return; } }
   const p = S.profile, useCI = ['strength', 'mini', 'run', 'free'].includes(kind); // v3.59: a free run asks too, so injuries count
   ci = ci || (useCI ? defaultCI() : null);
   const rb = kind === 'run' ? buildRun() : null;
@@ -1506,7 +1508,7 @@ function closeOverlay() {
 }
 // Save the in-progress workout/run so a phone call or Android killing the app loses nothing.
 function persistActive(fin, partial) {
-  if (W) S.active = { type: 'w', kind: W.kind, items: W.items, i: W.i, t0: W.t0, day: W.day, hour: W.hour, log: W.log, test: W.test, skipped: W.skipped, hist: W.hist, noProg: !!W.noProg, fin: !!fin, partial: !!partial, at: Date.now() };
+  if (W) S.active = { type: 'w', kind: W.kind, items: W.items, cut: W.cut || null, i: W.i, t0: W.t0, day: W.day, hour: W.hour, log: W.log, test: W.test, skipped: W.skipped, hist: W.hist, noProg: !!W.noProg, fin: !!fin, partial: !!partial, at: Date.now() };
   else if (R) S.active = { type: 'r', title: R.title, kind: R.kind, week: R.week, runType: R.type, plan: R.plan, phases: R.phases, i: R.i, left: R.paused ? R.left : R.end - Date.now(), t0: R.t0, day: R.day, skippedRun: R.skippedRun, skipAll: R.skipAll || 0, noProg: !!R.noProg, eliteType: R.eliteType, fin: !!fin, partial: !!partial, at: Date.now() };
   save();
 }
@@ -1523,7 +1525,7 @@ function offerResume() {
     ${hrs > 12 && !a.fin ? '' : `<button class="btn primary" id="res">${a.fin ? 'לשמירת האימון' : 'להמשיך מאיפה שעצרתי'}</button>`}
     ${hasWork && !a.fin && a.kind !== 'test' ? '<button class="btn" id="sv">לשמור את מה שעשיתי</button>' : ''}
     <button class="btn ghost danger" id="dr">למחוק אותו</button>`, m => {
-    if ($('#res', m)) $('#res', m).onclick = () => { closeModal(); restoreActive(a); if (a.fin) (a.type === 'r' ? finishRun(a.partial) : finishWorkout(a.partial)); else if (a.type === 'r') { renderRunPhase(); R.int = setInterval(runTick, 200); } else renderStep(); };
+    if ($('#res', m)) $('#res', m).onclick = () => { closeModal(); restoreActive(a); if (a.fin) (a.type === 'r' ? finishRun(a.partial) : finishWorkout(a.partial)); else if (a.type === 'r') { renderRunPhase(); R.int = setInterval(runTick, 200); } else if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); };
     if ($('#sv', m)) $('#sv', m).onclick = () => { closeModal(); restoreActive(a); a.type === 'r' ? finishRun(true) : finishWorkout(true); };
     $('#dr', m).onclick = () => { closeModal(); S.active = null; save(); };
   });
@@ -1533,8 +1535,10 @@ function restoreActive(a) {
   // the hours the app was closed are not workout time; the workout stays on the day it started
   const t0 = a.t0 + Math.max(0, Date.now() - a.at), day = a.day || dk(new Date(a.t0)), hour = a.hour != null ? a.hour : new Date(a.t0).getHours();
   if (a.type === 'r') R = { title: a.title, kind: a.kind, week: a.week, type: a.runType, plan: a.plan, phases: a.phases, i: a.i, end: Date.now() + a.left, paused: true, left: a.left, t0, day, int: null, lastBeep: null, skippedRun: a.skippedRun || 0, skipAll: a.skipAll || 0, noProg: !!a.noProg, eliteType: a.eliteType, lastSave: 0 };
-  else W = { kind: a.kind, items: a.items, steps: flatten(a.items), i: a.i, t0, day, hour, log: a.log || {}, test: a.test || {}, skipped: a.skipped || {}, hist: a.hist || [], int: null, mode: 'work', noProg: !!a.noProg };
+  // v4.21: exercises taken out because of pain stay out after the app was closed
+  else W = { kind: a.kind, items: a.items, cut: a.cut || null, steps: flatten(a.items).filter(st => !a.cut || a.cut.includes(stepKey(st))), i: a.i, t0, day, hour, log: a.log || {}, test: a.test || {}, skipped: a.skipped || {}, hist: a.hist || [], int: null, mode: 'work', noProg: !!a.noProg };
 }
+const stepKey = st => `${st.ii}|${st.set}|${st.side || ''}`;
 function flatten(items) {
   const st = [];
   items.forEach((it, ii) => {
@@ -2735,7 +2739,7 @@ function injHeroHtml(injNow) {
     ${t ? `<div class="rbar"><i style="width:${s * 20}%"></i></div>${stageNextHtml(x)}` : ''}
     <p class="mt">היום: מנוחה${t ? ' ותרגילי שיקום עדינים' : ''}. הרצף מוקפא עד שלב 3 (חיזוק): לא עולה ולא נשבר.</p>
     ${t ? '<button class="btn primary mt" id="injRehab">🩹 תרגילי שיקום היום</button>' : ''}
-    <button class="btn ${t ? 'sub' : 'primary mt'}" id="injStr">💪 רוצה לזוז? אימון כוח בלי רגליים</button>
+    <button class="btn ${t ? 'sub' : 'primary mt'}" id="injStr">💪 רוצה לזוז? אימון כוח ${area(x.area).leg ? 'בלי רגליים' : 'בלי האזור הפצוע'}</button>
     <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
       <button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
@@ -2751,7 +2755,7 @@ function acuteHeroHtml(x, more) {
     <p class="small">כואב מאוד ללחוץ על העצם${area(x.area).leg ? ', או שאי אפשר לדרוך' : ''}? צריך צילום.</p>
     ${ask ? '<p class="mt"><b>הכאב במנוחה ירד?</b></p><button class="btn primary" id="acuteOk">✓ כן, ירד</button><button class="btn sub" id="acuteNo">עדיין כואב</button>' : `<p class="small muted mt">${d >= 2 ? 'מחר' : d === 1 ? 'מחר' : 'בעוד יומיים'} נשאל אם הכאב במנוחה ירד, ואז מתחילים תנועה עדינה.</p>`}
     <details class="more"><summary>עוד אפשרויות</summary><div class="row wrapit mt" style="gap:8px">
-      <button class="btn small" id="injStr">💪 אימון כוח בלי רגליים</button><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
+      <button class="btn small" id="injStr">💪 אימון כוח ${area(x.area).leg ? 'בלי רגליים' : 'בלי האזור הפצוע'}</button><button class="btn small" onclick="healInjury(${x.id})">✓ החלמתי</button><button class="btn small ghost" onclick="deleteInjury(${x.id})">🗑️ מחיקה</button></div>
       <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button></details></div>`;
 }
 function acuteSheet() {

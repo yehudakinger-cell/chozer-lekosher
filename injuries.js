@@ -341,8 +341,9 @@ function painNow(it) {
     const cur = W.steps[W.i].ii;
     W.skipped[it.ex] = true;
     W.steps = W.steps.filter((s, idx) => idx < W.i || !(blocked.has(s.it.ex) || s.ii === cur));
+    W.cut = W.steps.map(stepKey); // survives the app being closed
     W.hist = [];
-    stopTimer();
+    stopTimer(); persistActive();
     const next = finishStep(() => { if (!W) return; if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); }); // also when the sheet is closed with a swipe or Back
     modal(`<h2>עוצרים את התרגיל</h2><p>יצאו מהאימון של היום התרגילים שמעמיסים על ${esc(area(p.area).n)}.</p><button class="btn primary mt" id="pnOk">ממשיכים</button>`, m => { $('#pnOk', m).onclick = () => { closeModal(); next(); }; });
   });
