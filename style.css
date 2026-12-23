@@ -74,6 +74,8 @@ nav.tabs button.on { color: var(--acc); }
 .habit i.a, .legend i.a { background: #5f7d23; }
 .habit i.r, .legend i.r { background: transparent; border: 1px dashed #3a4252; }
 .habit i.p, .legend i.p { background: #4a2a2a; }
+.habit i.x, .legend i.x { background: #26384a; }
+.modal:focus { outline: none; }
 .habit i.t { outline: 2px solid var(--acc); }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
@@ -187,6 +189,10 @@ ul.effort { list-style: none; padding: 0; margin: 0; }
 .wbars i { display: block; width: 100%; background: var(--acc); border-radius: 4px 4px 0 0; }
 .wbars div:last-child i { background: var(--blue); }
 .rlast { display: grid; width: 100%; text-align: start; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.row + .rlast { margin-top: 8px; }
+/* a sheet sits at the bottom with its buttons: a message shows above it, and never catches a tap */
+.toast { pointer-events: none; }
+html.sheet-open .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top)); }
 .rlast span { font-size: 14px; color: var(--muted); }
 .rpe input[type=range] { padding: 0; height: 36px; accent-color: var(--acc); background: none; border: 0; }
 /* rehab: stage ladder, criteria checklist, progress bar */
@@ -435,6 +441,7 @@ p, li { line-height: 1.55; }
 /* 3.9: Karantina is condensed, so display sizes go up to keep the same visual weight */
 h1 { font-size: 40px; line-height: 1.05; } h2 { font-size: 30px; line-height: 1.1; } h3 { font-weight: 600; }
 .big { font-size: 58px; } .counter .v { font-size: 84px; } .timer { font-size: 100px; line-height: 1; } .phase .pn { font-size: 44px; }
+.phase #rt { margin-top: 6px; }
 .stat b { font-size: 34px; } .live .lbig, .lstack b { font-size: 86px; } .lstrip b { font-size: 40px; } .asum b { font-size: 34px; } .lgrid b { font-size: 30px; } .agrid b { font-size: 26px; }
 #injQ { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #444); background: var(--card2, rgba(255,255,255,.06)); color: inherit; font: inherit; }
 .injlist { max-height: 50vh; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -684,8 +691,8 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .nextq { font-size: 18px; color: var(--text); }
 .spv h3 { margin: 14px 0 6px; font-size: 16px; color: var(--muted); }
 .spv ul { list-style: none; margin: 0; padding: 0; }
-.spv li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft, var(--line)); }
-.spv-n { background: none; border: 0; color: var(--text); text-align: start; padding: 0; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
+.spv li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0; border-bottom: 1px solid var(--line-soft, var(--line)); }
+.spv-n { background: none; border: 0; color: var(--text); text-align: start; padding: 10px 0; min-height: 44px; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
 .spv li b { white-space: nowrap; color: var(--acc); font-size: 14px; }
 @media (max-height: 700px) { .wk .demo-svg { max-height: 17vh; } .wk .tring { width: min(150px, 40vw); } .wk .tring .timer { font-size: 44px; } .wk .counter .v { font-size: 54px; } .wk .counter button { width: 50px; height: 50px; } }
 

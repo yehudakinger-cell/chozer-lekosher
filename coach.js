@@ -322,12 +322,6 @@ function adaptStrength(items, ci, kind) {
     });
     if (hit) ch.push({ t: `${a.n}: חזרה הדרגתית (שבוע ${wk1 ? 1 : 2} מתוך 2)`, why: 'אחרי פציעה העומס חוזר בהדרגה: חצי מהסטים בשבוע הראשון, סט אחד פחות בשני. כאב חוזר? מדווחים שוב.' });
   });
-  // planned deload: one lighter week after about 7 weeks of steady work, even without a slump, so years of
-  // training never pile up fatigue (Bell 2023: planned deloads keep long-term progress going).
-  const lastLight = c.deloadUntil || (S.profile && S.profile.start);
-  if (kind === 'strength' && lastLight && daysAgo(lastLight) >= (age() != null && age() >= 40 ? 35 : 49) && S.sessions.filter(s => s.type === 'strength' && s.date > lastLight).length >= 12) {
-    c.deloadUntil = plusDays(7); c.deloadWhy = (age() != null && age() >= 40 ? '5' : '7') + ' שבועות של עבודה רצופה. שבוע קל מתוכנן מנקה עייפות מצטברת, ואחריו ממשיכים לעלות (Bell 2023).';
-  }
   // deload: a lighter week after a slump or plateau
   if (c.deloadUntil && c.deloadUntil >= today()) {
     out.forEach(x => { if (isMain(x)) x.sets = Math.max(1, x.sets - 1); });
@@ -478,6 +472,8 @@ function recordPain(p, ex, d) {
 // ---------- per-exercise feedback after a workout ----------
 const FB_OPTS = [['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']];
 function fbExercises(items) { return [...new Set(items.filter(x => EX[x.ex] && !(W && W.skipped[x.ex])).map(x => x.ex))]; } // v3.71: every exercise, not only the main ones
+// v4.18: only what was done: a workout stopped in the middle asked about exercises that never happened
+function fbDone(items) { return items.filter(x => W && (W.log[x.ex] || []).some(v => v > 0)); }
 function exFeedbackHtml(items) {
   const list = fbExercises(items);
   if (!list.length) return '';
@@ -583,8 +579,12 @@ function coachAfterStrength(log, pat, done) {
         pat.drop.forEach(e => { c.hold[e] = plusDays(7); });
         ch.push({ t: `${names}: היעד קפוא לשבוע`, why: { sleep: 'שינה קצרה פוגעת בביצועים. היעד יחכה עד שהשינה תחזור, ואז ממשיכים.', stress: 'לחץ מאט התאוששות (Stults-Kolehmainen 2014). לא מעלים יעד בשבוע עמוס.', sick: 'אחרי מחלה הכוח חוזר תוך כשבוע. לא מעלים יעד עד אז.', food: 'בלי מספיק אוכל הגוף לא מתאושש. ארוחה עם חלבון אחרי אימון עוזרת.' }[v] });
       } else {
-        c.deloadUntil = plusDays(7); c.deloadWhy = 'ירידה בשני אימונים ברצף בלי סיבה ברורה הם סימן לעייפות מצטברת. שבוע קל מחזיר את הביצועים (Bell 2023).';
-        ch.push({ t: 'השבוע הבא: שבוע קל (סט אחד פחות)', why: c.deloadWhy });
+        const why = 'ירידה בשני אימונים ברצף בלי סיבה ברורה היא סימן לעייפות מצטברת. שבוע קל מחזיר את הביצועים (Bell 2023).';
+        askChips('לעשות שבוע קל?', why + ' סט אחד פחות בכל תרגיל, ואפשר לבטל מהבית.', [['y', 'כן, שבוע קל'], ['n', 'לא, ממשיכים כרגיל']], a => {
+          if (a === 'y') { c.deloadUntil = plusDays(7); c.deloadWhy = why; ch.push({ t: 'השבוע הבא: שבוע קל (סט אחד פחות)', why }); }
+          next();
+        });
+        return;
       }
       next();
     });
@@ -637,7 +637,7 @@ function askSkipReason() {
     <div class="cio wrapit">${SKIP_OPTS.map(([v, t]) => `<button class="chip" data-v="${v}">${t}</button>`).join('')}</div>
     <button class="btn ghost mt" id="did">בעצם התאמנתי: לרשום</button><button class="btn ghost" id="sk">דלג</button>`, md => {
     $('#sk', md).onclick = closeModal;
-    $('#did', md).onclick = () => { closeModal(); logOtherWorkout(); };
+    $('#did', md).onclick = () => { closeModal(); logOtherWorkout(m.k); };
     $$('[data-v]', md).forEach(b => b.onclick = () => { closeModal(); onSkipReason(m.k, b.dataset.v); });
   });
 }
@@ -768,13 +768,29 @@ function wireModes() {
 }
 // v3.81: three hard ratings in a row = offer a light week (a question, like every plan change)
 function hardStreak() { const s = S.sessions.filter(x => x.type === 'strength' && x.rating).slice(-3); return s.length === 3 && s.every(x => x.rating === 'hard'); }
+// v4.18: planned deload: one lighter week after about 7 weeks of steady work, even without a slump, so years of
+// training never pile up fatigue (Bell 2023). It is offered, never switched on by itself. "No" waits 2 weeks.
+function plannedLight() {
+  const c = C(), older = age() != null && age() >= 40, last = c.deloadUntil || (S.profile && S.profile.start);
+  if (!last || (c.lightNo && daysAgo(c.lightNo) < 14) || daysAgo(last) < (older ? 35 : 49)) return null;
+  if (S.sessions.filter(s => s.type === 'strength' && s.date > last).length < 12) return null;
+  return `${older ? 5 : 7} שבועות של עבודה רצופה`;
+}
+function setLight(why) { const c = C(); c.deloadUntil = plusDays(7); c.deloadWhy = why; save(); render(); toast('שבוע קל: סט אחד פחות. אפשר לבטל מהבית.', 2800); }
+function plannedLightBanner() {
+  const why = plannedLight(); if (!why) return '';
+  return `<div class="banner small" id="lightB"><b>${why}. לעשות שבוע קל?</b><br>סט אחד פחות בכל תרגיל לשבוע אחד. זה מנקה עייפות שהצטברה, ואחריו ממשיכים לעלות (Bell 2023).
+    <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="lightY">כן, שבוע קל</button><button class="btn small ghost" id="lightN">לא עכשיו</button></div></div>`;
+}
 function hardBanner() {
-  const c = C(); if (!hardStreak() || (c.deloadUntil && daysAgo(c.deloadUntil) < 14) || c.hardAsked === S.sessions.length) return '';
+  const c = C(); if (!hardStreak() || (c.deloadUntil && daysAgo(c.deloadUntil) < 14) || c.hardAsked === S.sessions.length) return plannedLightBanner();
   return `<div class="banner small" id="hardB"><b>3 אימונים "קשה מדי" ברצף</b><br>זה סימן לעייפות מצטברת. שבוע קל (סט אחד פחות) מחזיר את הביצועים (Helms 2016; Bell 2023). לעשות?
     <div class="row wrapit mt" style="gap:8px"><button class="btn small" id="hardY">כן, שבוע קל</button><button class="btn small ghost" id="hardN">לא, ממשיכים</button></div></div>`;
 }
 function wireHard() {
   const c = C();
+  if ($('#lightY')) $('#lightY').onclick = () => setLight(plannedLight() + '. שבוע קל מתוכנן, ואז ממשיכים לעלות (Bell 2023).');
+  if ($('#lightN')) $('#lightN').onclick = () => { c.lightNo = today(); save(); render(); };
   if ($('#hardY')) $('#hardY').onclick = () => { c.deloadUntil = plusDays(7); c.deloadWhy = '3 אימונים קשים ברצף. שבוע קל, ואז ממשיכים לעלות.'; c.hardAsked = S.sessions.length; save(); render(); toast('שבוע קל. אפשר לבטל מהבית.', 2500); };
   if ($('#hardN')) $('#hardN').onclick = () => { c.hardAsked = S.sessions.length; save(); render(); };
 }
@@ -872,13 +888,10 @@ function progressCoachCard() {
   if (!c.goals) return `<div class="card coachc"><h3>מה ירגיש לך התקדמות?</h3><p class="small">בוחרים כמה שרוצים. מסך ההתקדמות יתחיל במה שחשוב לך.</p>
     <div class="cio wrapit">${GOAL_OPTS.map(([v, t]) => `<button class="chip" data-goal="${v}">${t}</button>`).join('')}</div><button class="btn primary mt" id="goalSave" disabled style="opacity:.5">שמור</button></div>`;
   const st = stuckInfo();
-  if (st && !(c.deloadUntil && daysAgo(c.deloadUntil) < 21) && !c.stuckAt) {
-    c.stuckAt = today(); c.deloadUntil = plusDays(7);
-    c.deloadWhy = `${st.k}: 3 מבדקים בלי שיא. שבוע קל ואז ממשיכים לעלות (Bell 2023).`; save();
-  }
+  const askSt = st && !(c.deloadUntil && daysAgo(c.deloadUntil) < 21) && !(c.stuckNo && daysAgo(c.stuckNo) < 28);
   return `<div class="card coachc"><div class="row sp"><h3>מה שחשוב לך</h3><button class="small muted" id="goalEdit">שינוי</button></div>
     <ul class="chg">${goalLines().map(x => `<li><b>${esc(x.t)}</b><span>${esc(x.s)}</span></li>`).join('')}</ul>
-    ${st ? `<div class="hr"></div><h3>למה ${st.k} תקוע?</h3><ul class="chg">${st.causes.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul><p class="small">מה משתנה: שבוע קל (סט אחד פחות), ואחריו היעדים ממשיכים לעלות. אחרי עומס מצטבר, ירידה זמנית בעומס מחזירה את הביצועים.</p>` : ''}</div>`;
+    ${st ? `<div class="hr"></div><h3>למה ${st.k} תקוע?</h3><ul class="chg">${st.causes.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ul><p class="small">מה עוזר: שבוע קל (סט אחד פחות), ואחריו היעדים ממשיכים לעלות. אחרי עומס מצטבר, ירידה זמנית בעומס מחזירה את הביצועים (Bell 2023).</p>${askSt ? '<div class="row wrapit" style="gap:8px"><button class="btn small" id="stuckY">כן, שבוע קל</button><button class="btn small ghost" id="stuckN">לא עכשיו</button></div>' : ''}` : ''}</div>`;
 }
 function wireProgressCoach() {
   const c = C(), sel = new Set(c.goals || []);
@@ -888,6 +901,8 @@ function wireProgressCoach() {
     if (sel.has('run') && S.profile.sched.filter(x => x === 'R').length < 3) c.suggest = { k: 'runs', d: today() };
     save(); render();
   };
+  if ($('#stuckY')) $('#stuckY').onclick = () => setLight(`${stuckInfo().k}: 3 מבדקים בלי שיא. שבוע קל ואז ממשיכים לעלות (Bell 2023).`);
+  if ($('#stuckN')) $('#stuckN').onclick = () => { c.stuckNo = today(); save(); render(); };
   if ($('#goalEdit')) $('#goalEdit').onclick = () => { c.goals = null; save(); render(); };
 }
 
@@ -897,7 +912,10 @@ function wireCheckin(m, kind, ci) {
     const k = b.dataset.ci, v = b.dataset.v;
     if (k === 'body' && v === 'pain') {
       closeModal();
-      painPicker(ci.pains[0] || {}, p => { Object.assign(ci, { body: 'pain', pains: [p], carried: false, sick: null }); preStart(kind, ci); }, () => preStart(kind, ci));
+      painPicker(ci.pains[0] || {}, p => {
+        // the other active injuries stay: marking a sore wrist must not let the bad knee squat
+        const rest = ci.pains.filter(x => injKey(x) !== injKey(p) && activeInjuries().some(a => injKey(a) === injKey(x)));
+        Object.assign(ci, { body: 'pain', pains: [p].concat(rest), carried: false, sick: null }); preStart(kind, ci); }, () => preStart(kind, ci));
       return;
     }
     if (k === 'body' && v === 'sick') {

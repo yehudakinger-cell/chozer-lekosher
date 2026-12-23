@@ -169,7 +169,7 @@ function infoDay(k, habitIdx) {
   else if (excused(k)) lines.push('🛌 יום שסומן כמוצדק, או פציעה חזקה. לא נחשב פספוס.');
   else if (covered(k)) lines.push('🧊 פספוס שנשמר: הקפאה או החזרת רצף. לא נחשב פספוס.');
   else if (injuredOn(k)) lines.push('🩹 יום אימון עם פציעה, בלי פעולה. נחשב פספוס.');
-  else lines.push(`פספוס: היה מתוכנן ${TYPE_NAME[sched]}.`);
+  else lines.push(`פספוס. בתוכנית: ${TYPE_NAME[sched]}.`);
   if (missed) lines.push('<span class="small">פספוס אחד לא שובר את הרצף. רק שני פספוסים צמודים.</span>');
   // what can be done about this day
   if (ses.length) ses.slice(-2).forEach(s => acts.push(sessionAct(s)));

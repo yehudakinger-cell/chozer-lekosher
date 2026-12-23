@@ -893,8 +893,34 @@ function finishGpsRun(partialAsked) {
   native('keepScreenOn', false);
   saveRunFlow(full, opts, partialAsked);
 }
-function saveRunFlow(full, opts, partialAsked) {
-  const id = 'r' + Date.now();
+// v4.18: a run that was recorded but not saved yet is kept until it is saved or deleted, so Back, a call or
+// Android closing the app on the finish screen never loses it.
+const PENDING_KEY = 'chozer_pending_run';
+function clearPendingRun() { localStorage.removeItem(PENDING_KEY); }
+function pendingRunPrompt() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PENDING_KEY)); } catch (e) { }
+  if (!p || !p.full || !p.full.pts || S.sessions.some(s => s.gps && s.gps.id === p.id)) { clearPendingRun(); return false; }
+  modal(`<h2>ריצה שלא נשמרה</h2><p>${fmtKm(p.full.dist || 0)} ק״מ, מיום ${DAYNAMES[new Date(p.full.start || p.at).getDay()]}. נשאר רק לסמן כמה קשה היה.</p>
+    <button class="btn primary" id="y">לשמירת הריצה</button><button class="btn ghost danger" id="n">מחק</button>`, m => {
+    $('#y', m).onclick = () => { closeModal(); native('runClearRecovered'); saveRunFlow(p.full, p.opts, p.asked, p.id); };
+    $('#n', m).onclick = () => { closeModal(); native('runClearRecovered'); clearPendingRun(); S.active = null; save(); };
+  });
+  return true;
+}
+// Did most of the planned running happen? Counted from the running parts themselves: the warm-up walk is not running.
+function ranEnoughOf(full, opts, moving) {
+  const ph = opts.phases || []; if (!ph.length) return true;
+  const len = p => p.s || (p.m ? p.m / 2.8 : 0), sum = l => l.reduce((s, p) => s + len(p), 0);
+  const run = ph.filter(p => p.k !== 'walk'), marks = full.marks || [];
+  if (!run.length || !marks.length) return moving >= sum(ph) * 0.6; // a walk, or a recording that broke off
+  let secs = 0;
+  marks.forEach((mk, i) => { const p = ph[mk[0]], nx = marks[i + 1]; if (p && p.k !== 'walk') secs += ((nx ? nx[1] : full.t || 0) - mk[1]) / 1000; });
+  return secs >= sum(run) * 0.6;
+}
+function saveRunFlow(full, opts, partialAsked, keepId) {
+  const id = keepId || 'r' + Date.now();
+  if (!keepId) try { localStorage.setItem(PENDING_KEY, JSON.stringify({ id, at: Date.now(), full, opts: Object.assign({}, opts, { fallback: undefined }), asked: !!partialAsked })); } catch (e) { }
+  finHold = 'run';
   const st = runStats(full, { id });
   // time trial result from the phase marks
   let tt = null;
@@ -911,8 +937,7 @@ function saveRunFlow(full, opts, partialAsked) {
     if (p && p.k === 'run' && !/טמפו/.test(p.n || '') && nx[2] > mk[2]) { epT += (nx[1] - mk[1]) / 1000; epD += nx[2] - mk[2]; }
   });
   const ep = epD >= 300 ? Math.round(epT / epD * 1000) : 0;
-  const planned = (opts.phases || []).filter(p => p.k !== 'walk').reduce((s, p) => s + (p.s || (p.m ? p.m / 2.8 : 0)), 0);
-  const ranEnough = !planned || st.moving >= planned * 0.6 || (opts.tt && tt);
+  const ranEnough = ranEnoughOf(full, opts, st.moving) || (opts.tt && tt);
   // A guided run counts in full when most of the planned running happened (stopping early or skipping makes it partial).
   const partial = !ranEnough;
   let rpe = 5, pain = !!opts.painDone, title = opts.title;
@@ -949,17 +974,17 @@ function saveRunFlow(full, opts, partialAsked) {
     setTimeout(() => m.animateTrack(1800), 150);
   }
   countUp(o, 1100);
-  const RPE_W = ['', 'קל מאוד', 'קל', 'קל', 'בינוני', 'בינוני', 'קשה', 'קשה', 'קשה מאוד', 'קשה מאוד', 'מקסימלי'];
+  const RPE_W = ['', 'קל מאוד', 'קל', 'קל', 'בינוני', 'בינוני', 'קצת קשה', 'קשה', 'קשה מאוד', 'קשה מאוד', 'מקסימלי'];
   $('#rpe').oninput = e => { rpe = +e.target.value; $('#rpev').textContent = rpe + ' · ' + RPE_W[rpe]; };
   $('#pain').onclick = e => { pain = !pain; e.target.classList.toggle('on', pain); };
   $('#dr').onclick = () => modal(`<h2>למחוק את הריצה?</h2><p>אי אפשר לבטל.</p><button class="btn danger" id="y">כן, למחוק</button><button class="btn ghost" id="n">חזרה</button>`, m => {
-    $('#n', m).onclick = closeModal; $('#y', m).onclick = () => { closeModal(); closeOverlay(); };
+    $('#n', m).onclick = closeModal; $('#y', m).onclick = () => { closeModal(); clearPendingRun(); closeOverlay(); };
   });
   let saved = false;
   $('#sv').onclick = () => {
     if (saved) return; saved = true;
     title = $('#rt').value.trim() || opts.title;
-    const rating = pain ? 'pain' : rpe <= 4 ? 'easy' : rpe <= 6 ? 'ok' : 'hard';
+    const rating = pain ? 'pain' : rpe <= 3 ? 'easy' : rpe <= 6 ? 'ok' : 'hard';
     saveTrack(id, full.pts);
     const gps = Object.assign({ id, title, kind: opts.kind, walk: opts.walkOnly || ((opts.phases || []).length > 0 && opts.phases.every(p => p.k === 'walk')) || undefined, rpe, load: Math.round(rpe * st.moving / 60), medals, tt, start: t0, end: t1, ep: ep || undefined }, st);
     finishRunSession({ partial, rating, gps, opts });
@@ -1101,7 +1126,7 @@ function weeksSvg(weeks) {
   const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
   const area = `M${pts[0][0].toFixed(1)},${H - pb} L${line.replace(/ /g, ' L')} L${pts[pts.length - 1][0].toFixed(1)},${H - pb} Z`;
   const grid = [0, top / 2, top].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#2a313d"/><text x="${pl - 5}" y="${(y(v) + 3).toFixed(1)}" font-size="9" fill="#9aa4b2" text-anchor="end">${v}</text>`).join('');
-  const lbl = weeks.map((w, i) => i % 4 === 3 || i === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9aa4b2" text-anchor="middle">${w.k.slice(8, 10)}/${w.k.slice(5, 7)}</text>` : '').join('');
+  const lbl = weeks.map((w, i) => i % 4 === 3 || i === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9aa4b2" text-anchor="${i === weeks.length - 1 ? 'end' : 'middle'}">${w.k.slice(8, 10)}/${w.k.slice(5, 7)}</text>` : '').join('');
   const last = pts[pts.length - 1];
   return `<div style="direction:ltr"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="מרחק שבועי ב-12 השבועות האחרונים">${grid}
     <path d="${area}" fill="#b6f23c" opacity=".12"/><polyline points="${line}" fill="none" stroke="#b6f23c" stroke-width="2.5" stroke-linejoin="round"/>

@@ -18,26 +18,52 @@ function defaults() {
     elite: { phase: 1, since: null }, runTests: []
   };
 }
+// v4.18: every known field keeps its type, so one broken value never takes the whole history with it.
+function normalizeState(s) {
+  const d = defaults(), kind = v => Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v;
+  const merge = (def, val) => {
+    const out = Object.assign({}, def, val);
+    for (const k in def) if (def[k] !== null && kind(out[k]) !== kind(def[k])) out[k] = def[k];
+    return out;
+  };
+  const out = merge(d, s);
+  ['profile', 'settings', 'health', 'elite'].forEach(k => { out[k] = merge(d[k], out[k]); });
+  if (out.profile.sched.length !== 7) out.profile.sched = d.profile.sched;
+  const r = out.profile.remind; if (!(r.h >= 0 && r.h < 24 && r.m >= 0 && r.m < 60)) Object.assign(r, { h: 16, m: 30 });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.profile.start || '')) out.profile.start = out.onboarded ? dk() : null;
+  const dated = x => x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(x.date || '');
+  ['sessions', 'tests', 'runTests'].forEach(k => { if (!out[k].every(dated)) out[k] = out[k].filter(dated); });
+  // older data has no schedule history: assume the current schedule since the start
+  if (!out.schedHist.length) out.schedHist = [{ from: out.profile.start || dk(), sched: out.profile.sched.slice() }];
+  return out;
+}
+const GOOD_KEY = 'chozer_good', BAD_KEY = 'chozer_bad';
+let loadNote = '';
+// v4.18: saved data that cannot be read is kept aside, and the last good copy (one a day) takes its place.
+// Before, the app started empty and the next save wrote over everything.
 function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.v) {
-      const d = defaults();
-      const out = Object.assign(d, s, { profile: Object.assign(d.profile, s.profile), settings: Object.assign(d.settings, s.settings), flags: s.flags || {},
-        health: Object.assign(d.health, s.health), elite: Object.assign(d.elite, s.elite), runTests: s.runTests || [] });
-      // Migration: older data has no schedule history; assume the current schedule since start.
-      if (!Array.isArray(out.anchors)) out.anchors = [];
-      if (!out.schedHist || !out.schedHist.length) out.schedHist = [{ from: out.profile.start || dk(), sched: out.profile.sched.slice() }];
-      return out;
-    }
-  } catch (e) { }
-  return defaults();
+  const read = raw => { try { const s = JSON.parse(raw); return s && typeof s === 'object' && s.v ? normalizeState(s) : null; } catch (e) { return null; } };
+  const raw = localStorage.getItem(KEY);
+  if (raw === null) return defaults();
+  const s = read(raw);
+  if (s) return s;
+  try { localStorage.setItem(BAD_KEY, raw); } catch (e) { }
+  let g = null; try { g = JSON.parse(localStorage.getItem(GOOD_KEY)); } catch (e) { }
+  const back = g && read(g.s);
+  loadNote = back ? `הנתונים השמורים נפגמו, אז הוחזר העותק מ-${g.d.split('-').reverse().slice(0, 2).join('/')}.` : 'הנתונים השמורים נפגמו ולא נמצא עותק. אם יש לך גיבוי: הגדרות, שחזור מגיבוי.';
+  return back || defaults();
+}
+// one good copy a day, taken from what was saved when the app opened
+function keepGoodCopy() {
+  if (!S.onboarded || loadNote) return;
+  try { const g = localStorage.getItem(GOOD_KEY); if (g && g.startsWith('{"d":"' + dk() + '"')) return; localStorage.setItem(GOOD_KEY, JSON.stringify({ d: dk(), s: localStorage.getItem(KEY) })); } catch (e) { }
 }
 let S = load();
 let saveWarned = 0;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = 0; }
   catch (e) {
+    try { localStorage.removeItem(GOOD_KEY); localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = 0; return; } catch (e0) { } // the spare copy goes first
     // v3.60: run tracks share the same storage. Drop the oldest maps (the run summaries stay) before giving up.
     try {
       const all = loadTracks(), keys = Object.keys(all).sort();
@@ -93,7 +119,7 @@ function toast(msg, ms = 2600) {
   setTimeout(() => t.remove(), ms);
 }
 
-let modalEl = null;
+let modalEl = null, sheetFrom = null; // sheetFrom: what had the focus before the sheet
 // v4.17: a question on the finish screen. Closing its sheet with a swipe, a tap outside or Back also continues;
 // before, the finish screen stayed up with dead buttons.
 let afterSheet = null;
@@ -103,15 +129,18 @@ function finishStep(fn) {
   return afterSheet = run;
 }
 function modal(html, onMount) {
+  if (!modalEl) sheetFrom = document.activeElement;
   closeModal(true);
   $$('.modal-bg.closing').forEach(x => x.remove());
   modalEl = document.createElement('div');
   document.documentElement.classList.add('sheet-open'); // the page behind a sheet stays put
   modalEl.className = 'modal-bg';
-  modalEl.innerHTML = `<div class="modal">${html}</div>`;
+  modalEl.innerHTML = `<div class="modal" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
+  const box = modalEl.firstChild, head = box.querySelector('h2, h3'); if (head) box.setAttribute('aria-label', head.textContent);
   modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
   document.body.appendChild(modalEl);
   sheetSwipe(modalEl);
+  box.focus({ preventScroll: true }); // screen readers start inside the sheet
   if (onMount) onMount(modalEl);
   return modalEl;
 }
@@ -152,11 +181,14 @@ function sheetSwipe(bg) {
 // Closing slides the sheet down before it leaves. A sheet replaced by another one goes at once,
 // so two sheets never stack. modalEl is cleared right away: the app treats the sheet as gone.
 function closeModal(instant) {
+  instant = instant === true; // used directly as a click handler too
   if (!modalEl) return;
   const el = modalEl; modalEl = null;
   if (afterSheet) setTimeout(() => { if (afterSheet && !modalEl) afterSheet(); }, 350); // the next sheet, if any, opens before that
   document.documentElement.classList.remove('sheet-open');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.addEventListener('click', e => { e.stopImmediatePropagation(); e.preventDefault(); }, true); // a second tap on a leaving sheet does nothing
+  if (!instant && sheetFrom && sheetFrom.isConnected && sheetFrom.matches('button, summary, [tabindex]')) sheetFrom.focus({ preventScroll: true }); // not a text field: that would open the keyboard
   if (instant || reduce) { el.remove(); return; }
   el.classList.add('closing');
   setTimeout(() => el.remove(), 240);
@@ -202,7 +234,13 @@ function confetti() {
 }
 
 // ---------- derived data ----------
-function didOn(k) { return S.sessions.some(s => s.date === k); }
+// The streak asks this for every day since the start, so the dates are kept in a set until the list changes.
+let didSet = null, didSrc = null, didN = -1, didLast = null;
+function didOn(k) {
+  const a = S.sessions, l = a[a.length - 1];
+  if (didSrc !== a || didN !== a.length || didLast !== l) { didSet = new Set(a.map(s => s.date)); didSrc = a; didN = a.length; didLast = l; }
+  return didSet.has(k);
+}
 function trainDays() { return new Set(S.sessions.map(s => s.date)).size; }
 // The schedule that was in effect on a given date, so editing days never rewrites the past.
 function schedFor(d) {
@@ -223,6 +261,12 @@ function recordSchedChange() {
 function ST() { const s = S.streak || (S.streak = {}); s.freezes = s.freezes || 0; s.cover = s.cover || []; s.hit = s.hit || []; return s; }
 const covered = k => !!(S.streak && S.streak.cover && S.streak.cover.includes(k));
 const STREAK_GOALS = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365];
+// the next 3 streak goals; past 365 they go on in hundreds
+function nextStreakGoals(chain) {
+  const out = STREAK_GOALS.filter(g => g > chain).slice(0, 3);
+  for (let g = Math.max(400, (Math.floor(chain / 100) + 1) * 100); out.length < 3; g += 100) out.push(g);
+  return out;
+}
 // walks the days like the chain does; onBreak(k, chain) may save the day (returns true)
 function chainWalk(onBreak) {
   let chain = 0, consec = 0, best = 0, lost = 0, lostK = null;
@@ -273,8 +317,7 @@ const NOBAR_NOTE = 'בלי מוט: שולחן אוכל כבד ויציב. לבד
 function bestPush() { return S.tests.reduce((m, t) => Math.max(m, t.push), 0); }
 // v3.66: the actual day of the next strength test: 14 days after the last one, on the first strength day from then.
 function nextTestDay() {
-  const t = S.tests[S.tests.length - 1], now = new Date();
-  const due = t ? addDays(parseDk(t.date), 14) : now, from = due > now ? due : now;
+  const now = new Date(), from = addDays(now, Math.max(0, testDaysLeft())); // the same rule as the "test today" card
   for (let i = 0; i < 14; i++) {
     const x = addDays(from, i);
     if (S.profile.sched[x.getDay()] !== 'S') continue;
@@ -471,9 +514,11 @@ function render() {
   $$('button', tabsEl).forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   // same tab re-render (a toggle, a save) keeps the scroll position; only a new tab starts at the top
   const keepY = tab === lastTab ? window.scrollY : 0;
-  ({ home: renderHome, progress: renderProgress, library: renderLibrary, settings: renderSettings })[tab]();
-  if (tab === 'progress') wireHabitCheck();
-  if (tab === 'settings') wireParq();
+  try {
+    ({ home: renderHome, progress: renderProgress, library: renderLibrary, settings: renderSettings })[tab]();
+    if (tab === 'progress') wireHabitCheck();
+    if (tab === 'settings') wireParq();
+  } catch (e) { renderFailed(e); return; }
   // v3.94: heading outline without a skipped level. On tabs with no h2, card titles are announced as level 2
   if (!$('#app h2')) $$('#app h3').forEach(h => h.setAttribute('aria-level', '2'));
   window.scrollTo(0, keepY);
@@ -486,6 +531,17 @@ function render() {
     countUp(appEl, 800);
   }
   rewardMoments();
+}
+
+// v4.18: a screen that fails to draw says so and leaves a way out, instead of staying empty.
+let renderBroke = null;
+function renderFailed(e) {
+  renderBroke = e; console.error(e);
+  appEl.innerHTML = `<div class="wrap"><div class="card mt" id="broke"><h2>המסך הזה לא נפתח</h2><p>הנתונים שלך שמורים. אפשר לעבור למסך אחר למטה, לנסות שוב, או לשלוח לעצמך גיבוי.</p>
+    <button class="btn primary" id="bAgain">לנסות שוב</button><button class="btn" id="bSave">ייצוא גיבוי</button>
+    <p class="small muted" dir="ltr">${esc(e && e.message)}</p></div></div>`;
+  $('#bAgain').onclick = () => { renderBroke = null; render(); };
+  $('#bSave').onclick = exportBackup;
 }
 
 // Reward motion, played once per real event: today's day gets its check, the streak number bumps when it grew.
@@ -528,7 +584,7 @@ function renderOnboarding() {
       </ul>
     </div>
     <div class="banner small">אם יש כאב ביד או בגב, כדאי לבדוק אצל רופא או פיזיותרפיסט. התוכנית מותאמת ל-pelvic tilt קדמי (הנפוץ). כדאי לוודא אצל פיזיותרפיסט שזה המצב שלך.</div>
-    <button class="btn primary" id="next">בוא נתחיל</button>`;
+    <button class="btn primary" id="next">בוא נתחיל</button><button class="btn ghost" id="obRes">כבר התאמנתי כאן: שחזור מגיבוי</button>`;
   } else if (ob === 1) {
     h = `${obSteps()}<h2>למה זה חשוב לך?</h2>
     <p>מוטיבציה פנימית מחזיקה הרבה יותר זמן ממוטיבציה של "צריך". נציג לך את זה בימים הקשים.</p>
@@ -620,14 +676,16 @@ function wireOnboarding() {
     $('#whenC').oninput = e => { if (e.target.value.trim()) { p.when = e.target.value.trim(); $$('[data-when]').forEach(x => x.classList.remove('on')); } upd2(); };
     $('#whereC').oninput = e => { if (e.target.value.trim()) { p.where = e.target.value.trim(); $$('[data-where]').forEach(x => x.classList.remove('on')); } upd2(); };
     upd2();
-    next.onclick = () => { const [h, m] = ($('#rtime').value || '16:30').split(':').map(Number); p.remind.h = h; p.remind.m = m; save(); native('requestNotifications'); ob++; renderOnboarding(); };
+    next.onclick = () => { const [h, m] = (/^\d{1,2}:\d{2}/.test($('#rtime').value) ? $('#rtime').value : '16:30').split(':').map(Number); p.remind.h = h; p.remind.m = m; save(); native('requestNotifications'); ob++; renderOnboarding(); };
   }
   if (ob === 5) {
     const b = $('#hold'), fill = $('.fill', b);
     let timer = null, t0 = 0;
     const start = e => { e.preventDefault(); t0 = performance.now(); vib(20); (function f(now) { const k = Math.min(1, (now - t0) / 2000); fill.style.transform = `scaleX(${k})`; if (k >= 1) { done(); return; } timer = requestAnimationFrame(f); })(t0); };
     const stop = () => { cancelAnimationFrame(timer); fill.style.transform = 'scaleX(0)'; };
+    let ended = false;
     const done = () => {
+      if (ended) return; ended = true;
       vib(200); beep(660, 120); setTimeout(() => beep(990, 200), 130);
       S.onboarded = true; S.profile.start = dk(); S.schedHist = [{ from: dk(), sched: S.profile.sched.slice() }]; save(); syncReminder(); confetti();
       tab = 'home'; render();
@@ -635,8 +693,10 @@ function wireOnboarding() {
     };
     b.addEventListener('pointerdown', start);
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('click', e => { if (e.detail === 0 || performance.now() - t0 > 3000) done(); }); // keyboard and screen readers cannot hold
   }
   if (ob === 0) next.onclick = () => { ob++; renderOnboarding(); };
+  if ($('#obRes')) $('#obRes').onclick = restoreSheet;
 }
 
 // ---------- home ----------
@@ -687,7 +747,7 @@ function tipIdx() {
 function streakGoalHtml(ci) {
   const st = ST();
   if (!st.goal) {
-    const opts = STREAK_GOALS.filter(g => g > ci.chain).slice(0, 3);
+    const opts = nextStreakGoals(ci.chain);
     return `<div class="hr"></div><div class="sgoal"><div class="small"><b style="color:var(--text)">🎯 יעד רצף:</b> לכמה ימי אימון ברצף אתה מתחייב? מגיעים ליעד ומקבלים 🧊 הקפאה, ששומרת על הרצף ביום רע.</div>
       <div class="cio wrapit mt">${opts.map(g => `<button class="chip" data-sgoal="${g}">${g} ימים</button>`).join('')}</div></div>`;
   }
@@ -699,8 +759,8 @@ function streakGoalHtml(ci) {
 // v3.69: freeze used, a broken streak that can be won back, or one that is being won back
 function streakBanner(ci) {
   const st = ST(), dm = k => `${DAYNAMES[parseDk(k).getDay()]} ${parseDk(k).getDate()}/${parseDk(k).getMonth() + 1}`;
-  if (st.won) return `<div class="banner good"><b>🔁 החזרת את הרצף!</b> ${st.won} הימים חזרו, והרצף ממשיך מהם.</div>`;
-  if (st.saved) return `<div class="banner good"><b>🧊 הקפאה שמרה על הרצף</b> ביום ${dm(st.saved)}. ${st.freezes ? `נשארו ${st.freezes}.` : 'אין יותר הקפאות: את הבאה מרוויחים ביעד הרצף הבא.'}</div>`;
+  if (st.won) return `<div class="banner good" id="stOnce"><b>🔁 החזרת את הרצף!</b> ${st.won} הימים חזרו, והרצף ממשיך מהם.</div>`;
+  if (st.saved) return `<div class="banner good" id="stOnce"><b>🧊 הקפאה שמרה על הרצף</b> ביום ${dm(st.saved)}. ${st.freezes ? `נשארו ${st.freezes}.` : 'אין יותר הקפאות: את הבאה מרוויחים ביעד הרצף הבא.'}</div>`;
   if (st.earn) return `<div class="banner"><b>🔁 מחזירים את הרצף של ${st.earn.lost}:</b> ${st.earn.done || 0} מתוך 2 אימונים, עד יום ${dm(st.earn.until)}.</div>`;
   if (ci.lost >= 3 && ci.chain < ci.lost && ci.lostK && daysBetween(parseDk(ci.lostK), new Date()) <= 3 && st.no !== ci.lostK)
     return `<div class="banner"><b>💔 הרצף של ${ci.lost} נשבר.</b> אפשר להחזיר אותו: 2 אימונים ב-5 הימים הקרובים, והימים שפוספסו לא ייחשבו.
@@ -709,8 +769,8 @@ function streakBanner(ci) {
 }
 function wireStreak(ci) {
   const st = ST();
-  // one-time messages are shown once
-  if (st.won || st.saved) { st.won = null; st.saved = null; save(); }
+  // one-time messages are shown once, and only count as shown when they were on the screen
+  if ($('#stOnce')) { if (st.won) st.won = null; else st.saved = null; save(); }
   $$('[data-sgoal]').forEach(b => b.onclick = () => { st.goal = +b.dataset.sgoal; save(); render(); toast(`🎯 התחייבת ל-${st.goal} ימי אימון ברצף.`, 2600); });
   if ($('#earnYes')) $('#earnYes').onclick = () => { st.earn = { k: ci.lostK, lost: ci.lost, from: dk(), until: dk(addDays(new Date(), 4)), done: 0 }; save(); render(); toast('2 אימונים ב-5 ימים, והרצף חוזר.', 2600); };
   if ($('#earnNo')) $('#earnNo').onclick = () => { st.no = ci.lostK; save(); render(); };
@@ -718,7 +778,7 @@ function wireStreak(ci) {
   if (st.goal && ci.chain >= st.goal) {
     const g = st.goal; st.hit.push({ g, d: dk() }); if (!st.freezes) st.since = dk(); st.freezes = Math.min(2, st.freezes + 1); st.goal = 0; save();
     setTimeout(() => {
-      const opts = STREAK_GOALS.filter(x => x > ci.chain).slice(0, 3);
+      const opts = nextStreakGoals(ci.chain);
       modal(`<div class="center"><div style="font-size:52px">🎯</div><h2>הגעת ליעד: ${g} ימי אימון ברצף!</h2><p>קיבלת <b>🧊 הקפאה</b>. אם יום אחד לא תצליח להתאמן, והרצף היה נשבר, היא תשמור עליו לבד. אפשר להחזיק עד 2.</p></div>
         <h3>היעד הבא?</h3><div class="cio wrapit">${opts.map(x => `<button class="chip" data-ng="${x}">${x} ימים</button>`).join('')}</div><button class="btn ghost mt" id="ngLater">אחר כך</button>`, m => {
         $$('[data-ng]', m).forEach(b => b.onclick = () => { st.goal = +b.dataset.ng; save(); render(); toast(`🎯 היעד הבא: ${st.goal} ימים.`, 2400); });
@@ -836,7 +896,7 @@ function renderHome() {
       ${tl > 0 ? `<p class="small mt">מבדק הבא ${testWhenTxt()}</p>` : ''}
       <details class="more habitfold"><summary>${dayIdx > 66 ? '🧠 עברת 66 יום: ההרגל בנוי' : `בניית הרגל: יום ${dayIdx} מתוך 66`}</summary>
       <p class="small">הרגל נהיה אוטומטי אחרי כ-66 יום בממוצע. מה שבונה אותו זה שהטריגר קורה כמעט כל יום: אימון או עוגן של 2 דקות.</p>${habitGrid()}
-      <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span></div></details></div>
+      <div class="legend small muted"><span><i class="f"></i>אימון</span><span><i class="a"></i>עוגן</span><span><i class="r"></i>מנוחה</span><span><i class="p"></i>פספוס</span><span><i class="x"></i>מוצדק / הקפאה</span></div></details></div>
     ${weightDrop() ? `<div class="banner small">המשקל ירד מ-${weightDrop().from} ל-${weightDrop().to} ק״ג בחודש האחרון. ירידה מהירה עם הרבה אימונים יכולה להיות סימן שאתה לא אוכל מספיק, וזה פוגע בגדילה, בעצמות ובהתקדמות (RED-S). כדאי לאכול יותר, ואם זה ממשיך, לדבר עם רופא.</div>` : ''}
     ${weekSummaryCard()}
     ${injured && type !== '-' && !doneToday && activeInjuries().length === 1 ? '' : injuryCard(shownInj)}
@@ -861,7 +921,7 @@ function renderHome() {
   if ($('#acuteOk')) $('#acuteOk').onclick = () => { injNow.filter(acutePhase).map(a => injuries().find(i => i.id === a.id) || a).forEach(y => { y.acuteOk = dk(); y.stageAt = dk(); }); save(); render(); toast('מעולה. מהיום: שלב 1, תנועה עדינה בלי כאב.', 3000); };
   if ($('#acuteNo')) $('#acuteNo').onclick = () => { injNow.filter(acutePhase).map(a => injuries().find(i => i.id === a.id) || a).forEach(y => { y.checked = dk(); }); save(); render(); toast(daysAgo(injNow.find(acutePhase).d) >= 5 ? 'כבר כמה ימים וזה לא יורד. כדאי להראות לרופא.' : 'ממשיכים במנוחה. נשאל שוב מחר.', 3500); };
   if ($('#injStr')) $('#injStr').onclick = () => preStart('strength');
-  if ($('#bkNow')) $('#bkNow').onclick = () => { exportBackup(); render(); };
+  if ($('#bkNow')) $('#bkNow').onclick = exportBackup;
   if ($('#bkLater')) $('#bkLater').onclick = () => { S.flags.backupSnooze = dk(); save(); render(); };
   if ($('#fbPlayed')) $('#fbPlayed').onclick = togglePlayed;
   if ($('#testChip')) $('#testChip').onclick = testInfoModal;
@@ -906,10 +966,88 @@ function logOtherWorkout(pre) {
 }
 // ---------- backup ----------
 // Data lives only on the phone. Export shares a text copy (WhatsApp to yourself, Drive, email).
-function exportBackup() {
-  const txt = JSON.stringify(Object.assign({}, S, { _tracks: loadTracks() }));
-  S.flags.lastBackup = dk(); save();
-  if (native('share', txt) === null && !window.Android) { modal(`<h3>גיבוי</h3><textarea style="min-height:200px">${esc(txt)}</textarea><button class="btn mt" id="ok">סגור</button>`, m => $('#ok', m).onclick = closeModal); }
+// v4.18: the text is compressed. As plain JSON one 5 km map was ~28,000 characters: WhatsApp cuts a message at
+// 65,536, and a very long text cannot be shared at all, so a runner's backup was broken without anyone knowing.
+// Everything except old maps always goes in; the newest maps fill the space that is left.
+const BK_TAG = 'CHOZER2:', BK_MAX = 60000;
+async function gzText(str) {
+  const b = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let o = ''; for (let i = 0; i < b.length; i += 8192) o += String.fromCharCode(...b.subarray(i, i + 8192));
+  return btoa(o);
+}
+async function ungzText(b64) {
+  const raw = atob(b64), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+// a map as columns of differences: neighbours are close, so this shrinks far better than rows
+function packTrack(t) { return Array.from({ length: 7 }, (_, j) => { let last = 0; return t.map(q => { const v = q[j]; if (v == null) return null; const d = v - last; last = v; return d; }); }); }
+function unpackTrack(c) { const last = c.map(() => 0); return c[0].map((_, i) => c.map((col, j) => col[i] == null ? null : (last[j] += col[i]))); }
+async function buildBackup() {
+  const st = Object.assign({}, S); delete st.active;
+  const all = loadTracks(), ids = Object.keys(all).sort().reverse(), zip = typeof CompressionStream === 'function';
+  const make = async n => {
+    const some = ids.slice(0, n);
+    if (!zip) return JSON.stringify(Object.assign({}, st, { _tracks: Object.fromEntries(some.map(k => [k, all[k]])) }));
+    return BK_TAG + await gzText(JSON.stringify(Object.assign({}, st, { _packed: Object.fromEntries(some.map(k => [k, packTrack(all[k])])) })));
+  };
+  let txt = await make(ids.length), n = ids.length;
+  if (txt.length > BK_MAX) { // the most maps that still fit
+    let lo = 0, hi = ids.length; txt = await make(0); n = 0;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1, t = await make(mid); if (t.length <= BK_MAX) { lo = n = mid; txt = t; } else hi = mid; }
+  }
+  return { txt, maps: n, left: ids.length - n };
+}
+// Reads the new text, and the plain JSON of older versions. An old text that was cut in the middle of the maps
+// still holds everything else, because the maps came last.
+async function readBackup(input) {
+  const s = String(input).trim(), m = /CHOZER2:([A-Za-z0-9+/=\s]+)/.exec(s);
+  let d, cut = false;
+  if (m) { d = JSON.parse(await ungzText(m[1].replace(/\s+/g, ''))); const p = d._packed || {}; delete d._packed; d._tracks = Object.fromEntries(Object.keys(p).map(k => [k, unpackTrack(p[k])])); }
+  else { const j = s.slice(Math.max(0, s.indexOf('{'))); try { d = JSON.parse(j); } catch (e) { const at = j.lastIndexOf(',"_tracks":'); if (at < 0) throw e; d = JSON.parse(j.slice(0, at) + '}'); cut = true; } }
+  if (!d || typeof d !== 'object' || !d.v) throw new Error('not a backup');
+  // every field the app knows must keep its type (array stays array, object stays object)
+  const def = JSON.parse(JSON.stringify(S));
+  for (const k in d) if (k !== '_tracks' && k in def && def[k] !== null && d[k] !== null && (Array.isArray(def[k]) !== Array.isArray(d[k]) || typeof def[k] !== typeof d[k])) throw new Error('field ' + k);
+  if (!Array.isArray(d.sessions)) throw new Error('no sessions');
+  const tr = d._tracks; delete d._tracks; delete d.active;
+  return { d, tr: tr && typeof tr === 'object' && !Array.isArray(tr) ? tr : null, cut };
+}
+async function exportBackup() {
+  let b; try { b = await buildBackup(); } catch (e) { toast('הגיבוי לא נוצר. אפשר לנסות שוב.', 3500); return; }
+  const shell = !!(window.Android && Android.share);
+  if (shell) try { Android.share(b.txt); } catch (e) { toast('השיתוף לא נפתח. אפשר לנסות שוב.', 3500); return; }
+  const left = b.left ? `<p class="small">בפנים: כל האימונים, המבדקים וההגדרות, ומפות של ${b.maps} הריצות האחרונות. ${b.left === 1 ? 'מפה ישנה אחת לא נכנסה' : `${b.left} מפות ישנות לא נכנסו`}, כדי שהטקסט לא ייחתך בוואטסאפ. הזמן והמרחק של הריצות האלה כן בפנים.</p>` : '';
+  const done = () => { S.flags.lastBackup = dk(); S.flags.bk2 = true; save(); closeModal(); if (!renderBroke && !$('#ov')) render(); toast('הגיבוי נרשם'); };
+  // the phone does not tell the app whether the message was really sent, so the app asks
+  modal(shell ? `<h2>הגיבוי נשלח?</h2><p>זה טקסט אחד ארוך. כדי לשחזר, מעתיקים את כולו ומדביקים בהגדרות.</p>${left}
+    <button class="btn primary" id="bkY">כן, הוא שמור אצלי</button><button class="btn ghost" id="bkN">עוד לא</button>`
+    : `<h2>גיבוי</h2><p>מעתיקים את כל הטקסט ושומרים אותו במקום בטוח.</p>${left}<textarea id="bkT" readonly aria-label="טקסט הגיבוי" dir="ltr" style="min-height:160px">${esc(b.txt)}</textarea>
+    <button class="btn primary mt" id="bkY">שמרתי</button><button class="btn ghost" id="bkN">עוד לא</button>`, m => {
+    $('#bkY', m).onclick = done; $('#bkN', m).onclick = () => closeModal();
+  });
+}
+// Paste, look at what is inside, and only then replace.
+function restoreSheet() {
+  modal(`<h2>שחזור מגיבוי</h2><p>מדביקים כאן את כל טקסט הגיבוי, מההתחלה עד הסוף.</p><textarea id="impT" aria-label="טקסט הגיבוי" style="min-height:140px"></textarea><p class="small" id="impE" role="alert" style="color:var(--bad)"></p><button class="btn primary" id="doImp">המשך</button><button class="btn ghost" id="c">ביטול</button>`, m => {
+    $('#c', m).onclick = () => closeModal();
+    $('#doImp', m).onclick = async () => {
+      let r; const v = $('#impT', m).value;
+      if (!v.trim()) { $('#impE', m).textContent = 'עוד אין כאן טקסט.'; return; }
+      try { r = await readBackup(v); } catch (e) { $('#impE', m).textContent = 'הטקסט לא שלם או שהוא לא גיבוי של האפליקציה. צריך להעתיק את כולו, כולל הסוף. שום דבר לא השתנה.'; return; }
+      const cnt = l => l.length === 1 ? 'אימון אחד' : `${l.length} אימונים`, last = r.d.sessions.length ? r.d.sessions[r.d.sessions.length - 1].date.split('-').reverse().slice(0, 2).join('/') : '';
+      const maps = r.tr ? Object.keys(r.tr).length : 0;
+      modal(`<h2>להחליף את הנתונים?</h2><p>בגיבוי: <b>${cnt(r.d.sessions)}</b>${last ? `, האחרון ב-${last}` : ''}${maps ? `, ו${maps === 1 ? 'מפת ריצה אחת' : `-${maps} מפות ריצה`}` : ''}.${S.sessions.length ? ` בטלפון עכשיו: <b>${cnt(S.sessions)}</b>. מה שבטלפון יוחלף.` : ''}</p>${r.cut ? '<p class="small">הטקסט נחתך באמצע המפות. כל השאר שלם, אבל המפות לא ישוחזרו.</p>' : ''}
+        <button class="btn primary" id="impY">כן, להחליף</button><button class="btn ghost" id="impN">ביטול</button>`, m2 => {
+        $('#impN', m2).onclick = () => closeModal();
+        $('#impY', m2).onclick = () => {
+          try { localStorage.setItem(KEY, JSON.stringify(r.d)); } catch (e) { toast('אין מקום בטלפון, אז שום דבר לא השתנה.', 4000); return; }
+          let note = 'שוחזר בהצלחה';
+          if (r.tr) try { localStorage.setItem(TRACK_KEY, JSON.stringify(Object.assign(loadTracks(), r.tr))); } catch (e2) { note = 'שוחזר, אבל לא היה מקום למפות'; }
+          S = load(); C(); closeModal(true); renderBroke = null; tab = 'home'; syncReminder(); render(); toast(note, 3200);
+        };
+      });
+    };
+  });
 }
 function backupAge() {
   const n = daysBetween(parseDk(S.flags.lastBackup), new Date());
@@ -919,9 +1057,11 @@ function backupAge() {
 function backupBanner() {
   const last = S.flags.lastBackup, snooze = S.flags.backupSnooze;
   if (trainDays() < 5) return '';
-  if (last && daysBetween(parseDk(last), new Date()) < 30) return '';
+  // a backup from before 4.18 with a lot of maps in it was probably cut
+  const cut = last && !S.flags.bk2 && (localStorage.getItem(TRACK_KEY) || '').length > 45000;
+  if (last && !cut && daysBetween(parseDk(last), new Date()) < 30) return '';
   if (snooze && daysBetween(parseDk(snooze), new Date()) < 14) return '';
-  return `<div class="banner"><b>💾 ${last ? `הגיבוי האחרון היה ${backupAge()}.` : 'עוד לא גיבית.'}</b><br>כל ההתקדמות שמורה רק בטלפון. גיבוי לוקח 10 שניות: שולחים לעצמך את הקובץ בוואטסאפ או בדרייב.<div class="row mt" style="gap:8px"><button class="btn small" id="bkNow">לגבות עכשיו</button><button class="btn small ghost" id="bkLater">לא עכשיו</button></div></div>`;
+  return `<div class="banner"><b>💾 ${cut ? 'כדאי לגבות שוב.' : last ? `הגיבוי האחרון היה ${backupAge()}.` : 'עוד לא גיבית.'}</b><br>${cut ? 'הגיבוי הקודם כנראה נחתך, כי מפות הריצה היו ארוכות מדי להודעה. עכשיו הוא קצר ונשלח שלם.' : 'כל ההתקדמות שמורה רק בטלפון. גיבוי לוקח 10 שניות: שולחים לעצמך הודעה בוואטסאפ או שומרים בדרייב.'}<div class="row mt" style="gap:8px"><button class="btn small" id="bkNow">לגבות עכשיו</button><button class="btn small ghost" id="bkLater">לא עכשיו</button></div></div>`;
 }
 function weekStrip() {
   const today = new Date(), sun = addDays(today, -today.getDay());
@@ -940,8 +1080,8 @@ function habitGrid() {
   return `<div class="habit">${Array.from({ length: 66 }, (_, i) => {
     const k = dk(addDays(start, i));
     const d = addDays(start, i);
-    const c = didOn(k) ? 'f' : (S.anchors || []).includes(k) ? 'a' : i < n ? (isSched(d) ? 'p' : 'r') : '';
-    return `<i class="${c} ${i === n ? 't' : ''}" data-k="${k}" data-i="${i}" aria-label="יום ${i + 1}: ${{ f: 'אימון', a: 'עוגן', p: 'פספוס', r: 'מנוחה' }[c] || 'עוד לא הגיע'}${i === n ? ' (היום)' : ''}"></i>`;
+    const c = didOn(k) ? 'f' : (S.anchors || []).includes(k) ? 'a' : i < n ? (!isSched(d) ? 'r' : excused(k) || covered(k) ? 'x' : 'p') : '';
+    return `<i class="${c} ${i === n ? 't' : ''}" data-k="${k}" data-i="${i}" aria-label="יום ${i + 1}: ${{ f: 'אימון', a: 'עוגן', p: 'פספוס', r: 'מנוחה', x: 'לא נחשב פספוס' }[c] || 'עוד לא הגיע'}${i === n ? ' (היום)' : ''}"></i>`;
   }).join('')}</div>`;
 }
 
@@ -970,7 +1110,7 @@ function proteinG() { return Math.round((S.profile.weight || 60) * 1.6); }
 function easyHr() { const a = age(); return a == null ? null : Math.round((208 - 0.7 * a) * 0.75); }
 function personalTip(t) {
   if (t === '{SLEEP}') return `שינה של ${sleepNeed()} שעות בלילה בגילך נותנת יותר כוח ופחות פציעות (AASM).`;
-  if (t === '{PROTEIN}') return `חלבון: בערך ${proteinG()} גרם ביום לפי המשקל שלך (1.6 גרם לק״ג). הכי טוב בחלוקה ל-4 ארוחות של כ-${Math.round((S.profile.weight || 60) * 0.4)} גרם (Schoenfeld & Aragon 2018). ביצים, עוף, קטניות, מוצרי חלב.`;
+  if (t === '{PROTEIN}') return `חלבון: 1.6 גרם לק״ג גוף ביום${S.profile.weight ? `, אצלך בערך ${proteinG()} גרם` : `. במשקל 60 ק״ג זה בערך ${proteinG()} גרם`}. הכי טוב בחלוקה ל-4 ארוחות של כ-${Math.round((S.profile.weight || 60) * 0.4)} גרם (Schoenfeld & Aragon 2018). ביצים, עוף, קטניות, מוצרי חלב.`;
   return t;
 }
 // Body history: every change of weight or height in settings is kept with its date.
@@ -1272,7 +1412,7 @@ function preStart(kind, ci) {
   modal(`<h2>${title}</h2><p>${sub}</p>${rb ? runPreviewHtml(rb, { compact: true }) : ''}${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${p.bundle && ['strength', 'run', 'free', 'mini'].includes(kind) ? `<p class="small acc">🎧 עכשיו מותר: ${esc(p.bundle)}</p>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
-    ${kind === 'strength' ? `<div class="small muted mt">במה להתחיל? בחירה שלך משפרת ביצועים (Lewthwaite 2015)</div><div class="cio"><button class="chip ${S.settings.pushFirst ? '' : 'on'}" data-first="pull">משיכה</button><button class="chip ${S.settings.pushFirst ? 'on' : ''}" data-first="push">דחיפה</button></div>` : ''}
+    ${kind === 'strength' ? `<div class="small muted mt">במה להתחיל? בחירה שלך משפרת ביצועים (Lewthwaite 2015)</div><div class="cio mt mb"><button class="chip ${S.settings.pushFirst ? '' : 'on'}" data-first="pull">משיכה</button><button class="chip ${S.settings.pushFirst ? 'on' : ''}" data-first="push">דחיפה</button></div>` : ''}
     ${['strength', 'mini', 'test'].includes(kind) ? `<button class="chip ${hasBar() ? '' : 'on'}" id="nobar">${hasBar() ? '🚫 אין לי מוט מתח' : '✓ מצב בלי מוט (חתירה מתחת לשולחן)'}</button>` : ''}
     ${kind === 'fifa' ? '<p class="small">צריך: 20 מטר של שטח פתוח. בלי ציוד ובלי רצפה.</p>' : ''}
     ${kind === 'fifa' ? '' : kind === 'rehab' ? '<p class="small">צריך: מקום על הרצפה, קיר, מדרגה או ספסל נמוך, וכרית. כאב עולה במהלך התרגיל? עוצרים אותו בכפתור הכאב.</p>' : kind === 'anchor' ? '<p class="small">צריך: כיסא וכרית לברך.</p>' : kind !== 'run' && kind !== 'free' ? `<p class="small">צריך: ${hasBar() ? 'מוט מתח' : 'שולחן כבד ויציב'}, ${kind === 'test' ? '' : 'מקום על הרצפה, '}${kind === 'strength' ? 'קיר, ' : ''}${kind === 'test' ? 'וזהו.' : 'כרית לברך.'}</p>` : `<p class="small">נעלי ריצה טובות (חשוב עם פלטפוס). ה-GPS מקליט גם כשהמסך כבוי, וההנחיות מגיעות בקול, בצפצוף וברטט.</p>`}
@@ -1298,6 +1438,22 @@ function overlay() {
   if (!o) { o = document.createElement('div'); o.id = 'ov'; o.className = 'overlay'; document.body.appendChild(o); }
   return o;
 }
+// v4.18: a finished workout that was not saved yet. Back asks instead of dropping it.
+let finHold = null;
+function askLeaveUnsaved() {
+  const what = finHold;
+  modal(`<h2>${what === 'run' ? 'הריצה עוד לא נשמרה' : 'האימון עוד לא נשמר'}</h2><p>${what === 'run' ? 'לחיצה על "שמור ריצה" שומרת אותה.' : 'בוחרים איך היה, והוא נשמר.'}</p>
+    <button class="btn primary" id="stay">חזרה לשמירה</button><button class="btn ghost danger" id="drop">מחיקה בלי לשמור</button>`, m => {
+    $('#stay', m).onclick = () => closeModal();
+    $('#drop', m).onclick = () => { closeModal(); if (what === 'run') clearPendingRun(); closeOverlay(); };
+  });
+}
+// Sessions stay in date order also when one is saved to an earlier day. Returns its place.
+function addSession(x) {
+  const a = S.sessions, late = a.length && a[a.length - 1].date > x.date;
+  a.push(x); if (late) a.sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0);
+  return a.indexOf(x);
+}
 function stopTimer() { if (W && W.int) { clearInterval(W.int); W.int = null; } }
 function closeOverlay() {
   if (typeof G !== 'undefined' && G) { clearInterval(G.int); G = null; }
@@ -1305,37 +1461,41 @@ function closeOverlay() {
   const o = $('#ov'); if (o) o.remove();
   stopTimer();
   if (R && R.int) clearInterval(R.int);
-  W = null; R = null;
+  W = null; R = null; finHold = null;
   S.active = null; save();
   native('keepScreenOn', false);
   render();
 }
 // Save the in-progress workout/run so a phone call or Android killing the app loses nothing.
 function persistActive(fin, partial) {
-  if (W) S.active = { type: 'w', kind: W.kind, items: W.items, i: W.i, t0: W.t0, log: W.log, test: W.test, skipped: W.skipped, hist: W.hist, noProg: !!W.noProg, fin: !!fin, partial: !!partial, at: Date.now() };
-  else if (R) S.active = { type: 'r', title: R.title, kind: R.kind, week: R.week, runType: R.type, plan: R.plan, phases: R.phases, i: R.i, left: R.paused ? R.left : R.end - Date.now(), t0: R.t0, skippedRun: R.skippedRun, skipAll: R.skipAll || 0, noProg: !!R.noProg, eliteType: R.eliteType, fin: !!fin, partial: !!partial, at: Date.now() };
+  if (W) S.active = { type: 'w', kind: W.kind, items: W.items, i: W.i, t0: W.t0, day: W.day, hour: W.hour, log: W.log, test: W.test, skipped: W.skipped, hist: W.hist, noProg: !!W.noProg, fin: !!fin, partial: !!partial, at: Date.now() };
+  else if (R) S.active = { type: 'r', title: R.title, kind: R.kind, week: R.week, runType: R.type, plan: R.plan, phases: R.phases, i: R.i, left: R.paused ? R.left : R.end - Date.now(), t0: R.t0, day: R.day, skippedRun: R.skippedRun, skipAll: R.skipAll || 0, noProg: !!R.noProg, eliteType: R.eliteType, fin: !!fin, partial: !!partial, at: Date.now() };
   save();
 }
 function offerResume() {
   const a = S.active;
   if (!a) return;
-  if (Date.now() - a.at > 12 * 3600 * 1000) { S.active = null; save(); return; }
   if (a.type === 'g') return; // GPS runs: handled by resumeGpsRun / recoverRunPrompt
+  const hrs = (Date.now() - a.at) / 3600000, some = a.type === 'r' ? a.i > 0 : a.kind !== 'test' && Object.values(a.log || {}).some(x => x.length);
+  if (hrs > 72 || (hrs > 12 && !some)) { S.active = null; save(); return; }
+  const day = a.day || dk(new Date(a.t0)), old = day !== dk();
   const what = a.type === 'r' ? 'ריצה' : ({ strength: 'אימון כוח', mini: 'גרסת 5 דקות', test: 'מבדק', anchor: 'עוגן יומי', rehab: 'אימון שיקום', fifa: 'חימום לפני כדורגל' })[a.kind];
   const hasWork = a.type === 'r' ? a.i > 0 : Object.values(a.log || {}).some(x => x.length);
-  modal(`<h2>יש ${what} שלא הסתיים</h2><p>האפליקציה נסגרה באמצע. שום דבר לא אבד.</p>
-    <button class="btn primary" id="res">${a.fin ? 'לשמירת האימון' : 'להמשיך מאיפה שעצרתי'}</button>
+  modal(`<h2>יש ${what} ש${a.fin ? 'לא נשמר' : 'לא הסתיים'}</h2><p>${old ? `מיום ${DAYNAMES[parseDk(day).getDay()]}. הוא יישמר ליום הזה.` : a.fin ? 'נשאר רק לסמן איך היה.' : 'האפליקציה נסגרה באמצע. שום דבר לא אבד.'}</p>
+    ${hrs > 12 && !a.fin ? '' : `<button class="btn primary" id="res">${a.fin ? 'לשמירת האימון' : 'להמשיך מאיפה שעצרתי'}</button>`}
     ${hasWork && !a.fin && a.kind !== 'test' ? '<button class="btn" id="sv">לשמור את מה שעשיתי</button>' : ''}
     <button class="btn ghost danger" id="dr">למחוק אותו</button>`, m => {
-    $('#res', m).onclick = () => { closeModal(); restoreActive(a); if (a.fin) (a.type === 'r' ? finishRun(a.partial) : finishWorkout(a.partial)); else if (a.type === 'r') { renderRunPhase(); R.int = setInterval(runTick, 200); } else renderStep(); };
+    if ($('#res', m)) $('#res', m).onclick = () => { closeModal(); restoreActive(a); if (a.fin) (a.type === 'r' ? finishRun(a.partial) : finishWorkout(a.partial)); else if (a.type === 'r') { renderRunPhase(); R.int = setInterval(runTick, 200); } else renderStep(); };
     if ($('#sv', m)) $('#sv', m).onclick = () => { closeModal(); restoreActive(a); a.type === 'r' ? finishRun(true) : finishWorkout(true); };
     $('#dr', m).onclick = () => { closeModal(); S.active = null; save(); };
   });
 }
 function restoreActive(a) {
   native('keepScreenOn', true);
-  if (a.type === 'r') R = { title: a.title, kind: a.kind, week: a.week, type: a.runType, plan: a.plan, phases: a.phases, i: a.i, end: Date.now() + a.left, paused: true, left: a.left, t0: a.t0, int: null, lastBeep: null, skippedRun: a.skippedRun || 0, skipAll: a.skipAll || 0, noProg: !!a.noProg, eliteType: a.eliteType, lastSave: 0 };
-  else W = { kind: a.kind, items: a.items, steps: flatten(a.items), i: a.i, t0: a.t0, log: a.log || {}, test: a.test || {}, skipped: a.skipped || {}, hist: a.hist || [], int: null, mode: 'work', noProg: !!a.noProg };
+  // the hours the app was closed are not workout time; the workout stays on the day it started
+  const t0 = a.t0 + Math.max(0, Date.now() - a.at), day = a.day || dk(new Date(a.t0)), hour = a.hour != null ? a.hour : new Date(a.t0).getHours();
+  if (a.type === 'r') R = { title: a.title, kind: a.kind, week: a.week, type: a.runType, plan: a.plan, phases: a.phases, i: a.i, end: Date.now() + a.left, paused: true, left: a.left, t0, day, int: null, lastBeep: null, skippedRun: a.skippedRun || 0, skipAll: a.skipAll || 0, noProg: !!a.noProg, eliteType: a.eliteType, lastSave: 0 };
+  else W = { kind: a.kind, items: a.items, steps: flatten(a.items), i: a.i, t0, day, hour, log: a.log || {}, test: a.test || {}, skipped: a.skipped || {}, hist: a.hist || [], int: null, mode: 'work', noProg: !!a.noProg };
 }
 function flatten(items) {
   const st = [];
@@ -1348,7 +1508,7 @@ function flatten(items) {
 }
 function startWorkout(kind, pre, noProg) {
   const items = pre || (kind === 'fifa' ? buildFifa() : kind === 'rehab' ? buildRehab() : kind === 'anchor' ? buildAnchor() : kind === 'mini' ? buildMini() : kind === 'test' ? buildTest() : buildStrength());
-  W = { kind, items, steps: flatten(items), i: 0, t0: Date.now(), log: {}, test: {}, skipped: {}, hist: [], int: null, mode: 'work', noProg: !!noProg };
+  W = { kind, items, steps: flatten(items), i: 0, t0: Date.now(), day: dk(), hour: new Date().getHours(), log: {}, test: {}, skipped: {}, hist: [], int: null, mode: 'work', noProg: !!noProg };
   native('keepScreenOn', true);
   renderStep();
 }
@@ -1369,7 +1529,7 @@ function askQuit() {
     ${done > 0 && W.kind !== 'test' ? `<button class="btn" id="saveP">שמור מה שעשיתי וסיים</button>` : ''}
     <button class="btn ghost danger" id="drop">צא בלי לשמור</button>`, m => {
     $('#cont', m).onclick = closeModal;
-    if ($('#saveP', m)) $('#saveP', m).onclick = () => { closeModal(); finishWorkout(true); };
+    if ($('#saveP', m)) $('#saveP', m).onclick = () => { closeModal(); if (W && !W.done) finishWorkout(true); }; // the last timer may have ended behind the sheet
     $('#drop', m).onclick = () => { closeModal(); closeOverlay(); };
   });
 }
@@ -1498,6 +1658,7 @@ function startTimer(secs, el, onEnd) {
   W.int = id;
 }
 function completeSet(value, confirmed) {
+  if (!W || W.done || !W.steps[W.i]) return;
   const st0 = W.steps[W.i];
   if (st0.it.test && value === 0 && !confirmed) {
     modal(`<h3>0 חזרות?</h3><p>התוכנית תיבנה מחדש לפי המספר הזה. אם עשית 0, זה בסדר גמור: מתחילים ממתח שלילי.</p><button class="btn primary" id="y0">כן, 0</button><button class="btn ghost" id="n0">לא, אתקן</button>`, m => { $('#n0', m).onclick = closeModal; $('#y0', m).onclick = () => { closeModal(); completeSet(0, true); }; });
@@ -1547,7 +1708,7 @@ function askSkipExercise(it, ex) {
     <button class="btn primary" id="yes">כן, לדלג לתרגיל הבא</button><button class="btn ghost" id="no">ביטול</button>`, m => {
     $('#no', m).onclick = closeModal;
     $('#yes', m).onclick = () => {
-      closeModal(); stopTimer();
+      closeModal(); if (!W || !W.steps[W.i]) return; stopTimer();
       const cur = W.steps[W.i].ii;
       W.hist.push({ i: W.i, skipEx: it.ex });
       W.skipped[it.ex] = true;
@@ -1604,12 +1765,20 @@ function painModal(then) {
 function rateHtml(opts) {
   return `<h3 class="mt">איך היה?</h3><p class="small" style="margin:-4px 0 10px">לחיצה אחת שומרת. התשובה קובעת את היעדים של הפעם הבאה.</p><div id="rate">${opts.map(([k, t]) => `<button class="chip" data-r="${k}">${t}</button>`).join('')}</div>`;
 }
+// The chosen answer shows for a quarter second, then it is saved.
+function saveAnswer(el, go) {
+  setTimeout(() => {
+    if (!el.isConnected) return; // left with "delete without saving" in that quarter second: nothing to save
+    if ($('.modal #drop')) closeModal(true); // Back right after the answer: it is saved, so the question is moot
+    go();
+  }, 250);
+}
 function wireRate(onSave) {
   let done = false;
   $$('#rate .chip').forEach(c => c.onclick = () => {
     if (done) return; done = true;
     $$('#rate .chip').forEach(x => x.classList.toggle('on', x === c)); vib(30);
-    setTimeout(() => onSave(c.dataset.r), 250);
+    saveAnswer(c, () => onSave(c.dataset.r));
   });
 }
 // The reward lands the moment the workout ends, not after a form.
@@ -1652,13 +1821,16 @@ function nextWorkoutLine() {
   return '';
 }
 // XP: full value once per day; extra sessions the same day give a small bonus (no farming).
-function sessionXp(base, partial, kind) {
-  const today = S.sessions.filter(s => s.date === dk());
+function sessionXp(base, partial, kind, day) {
+  const today = S.sessions.filter(s => s.date === (day || dk()));
   if (today.some(s => s.type === kind) || (kind === 'mini' && today.length)) return 5;
   return partial ? Math.max(8, Math.round(base / 2)) : base;
 }
 function finishWorkout(partial) {
+  if (!W) return;
   stopTimer();
+  // everything skipped: nothing to save, and it must not count as a training day
+  if (W.kind !== 'test' && !setsDone()) { closeOverlay(); toast('לא נעשה אף סט, אז לא נרשם אימון.', 3500); return; }
   W.done = true;
   const mains = W.items.filter(i => i.sec === 'עיקרי').length;
   const skippedMain = W.items.filter(i => i.sec === 'עיקרי' && W.skipped[i.ex]).length;
@@ -1671,16 +1843,17 @@ function finishWorkout(partial) {
   if (W.kind === 'test') { finishTest(mins); return; }
   if (W.kind === 'anchor') { finishAnchor(); return; }
   if (W.kind === 'fifa') { finishFifa(); return; }
-  const gains = partial ? [] : strengthGains(), fbList = W.kind === 'rehab' ? [] : fbExercises(W.items);
+  finHold = 'workout';
+  const gains = partial ? [] : strengthGains(), fbList = W.kind === 'rehab' ? [] : fbExercises(fbDone(W.items));
   finishFx(!partial);
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <div class="fin-ico">${partial ? '👍' : '💪'}</div>
-    <h1>${partial ? 'שמרת אימון חלקי' : 'סיימת!'}</h1>
-    <p>${forcedPartial ? 'דילגת על חצי מהתרגילים או יותר, אז זה נשמר כחלקי. עדיין הרבה יותר מאפס.' : partial ? 'חלקי זה הרבה יותר מאפס. ככה בונים הרגל.' : W.kind === 'mini' ? 'גם מינון קטן, סט אחד לתרגיל, שומר על הכוח במשך שבועות (Spiering 2021).' : 'עוד הצבעה לאדם שאתה רוצה להיות.'}</p>
+    <h1>${partial ? 'אימון חלקי' : 'סיימת!'}</h1>
+    <p>${forcedPartial ? 'דילגת על חצי מהתרגילים או יותר, אז זה נשמר כחלקי. עדיין הרבה יותר מאפס.' : partial ? 'חלקי זה הרבה יותר מאפס. ככה בונים הרגל. נשאר לסמן איך היה, והוא נשמר.' : W.kind === 'mini' ? 'גם מינון קטן, סט אחד לתרגיל, שומר על הכוח במשך שבועות (Spiering 2021).' : 'עוד הצבעה לאדם שאתה רוצה להיות.'}</p>
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div><div class="stat"><b>${sets}</b><span>סטים</span></div></div>
     ${W.asym && Object.keys(W.asym).length ? `<div class="card" style="text-align:start"><h3>⚖ פער בין הצדדים</h3><ul class="cues">${Object.entries(W.asym).map(([ex, a]) => `<li>${esc(EX[ex].name)}: ימין ${a.r}, שמאל ${a.l}. באימון הבא מתחילים בצד ה${a.r < a.l ? 'ימני' : 'שמאלי'} (החלש), והצד החזק עושה אותו מספר.</li>`).join('')}</ul><p class="small">פער של יותר מ-15% בין הצדדים קשור לביצועים נמוכים יותר ולסיכון פציעה (Bishop 2018). מתחילים בצד החלש כשהוא רענן.</p></div>` : ''}
     ${gains.length ? `<div class="card gain"><h3>📈 יותר מהפעם הקודמת</h3><ul class="cues">${gains.map(g => `<li>${g}</li>`).join('')}</ul></div>` : ''}
-    ${fbList.length ? exFeedbackHtml(W.items) + '<button class="btn primary mt" id="fbSave">שמור ✓</button>' : W.kind === 'rehab' ? rehabPainHtml() : rateHtml([['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']])}
+    ${fbList.length ? exFeedbackHtml(fbDone(W.items)) + '<button class="btn primary mt" id="fbSave">שמור ✓</button>' : W.kind === 'rehab' ? rehabPainHtml() : rateHtml([['easy', 'קל מדי'], ['ok', 'בדיוק'], ['hard', 'קשה מדי'], ['pain', 'כואב'], ['bored', 'משעמם']])}
   </div>`;
   const saveAll = rating => {
     let pv = null;
@@ -1688,15 +1861,15 @@ function finishWorkout(partial) {
     const pat = W.kind === 'strength' && !partial ? perfPattern(W.log) : null;
     const ch = processExFeedback(W.fb);
     const ci = chainInfo(), prevBest = ci.best;
-    const comeback = ci.consec >= 1 && !didOn(dk());
+    const day = W.day || dk(), comeback = ci.consec >= 1 && !didOn(day);
     const ups = (W.kind === 'strength' && !partial) ? applyProgress(rating) : [];
-    const xp = sessionXp(W.kind === 'mini' ? 12 : W.kind === 'rehab' ? 20 : 30, partial, W.kind) + (comeback ? 10 : 0);
+    const xp = sessionXp(W.kind === 'mini' ? 12 : W.kind === 'rehab' ? 20 : 30, partial, W.kind, day) + (comeback ? 10 : 0);
     if (comeback) S.flags.comeback = true;
     const wkg = {}; W.items.forEach(x => { if (x.kg) wkg[x.ex] = { kg: x.kg, reps: x.reps, sets: x.sets }; });
     if (W.items.some(x => x.amrap)) wkg.__amrap = 1;
-    S.sessions.push(Object.assign({ date: dk(), type: W.kind, mins, sets, rating, partial: !!partial, log: W.log, xp, hour: new Date(W.t0).getHours() }, wkg.__amrap ? { amrap: true } : {}, (delete wkg.__amrap, Object.keys(wkg).length ? { wkg } : {})));
+    addSession(Object.assign({ date: day, type: W.kind, mins, sets, rating, partial: !!partial, log: W.log, xp, hour: W.hour != null ? W.hour : new Date(W.t0).getHours() }, wkg.__amrap ? { amrap: true } : {}, (delete wkg.__amrap, Object.keys(wkg).length ? { wkg } : {})));
     S.xp += xp;
-    S.active = null;
+    S.active = null; finHold = null;
     const badges = checkBadges();
     save(); syncReminder();
     const fin0 = more => { save(); celebrate(xp, badges, ups, comeback, prevBest, { pain: rating === 'pain', changes: ch.concat(more || []) }); };
@@ -1721,8 +1894,8 @@ function finishWorkout(partial) {
 // The anchor keeps the daily cue alive on rest days. It is a habit day, not a workout:
 // it does not count toward the chain, workout count or progression.
 function finishAnchor() {
-  const k = dk(), first = !S.anchors.includes(k) && !didOn(k);
-  if (!S.anchors.includes(k)) S.anchors.push(k);
+  const k = W.day || dk(), first = !S.anchors.includes(k) && !didOn(k);
+  if (!S.anchors.includes(k)) { S.anchors.push(k); S.anchors.sort(); }
   if (first) S.xp += 3;
   S.active = null;
   save(); syncReminder();
@@ -1757,7 +1930,7 @@ function applyProgress(rating) {
     const done = W.log[it.ex] || [];
     if (done.length >= it.sets) {
       const avg = done.reduce((a, b) => a + b, 0) / done.length;
-      if (avg < it.reps * 0.8) { const nt = Math.max(1, Math.round(avg)); S.prog[it.ex] = { t: nt }; ups.push(`${EX[it.ex].name}: היעד הותאם ל-${nt}`); return; }
+      if (avg < it.reps * 0.8 && !it.kg) { const nt = Math.max(1, Math.round(avg)); S.prog[it.ex] = { t: nt }; ups.push(`${EX[it.ex].name}: היעד הותאם ל-${nt}`); return; }
     }
     const fbv = W.fb && W.fb[it.ex] ? W.fb[it.ex].v : 'ok', step = progStep(it.ex);
     // v3.70: every set 3+ reps above the target = the target is far below you. Jump to your weakest set, not +1.
@@ -1813,8 +1986,8 @@ function finishTest(mins) {
   const prev = S.tests.filter(t => !t.initial).slice(-1)[0] || S.tests.slice(-1)[0] || { pull: 0, push: 0 };
   const pb = bestPull(), qb = bestPush();
   const t = W.test.row != null && W.test.pull == null
-    ? { date: dk(), pull: lastTest().pull, push: W.test.push || 0, row: W.test.row, noBar: true }
-    : { date: dk(), pull: W.test.pull || 0, push: W.test.push || 0 };
+    ? { date: W.day || dk(), pull: lastTest().pull, push: W.test.push || 0, row: W.test.row, noBar: true }
+    : { date: W.day || dk(), pull: W.test.pull || 0, push: W.test.push || 0 };
   const record = t.pull > pb || t.push > qb || (t.noBar && t.row > bestRow());
   S.tests.push(t);
   if (t.noBar && t.row > 0) S.prog.tablerow = { t: Math.max(3, Math.round(t.row * 0.7)) };
@@ -1827,7 +2000,7 @@ function finishTest(mins) {
     S.prog[ex] = { t: Math.max(1, cur < f ? Math.min(f, cur + 2) : Math.min(cur, cap)) };
   });
   let xp = 30; if (record) { xp += 25; S.flags.record = true; }
-  S.sessions.push({ date: dk(), type: 'test', mins, sets: 2, rating: 'ok', log: {}, xp, test: t });
+  addSession({ date: t.date, type: 'test', mins, sets: 2, rating: 'ok', log: {}, xp, test: t });
   S.xp += xp;
   S.active = null;
   const badges = checkBadges();
@@ -1849,7 +2022,7 @@ function finishTest(mins) {
 let R = null;
 function startRun(prebuilt) {
   const b = prebuilt || buildRun();
-  R = { ...b, i: 0, end: Date.now() + b.phases[0].s * 1000, paused: false, left: 0, t0: Date.now(), int: null, lastBeep: null, skippedRun: 0, skipAll: 0, lastSave: 0 };
+  R = { ...b, i: 0, end: Date.now() + b.phases[0].s * 1000, paused: false, left: 0, t0: Date.now(), day: dk(), int: null, lastBeep: null, skippedRun: 0, skipAll: 0, lastSave: 0 };
   native('keepScreenOn', true);
   renderRunPhase();
   R.int = setInterval(runTick, 200);
@@ -1921,13 +2094,15 @@ function askQuitRun() {
     ${ranMin >= 3 ? `<button class="btn" id="saveP">שמור וסיים</button>` : ''}
     <button class="btn ghost danger" id="drop">צא בלי לשמור</button>`, m => {
     $('#cont', m).onclick = closeModal;
-    if ($('#saveP', m)) $('#saveP', m).onclick = () => { closeModal(); clearInterval(R.int); R.int = null; finishRun(true); };
+    if ($('#saveP', m)) $('#saveP', m).onclick = () => { closeModal(); if (R && !R.done) finishRun(true); };
     $('#drop', m).onclick = () => { closeModal(); closeOverlay(); };
   });
 }
 function finishRun(partial) {
+  if (!R) return;
   if (R.int) { clearInterval(R.int); R.int = null; }
-  R.done = true;
+  if (runActiveSecs() < 60) { closeOverlay(); toast('כל הקטעים דולגו, אז לא נרשמה ריצה.', 3500); return; }
+  R.done = true; finHold = 'workout';
   const runTotal = R.phases.filter(p => p.k !== 'walk').reduce((s, p) => s + p.s, 0);
   const forcedPartial = !partial && R.skippedRun > runTotal * 0.3;
   partial = partial || forcedPartial;
@@ -1936,7 +2111,7 @@ function finishRun(partial) {
   const o = overlay();
   finishFx(!partial);
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
-    <div class="fin-ico">🏃</div><h1>${partial ? 'ריצה חלקית נשמרת' : 'סיימת ריצה!'}</h1>
+    <div class="fin-ico">🏃</div><h1>${partial ? 'ריצה חלקית' : 'סיימת ריצה!'}</h1>
     ${forcedPartial ? '<p>דילגת על חלק גדול מזמן הריצה, אז זה נשמר כחלקי ולא מקדם שלב. בפעם הבאה אפשר ללכת במקום לדלג, וזה כבר נחשב.</p>' : ''}
     <div class="stats mt"><div class="stat"><b>${mins}</b><span>דקות</span></div>${R.kind === 'plan' || !R.kind ? `<div class="stat"><b>${R.week}</b><span>רמה בריצה</span></div>` : ''}</div>
     ${rateHtml([['easy', 'קל'], ['ok', 'בדיוק'], ['hard', 'קשה מאוד'], ['pain', 'כאב']])}</div>`;
@@ -1960,28 +2135,29 @@ function runPlanProgress(partial, rating, week) {
 function finishRunSession({ partial, rating, gps, opts, mins }) {
   const rp0 = runPhase();
   const ci = chainInfo(), prevBest = ci.best;
-  const comeback = ci.consec >= 1 && !didOn(dk());
+  const day = gps ? dk(new Date(gps.start)) : (R && R.day) || dk(), comeback = ci.consec >= 1 && !didOn(day);
   const msg = opts.kind === 'plan' && !opts.noProg ? runPlanProgress(partial, rating, opts.week) : '';
-  if (gps && gps.tt) S.runTests.push({ date: dk(), dist: gps.tt.dist, time: gps.tt.time, id: gps.id });
-  const xp = sessionXp(25, partial, 'run') + (comeback ? 10 : 0);
+  if (gps && gps.tt) S.runTests.push({ date: day, dist: gps.tt.dist, time: gps.tt.time, id: gps.id });
+  const xp = sessionXp(25, partial, 'run', day) + (comeback ? 10 : 0);
   if (comeback) S.flags.comeback = true;
-  const sess = { date: dk(), type: 'run', mins: gps ? Math.max(1, Math.round(gps.elapsed / 60)) : mins, rating, partial: !!partial, week: opts.week, xp, runType: opts.eliteType || (gps ? opts.type : undefined) || (!gps && R ? R.type : undefined) };
+  const sess = { date: day, type: 'run', mins: gps ? Math.max(1, Math.round(gps.elapsed / 60)) : mins, rating, partial: !!partial, week: opts.week, xp, runType: opts.eliteType || (gps ? opts.type : undefined) || (!gps && R ? R.type : undefined) };
   if (gps) sess.gps = gps;
-  S.sessions.push(sess);
+  const at = addSession(sess);
   S.xp += xp;
-  S.active = null;
+  S.active = null; finHold = null;
   const up = eliteCheck();
   const badges = checkBadges();
-  save(); syncReminder();
+  save(); if (gps) clearPendingRun(); syncReminder();
   if (msg) toast(msg, 4000);
   const rp1 = runPhase();
-  const extra = { runIdx: gps ? S.sessions.length - 1 : null, elite: up, pain: rating === 'pain', changes: rp1 > rp0 ? [{ t: `🏃 ריצה: עלית לשלב ${rp1}`, why: RUN_PHASE_UP[rp1] }] : [] };
+  const extra = { runIdx: gps ? at : null, elite: up, pain: rating === 'pain', changes: rp1 > rp0 ? [{ t: `🏃 ריצה: עלית לשלב ${rp1}`, why: RUN_PHASE_UP[rp1] }] : [] };
   save();
   if (rating === 'pain' && !opts.painDone) { const go = finishStep(() => celebrate(xp, badges, [], comeback, prevBest, extra)); painPicker({}, p => { extra.changes = extra.changes.concat(recordPain(p, null)); save(); go(); }, () => go()); }
   else celebrate(xp, badges, [], comeback, prevBest, extra);
 }
 
 // ---------- progress ----------
+let histN = 25; // how many workouts the history shows
 function renderProgress() {
   const n = trainDays(), mins = S.sessions.reduce((s, x) => s + (x.mins || 0), 0), anchorsN = (S.anchors || []).length;
   const bp = Math.max(bestPull(), bestSetEver('pullup'));
@@ -1992,7 +2168,7 @@ function renderProgress() {
     <div class="stats mb"><div class="stat"><b>${n}</b><span>ימי אימון</span></div><div class="stat"><b>${anchorsN}</b><span>ימי עוגן</span></div>
       <div class="stat"><b>${bp}</b><span>שיא מתח</span></div><div class="stat"><b>${Math.max(bestPush(), bestSetEver('pushup'))}</b><span>שיא שכיבות</span></div></div>
     <p class="small center">${mins} דקות אימון בסך הכל</p>
-    <div class="card"><h3>מתח ושכיבות לאורך זמן</h3>${chart(tests)}<div class="row small mt"><span class="acc">● מתח</span><span style="color:var(--blue)">● שכיבות</span></div>${tests.length && tests[0].initial ? '<p class="small mt">הנקודה הראשונה היא ההערכה שלך מההתחלה, לא מבדק.</p>' : ''}</div>
+    <div class="card"><h3>מתח ושכיבות לאורך זמן</h3>${chart(tests)}<div class="row small mt"><span class="acc">● מתח</span><span style="color:var(--blue)">● שכיבות</span></div>${tests.length && tests.length <= 12 && tests[0].initial ? '<p class="small mt">הנקודה הראשונה היא ההערכה שלך מההתחלה, לא מבדק.</p>' : ''}</div>
     <div class="card"><h3>הדרך ל-30 מתח</h3><ul class="ladder">${MILESTONES.map(m => {
       const tp = testedPull(), got = tp >= m.n, est = !got && bp >= m.n, next = !got && !est && (MILESTONES.find(x => x.n > bp) || {}).n === m.n;
       return `<li class="${got ? 'got' : ''} ${next ? 'next' : ''}" data-ms="${m.n}"><span class="n">${m.n}</span><span>${esc(m.t)}${est ? ' <span class="small muted">(לפי ההערכה, המבדק יאשר)</span>' : ''}</span></li>`;
@@ -2004,11 +2180,12 @@ function renderProgress() {
     ${runCard()}
     ${runPhase() === 1 && (S.profile.sched.includes('R') || S.sessions.some(x => x.type === 'run')) ? `<div class="card"><h3>ריצה-הליכה</h3><p>רמה ${Math.min(S.run.week, RUN_PLAN.length)} מתוך ${RUN_PLAN.length}. ריצה שהרגישה בסדר מעלה רמה אחת, ריצה קלה מעלה שתיים. <span class="goal">המטרה: 20 דקות ריצה רצופה.</span></p><div class="bar"><i style="width:${(Math.min(S.run.week, RUN_PLAN.length) - 1) / (RUN_PLAN.length - 1) * 100}%"></i></div></div>` : ''}
     <div class="card"><h3>תגים</h3><div class="badges">${BADGES.map(b => `<div class="badge ${S.badges[b.id] ? 'got' : ''}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div></div>
-    <div class="card" id="histCard"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-25).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}</div>
+    <div class="card" id="histCard"><h3>היסטוריה</h3><p class="small">לחץ על אימון כדי לראות פרטים או למחוק אימון שנשמר בטעות.</p>${S.sessions.length ? S.sessions.map((s, idx) => [s, idx]).slice(-histN).reverse().map(([s, idx]) => `<button class="row sp hist" data-idx="${idx}" style="width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:start"><span>${s.gps ? '🛰️ ' + esc(s.gps.title || 'ריצה') : SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}${s.logged ? ' · נרשם ידנית' : ''}</span><span class="small muted">${s.date.split('-').reverse().join('/')} · ${s.gps ? fmtKm(s.gps.dist) + ' ק״מ · ' + fmtPace(s.gps.pace) : (s.mins || 0) + ' ד׳'} ‹</span></button>`).join('') : '<p>עוד אין אימונים. הראשון הוא הכי חשוב.</p>'}${S.sessions.length > histN ? `<button class="btn small ghost mt" id="histMore">עוד ${Math.min(50, S.sessions.length - histN)} אימונים</button>` : ''}</div>
     <button class="btn" id="testNow">📊 לעשות מבדק עכשיו</button>
   </div>`;
   wireProgressCoach();
   $('#testNow').onclick = () => preStart('test');
+  if ($('#histMore')) $('#histMore').onclick = () => { const y = scrollY; histN += 50; renderProgress(); scrollTo(0, y); };
   if ($('#rstats')) $('#rstats').onclick = runStatsPage;
   $$('.rlast').forEach(b => b.onclick = () => runDetail(+b.dataset.idx));
   $$('.hist').forEach(b => b.onclick = () => sessionDetail(+b.dataset.idx));
@@ -2251,8 +2428,8 @@ function runCard() {
     <p class="small mt">רצים שמחליפים בין 2 זוגות נעליים נפצעו ב-39% פחות (Malisoux 2015). זוג ישן ללא שימוש? אפשר לשלב.</p>
     <button class="btn mt" id="rstats">📈 סטטיסטיקות, שיאים וכושר</button></div>`;
 }
-const SESSION_NAME = { strength: '💪 כוח', run: '🏃 ריצה', mini: '🛟 5 דקות', test: '📊 מבדק', other: '⚽ ספורט אחר' };
-const RATE_NAME = { easy: 'קל', ok: 'בדיוק', hard: 'קשה', pain: 'כאב' };
+const SESSION_NAME = { strength: '💪 כוח', run: '🏃 ריצה', mini: '🛟 5 דקות', test: '📊 מבדק', other: '⚽ ספורט אחר', rehab: '🩹 שיקום', anchor: '⚓ עוגן', fifa: '⚽ חימום לכדורגל', walk: '🚶 הליכה' };
+const RATE_NAME = { easy: 'קל', ok: 'בדיוק', hard: 'קשה', pain: 'כאב', bored: 'משעמם' };
 function sessionDetail(idx) {
   const s = S.sessions[idx];
   if (!s) return;
@@ -2276,7 +2453,8 @@ function sessionDetail(idx) {
     });
   });
 }
-function chart(tests) {
+function chart(all) {
+  const tests = all.slice(-12); // more points than that run into each other
   if (tests.length < 2) return `<p class="small">הגרף יופיע אחרי המבדק הראשון${testDaysLeft() > 0 ? ` (בעוד ${testDaysLeft()} ימים)` : '. אפשר לעשות אותו כבר עכשיו.'}</p>`;
   const W_ = 300, H = 150, pd = 22;
   const maxV = Math.max(15, ...tests.map(t => Math.max(t.pull, t.push)));
@@ -2306,7 +2484,14 @@ function renderLibrary() {
       <ul class="chg mt">${PRINCIPLES.map(([t, s, src]) => `<li><b>${esc(t)}</b><span>${esc(s)}</span><span class="small muted">${esc(src)}</span></li>`).join('')}</ul></details>
     <p>לחץ על תרגיל להדגמה מונפשת, דגשים, טעויות נפוצות ווידאו ביוטיוב.</p>
     <div id="lib">${LIBRARY_ORDER.map(k => `<button class="lib-item" data-k="${k}"><div class="lib-thumb demo" data-thumb="${k}"></div><div class="grow"><b>${esc(EX[k].name)}</b><div class="small muted" style="margin-top:4px">${esc(EX[k].tag)}</div></div><span class="muted">‹</span></button>`).join('')}</div></div>`;
-  $$('[data-thumb]').forEach(el => new DemoAnim(el, el.dataset.thumb, { noLabel: true, still: true }));
+  // v4.18: the small pictures are drawn when they come near the screen; all of them at once held the tab back
+  const draw = el => new DemoAnim(el, el.dataset.thumb, { noLabel: true, still: true }), thumbs = $$('[data-thumb]');
+  if (!window.IntersectionObserver) thumbs.forEach(draw);
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); draw(e.target); } }), { rootMargin: '500px 0px' });
+    thumbs.forEach(el => io.observe(el));
+    cleanupView = () => io.disconnect();
+  }
   $$('.lib-item').forEach(b => b.onclick = () => exDetail(b.dataset.k));
 }
 function openYt(k) {
@@ -2370,7 +2555,7 @@ function renderSettings() {
       <p class="small">הקול משתמש במנוע הדיבור של הטלפון. אם אין בו עברית, יהיו צפצופים ורטט במקום. הגדרות הסוללה דואגות שההקלטה לא תיעצר כשהמסך כבוי.</p>
       <button class="btn small" id="batt">🔋 הגדרות סוללה</button>
     </div>
-    <div class="card"><h3>צלילים ורטט</h3>
+    <div class="card"><h3>תצוגה, צלילים ורטט</h3>
       <div class="row sp mb"><span>להציג הכל מההתחלה<br><small class="muted">בלי לחכות ל-${REVEAL_AT} אימונים: שלבי עילית, מבדקים, יעד רצף</small></span><button class="toggle ${S.flags.showAll ? 'on' : ''}" id="tAll" role="switch" aria-checked="${!!S.flags.showAll}" aria-label="להציג הכל"></button></div>
       <div class="row sp mb"><span>צפצופים בטיימר</span><button class="toggle ${S.settings.sound ? 'on' : ''}" id="tSnd" role="switch" aria-checked="${S.settings.sound}" aria-label="צפצופים"></button></div>
       <div class="row sp"><span>רטט</span><button class="toggle ${S.settings.vib ? 'on' : ''}" id="tVib" role="switch" aria-checked="${S.settings.vib}" aria-label="רטט"></button></div>
@@ -2401,9 +2586,11 @@ function renderSettings() {
   bind('#sWhere', v => p.where = v || p.where);
   bind('#sBundle', v => { p.bundle = v.trim().slice(0, 60); });
   bind('#sGib', v => { p.gibush = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; });
-  bind('#sBirth', v => { if (/^\d{4}-\d{2}-\d{2}$/.test(v)) p.birth = v; });
-  bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } });
-  bind('#sCm', v => { const n = parseInt(v, 10); if (n >= 120 && n <= 220) { p.height = n; recordBody(); } });
+  // a value out of range is said out loud and goes back to the last good one
+  const badVal = (id, val, msg) => { $(id).value = val; toast(msg, 3500); };
+  bind('#sBirth', v => { if (!v) { p.birth = null; return; } const y = /^\d{4}-\d{2}-\d{2}$/.test(v) ? daysBetween(parseDk(v), new Date()) / 365.25 : 0; if (y >= 8 && y <= 100) p.birth = v; else badVal('#sBirth', p.birth || '', 'תאריך הלידה לא נשמר: הגיל צריך להיות בין 8 ל-100.'); });
+  bind('#sKg', v => { const n = parseInt(v, 10); if (n >= 30 && n <= 150) { p.weight = n; recordBody(); } else badVal('#sKg', p.weight || 60, 'המשקל לא נשמר: צריך מספר בין 30 ל-150.'); });
+  bind('#sCm', v => { const n = parseInt(v, 10); if (n >= 120 && n <= 220) { p.height = n; recordBody(); } else if (v) badVal('#sCm', p.height || '', 'הגובה לא נשמר: צריך מספר בין 120 ל-220.'); });
   $$('[data-h]').forEach(b => b.onclick = () => { const k = b.dataset.h; S.health[k] = !S.health[k]; b.classList.toggle('on', S.health[k]); b.setAttribute('aria-checked', S.health[k]); save(); toast('התוכנית עודכנה'); });
   $('#tFb').onclick = () => { fb().on = !fbOn(); S.flags.fbIntro = true; save(); render(); toast(fbOn() ? 'התוכנית מותאמת לכדורגל' : 'מצב כדורגל כבוי'); };
   if ($('#fifaNow')) $('#fifaNow').onclick = () => preStart('fifa');
@@ -2414,7 +2601,7 @@ function renderSettings() {
   const refresh = () => { $('#sSched').innerHTML = schedEditor(); $('#schedSum').textContent = schedSummary(); wireSched($('#sSched'), () => { recordSchedChange(); save(); refresh(); syncReminder(); }); };
   refresh();
   $('#tRem').onclick = e => { r.on = !r.on; e.target.classList.toggle('on', r.on); e.target.setAttribute('aria-checked', r.on); save(); if (r.on) native('requestNotifications'); syncReminder(); toast(r.on ? 'תזכורות פעילות' : 'תזכורות כבויות'); };
-  $('#sTime').onchange = e => { const [h, m] = e.target.value.split(':').map(Number); r.h = h; r.m = m; save(); syncReminder(); toast(`תזכורת כל יום ב-${pad(h)}:${pad(m)} (אימון או עוגן)`); };
+  $('#sTime').onchange = e => { if (!/^\d{1,2}:\d{2}/.test(e.target.value)) { e.target.value = `${pad(r.h)}:${pad(r.m)}`; return; } const [h, m] = e.target.value.split(':').map(Number); r.h = h; r.m = m; save(); syncReminder(); toast(`תזכורת כל יום ב-${pad(h)}:${pad(m)} (אימון או עוגן)`); };
   $('#soundN').onclick = () => {
     if (!window.Android || !Android.openSoundSettings) { toast('בחירת צליל עובדת רק באפליקציה המותקנת'); return; }
     native('openSoundSettings');
@@ -2428,27 +2615,18 @@ function renderSettings() {
   $('#tAll').onclick = e => { S.flags.showAll = !S.flags.showAll; e.target.classList.toggle('on', S.flags.showAll); e.target.setAttribute('aria-checked', S.flags.showAll); save(); };
   $('#tSnd').onclick = e => { S.settings.sound = !S.settings.sound; e.target.classList.toggle('on', S.settings.sound); e.target.setAttribute('aria-checked', S.settings.sound); save(); beep(); };
   $('#tVib').onclick = e => { S.settings.vib = !S.settings.vib; e.target.classList.toggle('on', S.settings.vib); e.target.setAttribute('aria-checked', S.settings.vib); save(); vib(80); };
-  $('#exp').onclick = () => { exportBackup(); render(); };
-  $('#imp').onclick = () => modal(`<h3>שחזור מגיבוי</h3><p class="small">הדבק כאן את טקסט הגיבוי. הנתונים הנוכחיים יוחלפו.</p><textarea id="impT" style="min-height:160px"></textarea><button class="btn primary mt" id="doImp">שחזר</button><button class="btn ghost" id="c">ביטול</button>`, m => {
-    $('#c', m).onclick = closeModal;
-    $('#doImp', m).onclick = () => { try { const d = JSON.parse($('#impT', m).value); if (!d || typeof d !== 'object' || !d.v) throw 0;
-      // every field the app knows must keep its type (array stays array, object stays object)
-      const def = JSON.parse(JSON.stringify(S));
-      for (const k in d) if (k !== '_tracks' && k in def && def[k] !== null && d[k] !== null && (Array.isArray(def[k]) !== Array.isArray(d[k]) || typeof def[k] !== typeof d[k])) throw 0;
-      const tr = d._tracks; delete d._tracks;
-      localStorage.setItem(KEY, JSON.stringify(d));
-      if (tr && typeof tr === 'object' && !Array.isArray(tr)) try { localStorage.setItem(TRACK_KEY, JSON.stringify(Object.assign(loadTracks(), tr))); } catch (e2) { toast('המסלולים לא נשמרו: אין מקום בטלפון'); } S = load(); syncReminder(); toast('שוחזר בהצלחה'); render(); } catch (e) { toast('טקסט הגיבוי לא תקין'); } };
-  });
-  $('#reset').onclick = () => modal(`<h2>למחוק הכל?</h2><p>כל האימונים, המבדקים וההתקדמות יימחקו לצמיתות. אי אפשר לבטל.</p><button class="btn danger" id="yes">כן, למחוק הכל</button><button class="btn ghost" id="no">ביטול</button>`, m => {
+  $('#exp').onclick = exportBackup;
+  $('#imp').onclick = restoreSheet;
+  $('#reset').onclick = () => modal(`<h2>למחוק הכל?</h2><p>כל האימונים, המבדקים, מפות הריצה וההתקדמות יימחקו לצמיתות. אי אפשר לבטל.</p><button class="btn danger" id="yes">כן, למחוק הכל</button><button class="btn ghost" id="no">ביטול</button>`, m => {
     $('#no', m).onclick = closeModal;
-    $('#yes', m).onclick = () => { localStorage.removeItem(KEY); S = load(); ob = 0; tab = 'home'; native('setReminder', JSON.stringify({ on: false, h: 0, m: 0, days: [], msgs: [] })); render(); };
+    $('#yes', m).onclick = () => { [KEY, TRACK_KEY, PENDING_KEY, GOOD_KEY, BAD_KEY, 'chozer_seen'].forEach(k => localStorage.removeItem(k)); closeModal(); S = load(); ob = 0; tab = 'home'; native('setReminder', JSON.stringify({ on: false, h: 0, m: 0, days: [], msgs: [] })); render(); };
   });
 }
 
 // ---------- back button (Android) ----------
 window.onAndroidBack = function () {
   if (modalEl) { closeModal(); return true; }
-  if ($('#ov')) { if (G) askQuitGps(); else if ((W && !W.done) || (R && !R.done)) askQuit(); else closeOverlay(); return true; }
+  if ($('#ov')) { if (G) askQuitGps(); else if ((W && !W.done) || (R && !R.done)) askQuit(); else if (finHold) askLeaveUnsaved(); else closeOverlay(); return true; }
   if (!S.onboarded && ob > 0) { ob--; renderOnboarding(); return true; }
   if (S.onboarded && tab !== 'home') { setTab('home'); return true; }
   return false;
@@ -2490,15 +2668,17 @@ function whatsNew() {
 }
 
 // ---------- boot ----------
+keepGoodCopy();
+if (loadNote) setTimeout(() => toast(loadNote, 7000), 600);
 if (S.onboarded && (mergeSameInjuries() | ensureStages())) save();
 render();
-native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
+if (!renderBroke) native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
 if (S.onboarded) {
   // results reached before this version (or by logging) still unlock the next phase
   if (eliteCheck()) { save(); setTimeout(() => toast('🎖️ עלית לשלב ' + elitePhase() + ': ' + ELITE[elitePhase() - 1].name, 4000), 800); }
   syncReminder();
   if (S.active && S.active.type === 'g' && Trk.isActive()) resumeGpsRun();
-  else { if (!recoverRunPrompt() && S.active && S.active.type === 'g') { S.active = null; save(); } offerResume(); }
+  else { if (!pendingRunPrompt() && !recoverRunPrompt() && S.active && S.active.type === 'g') { S.active = null; save(); } if (!modalEl) offerResume(); }
 }
 setTimeout(whatsNew, 1200);
 

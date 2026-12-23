@@ -1,15 +1,15 @@
 {
- "v": "4.17",
- "code": 135,
+ "v": "4.18",
+ "code": 136,
  "shell": 2,
  "notes": [
-  "תיקוני שיקום: שאלות גם ביום מנוחה ואחרי אימון, כאב נפרד לכל פציעה, וסגירת חלון בסוף אימון כבר לא תוקעת את המסך"
+  "אימון לא הולך לאיבוד כשלוחצים חזרה בסוף. גיבוי קצר שלא נחתך בוואטסאפ, ושחזור גם בטלפון חדש. שבוע קל רק אחרי שאתה מאשר. ועוד עשרות תיקונים."
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "5c8142b0c9fe30d09a6d7fe4fe1f58abd8cc5cc2f780457c22ba30d87a71c1ea",
+  "app.js": "fc50f485ebd186126f2afc65b1fe523f0a917a76187e19b7bba82ae29cad4bbf",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "41caa0bddf16ee9d7d8b8b15843d389e763d13601576b0b2b4f01c54a172cd45",
+  "coach.js": "ca1b686492967ebbedb224777c0cf0b0605ac252d15ec25b9fb406a07c0f4134",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -19,15 +19,15 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
-  "icons.js": "56982f023870c5eb4eb34bc227861f84e8aceca24e3caf81dc1449fbf5250540",
+  "icons.js": "cf685b02d9c62dde39e0b5e0b25f7cc5de1b9e9a1cef0fe2d940f81a0fcc7da1",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "11ff43cc545dc9e6229ccfe5c6bad3fc855447f5f50d3bd0aca08662707600a5",
-  "injuries.js": "c509e3a9e7bfbf3c8910ba57713cc05719dcab46c6cfc2b8245b2778ca22fdc9",
+  "info.js": "3272915a9d1d2e6dca2378895003ed2876997f98df50de7521842ce4d32307eb",
+  "injuries.js": "7d06338113de123168925a28fead9e412faad662422ad137e2ee513c5847267b",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
-  "map.js": "f8938284d8b32e986739c91c89572108ee2f94813643468db73c4cacf68ce1cb",
-  "rehab.js": "991bb0ccb07e9bc82a8f2a08765f77d7812a39ed449fb052b9b7d800e062b89e",
-  "run.js": "b23173bed851c022012d0786073d1917686badfa906c46c4113eee193e4f898c",
-  "style.css": "63e6cb3ce7f8bfd3068e1ceccfec420254e47c2ad70707e31bc7e271bf91123b",
-  "version.js": "9db5ed2b223a8c356ad6606a60f21f36a5b02262f08e69c93d702896b0aa4c0e"
+  "map.js": "fce886aaed3a96f05114bc6ceda9dc6e1b1f54adf567c144763ffa6352cef829",
+  "rehab.js": "bee9fbc69701e4894ca51355bfeccafc11c368024cc532ec260669b825f1c386",
+  "run.js": "137e09c528b66f47565806e506e8ade056f539551f01eccec1764d53d7b86101",
+  "style.css": "8d22d07a4d2c1d7d4623139d066f8175fd62819ea4ce5725b889f31c88e593e5",
+  "version.js": "b4f1d301d20fd791fe4e8cdd23839c6a47fc6f9d10b166000343019cad607188"
  }
 }

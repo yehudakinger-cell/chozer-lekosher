@@ -78,7 +78,10 @@ class RunMap {
       if (ty < 0 || ty >= n) continue;
       const key = `${z}/${tx}/${ty}`; need.add(key);
       let im = this.imgs.get(key);
-      if (!im) { im = new Image(); im.className = 'rm-t'; im.draggable = false; im.onload = () => im.classList.add('in'); im.src = TILE_URL(z, ((tx % n) + n) % n, ty); this.tl.appendChild(im); this.imgs.set(key, im); }
+      if (!im) { im = new Image(); im.className = 'rm-t'; im.draggable = false; im.onload = () => im.classList.add('in');
+        // no network right now: ask for this tile again in 15 s, so the map fills in when the signal is back
+        im.onerror = () => { setTimeout(() => { if (this.imgs.get(key) !== im) return; im.remove(); this.imgs.delete(key); if (this.el.isConnected) this.draw(); }, 15000); };
+        im.src = TILE_URL(z, ((tx % n) + n) % n, ty); this.tl.appendChild(im); this.imgs.set(key, im); }
       im.style.transform = `translate(${Math.round(tx * TS - ox)}px,${Math.round(ty * TS - oy)}px)`;
     }
     this.imgs.forEach((im, k) => { if (!need.has(k)) { im.remove(); this.imgs.delete(k); } });

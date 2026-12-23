@@ -320,7 +320,7 @@ function wireRehabPain(onSave) {
     if (done) return;
     got[row.dataset.inj] = +c.dataset.r; vib(30);
     $$('.chip', row).forEach(x => x.classList.toggle('on', x === c));
-    if (Object.keys(got).length === rows.length) { done = true; setTimeout(() => onSave(got), 250); }
+    if (Object.keys(got).length === rows.length) { done = true; saveAnswer(c, () => onSave(got)); }
   }));
 }
 // Too much pain: one stage back is the advice, the choice stays yours.

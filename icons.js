@@ -2,6 +2,8 @@
 // The UI strings still carry emoji as shorthand; a DOM pass swaps each one for
 // its SVG icon (or drops it), so no emoji is ever rendered.
 const ICON_PATHS = {
+  bulb: 'M12 2a7 7 0 0 0-4.4 12.4c.8.7 1.2 1.4 1.3 2.1h6.2c.1-.7.5-1.4 1.3-2.1A7 7 0 0 0 12 2ZM9 18h6v1.4a1 1 0 0 1-1 1h-.6a1.5 1.5 0 0 1-2.8 0H10a1 1 0 0 1-1-1Z',
+  share: 'M8 5h11v11h-3v-5.8L7.1 19.1 4.9 16.9 13.8 8H8Z',
   snow: 'M10.9 21.5L10.9 2.5L13.1 2.5L13.1 21.5ZM19.7 17.7L3.2 8.2L4.3 6.3L20.8 15.8ZM20.8 8.2L4.3 17.7L3.2 15.8L19.7 6.3Z',
   trash: 'M9 2.5h6l1 2h4.5v2.5h-17v-2.5h4.5zM5.5 8.5h13l-1.2 13h-10.6z',
   search: 'M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM10 5.2a4.8 4.8 0 1 1 0 9.6a4.8 4.8 0 1 1 0-9.6zM15.2 17l1.8-1.8l5 5l-1.8 1.8z',
@@ -103,7 +105,9 @@ const EMOJI_IC = {
   '💚': 'heart', '🦵': 'pulse', '💬': 'chat', '🙌': 'pushup',
   // v3.73: every emoji the app uses has an icon (or is dropped)
   '🧊': 'snow', '🗑': 'trash', '🔎': 'search', '💾': 'save', '👑': 'crown', '💔': 'heartbreak', '🛡': 'shield', '🪶': 'calm', '✂': 'hourglass',
-  '📖': 'book', '📜': 'book', '🕐': 'clock', '🧭': 'map', '🐢': 'walk', '🐇': 'run', '📡': 'gps', '⚖': 'sliders'
+  '📖': 'book', '📜': 'book', '🕐': 'clock', '🧭': 'map', '🐢': 'walk', '🐇': 'run', '📡': 'gps', '⚖': 'sliders',
+  // v4.18: the hint bulb and the share arrow were still shown as emoji
+  '💡': 'bulb', '↗': 'share'
 };
 const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_IC).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 

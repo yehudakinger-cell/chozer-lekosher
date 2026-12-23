@@ -334,6 +334,7 @@ function reportInjury() {
 }
 function painNow(it) {
   painPicker({}, p => {
+    if (!W || !W.steps[W.i]) return;
     recordPain(p, it.ex);
     save();
     const blocked = new Set(area(p.area).ex.concat([it.ex]));
@@ -342,7 +343,7 @@ function painNow(it) {
     W.steps = W.steps.filter((s, idx) => idx < W.i || !(blocked.has(s.it.ex) || s.ii === cur));
     W.hist = [];
     stopTimer();
-    const next = () => { if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); };
+    const next = finishStep(() => { if (!W) return; if (W.i >= W.steps.length) finishWorkout(false); else renderStep(); }); // also when the sheet is closed with a swipe or Back
     modal(`<h2>עוצרים את התרגיל</h2><p>יצאו מהאימון של היום התרגילים שמעמיסים על ${esc(area(p.area).n)}.</p><button class="btn primary mt" id="pnOk">ממשיכים</button>`, m => { $('#pnOk', m).onclick = () => { closeModal(); next(); }; });
   });
 }
