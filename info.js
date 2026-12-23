@@ -29,16 +29,17 @@ function goTo(t, sel) {
 // today's workout, exactly as the big button on the home screen starts it
 function todayAct(noAnchor) {
   const k = dk(), t = S.profile.sched[new Date().getDay()];
-  if (didOn(k)) return null;
+  if (didOn(k) || restToday()) return null;
   if (t === '-') return noAnchor || (S.anchors || []).includes(k) ? null : ['⚓ עוגן של 2 דקות עכשיו', () => preStart('anchor')];
   return ['▶ להתחיל את האימון של היום', () => { if (inOverlay()) closeOverlay(); if (tab !== 'home') setTab('home'); const g = $('#go'); if (g) g.click(); else preStart(t === 'R' ? 'run' : 'strength'); }];
 }
 function miniAct() {
   const t = S.profile.sched[new Date().getDay()];
-  return t !== '-' && !didOn(dk()) ? ['🛟 אין כוח? גרסת 5 דקות', () => preStart('mini')] : null;
+  return t !== '-' && !didOn(dk()) && !restToday() ? ['🛟 אין כוח? גרסת 5 דקות', () => preStart('mini')] : null;
 }
 // the test: start it when it is today, otherwise say when
 function testActs() {
+  if (effortHold('test')) return ['🩺 למה אין מבדק עכשיו', testInfoModal];
   const n = nextTestDay();
   return n.days <= 0 && S.profile.sched[new Date().getDay()] === 'S' && !didOn(dk())
     ? ['▶ להתחיל מבדק עכשיו', () => preStart('test')]
@@ -135,6 +136,8 @@ function infoToday(tagText) {
     return infoSheet('היום: הושלם ✓', '<p>עשית את האימון של היום. מה שנשאר זה מנוחה: השרירים מתחזקים בזמן ההתאוששות, לא בזמן האימון.</p>',
       [ses.length ? sessionAct(ses[ses.length - 1], '🔎 מה עשית היום') : null, ['📈 ההתקדמות שלך', () => goTo('progress')]]);
   }
+  const rn = restToday();
+  if (rn) return infoSheet(esc(rn.t), `<p>${esc(rn.why)}</p>${infoList(['היום לא נחשב פספוס, והרצף לא נשבר.', rn.sick ? 'אחרי חום או מחלה בגוף, האימונים הראשונים קלים יותר.' : ''])}`, []);
   if (/מבדק/.test(tagText)) return infoSheet('היום: מבדק', `<p>מקסימום מתח ומקסימום שכיבות סמיכה, אחרי חימום קצר. בערך 10 דקות.</p>${infoList(['מבדק בא כל 14 יום, במקום אימון כוח.', 'לפי התוצאה התוכנית קובעת כמה חזרות לעשות בכל סט.', 'רק תוצאות של מבדק מעלות שלב.'])}`,
     [['▶ להתחיל מבדק', () => preStart('test')], ['📊 איך המבדק עובד', testInfoModal]]);
   if (/ריצה/.test(tagText)) {
@@ -272,7 +275,7 @@ function infoMilestone(n) {
   const m = MILESTONES.find(x => x.n === n); if (!m) return;
   const tp = testedPull(), bp = bestPull();
   const state = tp >= n ? `הגעת לזה במבדק ✓` : bp >= n ? 'לפי ההערכה מההתחלה כבר שם. המבדק הבא יאשר.' : `חסרים לך <b>${n - tp}</b> מתח.`;
-  const hit = tp >= n ? S.sessions.find(s => s.test && !s.test.noBar && s.test.pull >= n) : null;
+  const hit = tp >= n ? S.sessions.find(s => s.test && !s.test.noBar && !s.test.noPull && s.test.pull >= n) : null;
   infoSheet(`${n} מתח: ${esc(m.t)}`, infoList([state, `עכשיו במבדק: <b>${tp}</b>.${bestSetEver('pullup') > tp ? ` באימון: <b>${bestSetEver('pullup')}</b>.` : ''}`, tp < n ? `המבדק הבא: ${testWhenTxt()}.` : '']),
     hit ? [sessionAct(hit, '🔎 המבדק שבו הגעת לזה')] : [testActs()]);
 }

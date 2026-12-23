@@ -128,7 +128,7 @@ class RunMap {
   // Draws the track in over ~1.6 s, then a dot runs along it once.
   animateTrack(ms = 1600) {
     const g = this.svg.querySelector('.rm-trackg') || this.svg;
-    const lines = [...g.querySelectorAll('.rm-track')]; if (!lines.length) return;
+    const lines = [...g.querySelectorAll('.rm-track')]; if (!lines.length || !this.svg.isConnected || !this.svg.getClientRects().length) return; // the screen was left before the drawing started
     const lens = lines.map(l => l.getTotalLength()), total = lens.reduce((a, b) => a + b, 0) || 1;
     let acc = 0;
     lines.forEach((l, i) => {

@@ -1,15 +1,15 @@
 {
- "v": "4.19",
- "code": 137,
+ "v": "4.20",
+ "code": 138,
  "shell": 2,
  "notes": [
-  "בריצה: כפתור ההשהיה תמיד על המסך, השעון לא נשבר לשתי שורות, והחלפת מרחק או מסלול תופסת מיד."
+  "מבדק לא מתחיל כשיש חום, סימן אזהרה או תשובת כן בשאלון הבריאות. אפשר לדלג על חלק ממבדק בלי שיירשם 0. ביום מחלה מסך הבית מציע מנוחה ולא אימון. ההודעות באימון לא מסתירות את הכפתור הראשי"
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "4b131b7cdfa0afcc61254472f67e4dfbacdf5c7bbdc45b65fbe849659e654283",
+  "app.js": "1a8ad005d01fd7f22965b38aaa11caf76a057ded157a39097d42e74dae215fc5",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
-  "coach.js": "ca1b686492967ebbedb224777c0cf0b0605ac252d15ec25b9fb406a07c0f4134",
+  "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
   "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -21,13 +21,13 @@
   "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
   "icons.js": "cf685b02d9c62dde39e0b5e0b25f7cc5de1b9e9a1cef0fe2d940f81a0fcc7da1",
   "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
-  "info.js": "3272915a9d1d2e6dca2378895003ed2876997f98df50de7521842ce4d32307eb",
+  "info.js": "8ac1937f8b92b5d5338ceccb4e85d77491585f2e20c804804d4eb599cf82d54b",
   "injuries.js": "7d06338113de123168925a28fead9e412faad662422ad137e2ee513c5847267b",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
-  "map.js": "fce886aaed3a96f05114bc6ceda9dc6e1b1f54adf567c144763ffa6352cef829",
+  "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
   "rehab.js": "bee9fbc69701e4894ca51355bfeccafc11c368024cc532ec260669b825f1c386",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "084d7de0455c9932c7f9794e7177e0fc07f10fb8a1676f3187f225833c4a7121",
-  "version.js": "cc1e4295fd19250a9cddba0c8a531b6cf29dd03a06a9253bd79034e13fcb9804"
+  "style.css": "d0b1cc31ff5b5eeb0240127086878a033dcdf1ca88141eabd9707a87cbbd740e",
+  "version.js": "3ad01f67eb61a8286ea86c03b4d30137f93033ab0244a300603fb420de70ca9c"
  }
 }

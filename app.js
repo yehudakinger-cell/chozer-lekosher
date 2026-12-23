@@ -308,7 +308,7 @@ function checkEarnback() {
 function lastTest() { return S.tests[S.tests.length - 1] || { pull: 0, push: 0 }; }
 function bestPull() { return S.tests.reduce((m, t) => Math.max(m, t.pull), 0); }
 // Tests done without a bar carry the last pull-up number forward; only real pull-up tests count as tested.
-function testedPull() { return S.tests.filter(t => !t.initial && !t.noBar).reduce((m, t) => Math.max(m, t.pull), 0); }
+function testedPull() { return S.tests.filter(t => !t.initial && !t.noBar && !t.noPull).reduce((m, t) => Math.max(m, t.pull), 0); }
 // v3.71: the best set ever logged in a workout (goals show it next to the tested number)
 function bestSetEver(ex) { return S.sessions.reduce((m, s) => s.log && s.log[ex] && s.log[ex].length ? Math.max(m, ...s.log[ex]) : m, 0); }
 function hasBar() { return S.profile.bar !== false; }
@@ -326,8 +326,39 @@ function nextTestDay() {
   }
   return { d: from, days: daysBetween(now, from) };
 }
-function testWhenTxt() { const n = nextTestDay(); return n.days <= 0 ? 'היום' : n.days === 1 ? 'מחר' : `בעוד ${n.days} ימים`; }
+function testWhenTxt() { if (parqHold()) return 'אחרי אישור רופא'; const n = nextTestDay(); return n.days <= 0 ? 'היום' : n.days === 1 ? 'מחר' : `בעוד ${n.days} ימים`; }
+// v4.20: a test and the football warm-up have no check-in, so the health rules are asked here.
+// Before, a maximum test could start with a head injury, a fever or a "yes" in the health questionnaire.
+function parqHold() { return !!(S.parq && S.parq.yes && !S.parq.ok); }
+function effortHold(kind) {
+  const ci = defaultCI(), bl = blockReason(ci);
+  if (bl) return { t: bl.t, why: bl.why };
+  if (kind !== 'test') return null;
+  if (parqHold()) return { t: 'מבדק רק אחרי אישור רופא', why: 'ענית "כן" בשאלון הבריאות, ומבדק הוא מאמץ מקסימלי. אימונים רגילים ממשיכים, בלי סטים מקסימליים. אחרי בדיקה לוחצים בהגדרות "רופא אישר".', parq: true };
+  if (ci.body === 'sick' || afterIllness()) return { t: 'מבדק אחרי שמבריאים', why: 'אחרי מחלה התוצאה נמוכה מהאמיתית, והגוף עוד מתאושש. המבדק יחכה.' };
+  if (testHurt(ci).length === 2) return { t: 'מבדק אחרי שהפציעה עוברת', why: 'הפציעה שלך נמצאת באזור שעובד גם במשיכה וגם בשכיבות סמיכה. מקסימום על אזור פצוע מחמיר אותו. התוצאה הקודמת נשארת.' };
+  return null;
+}
+// the test exercises that load an area that hurts now
+function testHurt(ci) { return [hasBar() ? 'pullup' : 'tablerow', 'pushup'].filter(ex => ci.pains.some(p => area(p.area).ex.includes(ex))); }
+function holdSheet(h) {
+  modal(`<h2>${esc(h.t)}</h2><p>${esc(h.why)}</p><button class="btn primary" id="ok">הבנתי</button>${h.parq ? '<button class="btn ghost" id="hpq">לשאלון הבריאות</button>' : ''}`, m => {
+    $('#ok', m).onclick = closeModal;
+    if ($('#hpq', m)) $('#hpq', m).onclick = () => { closeModal(); openParq(); };
+  });
+}
+// the settings page is long: land on the questionnaire itself
+function openParq() { if (inOverlay()) closeOverlay(); setTab('settings'); const c = $('#parqCard'); if (c) c.scrollIntoView({ block: 'start' }); }
+// v4.20: today was already settled as a rest day (fever, a red flag, or "rest today" was chosen).
+// Before, the home screen kept offering the hard run right after saying "no training today".
+function restToday() {
+  if (didOn(dk())) return null;
+  const ci = defaultCI(), bl = blockReason(ci);
+  if (bl) return { t: ci.body === 'sick' ? 'יום מחלה: מנוחה מלאה' : bl.t, why: bl.why, sick: ci.body === 'sick', health: true };
+  return C().excused.includes(dk()) && S.profile.sched[new Date().getDay()] !== '-' ? { t: 'היום נחים', why: 'בחרת לנוח היום. זה לא נחשב פספוס, והרצף שלך בטוח.' } : null;
+}
 function testInfoModal() {
+  const h = effortHold('test'); if (h) { holdSheet(h); return; }
   const n = nextTestDay(), first = !S.tests.some(t => !t.initial);
   modal(`<h2>📊 המבדק הבא: ${testWhenTxt()}</h2>
     <p>ביום ${DAYNAMES[n.d.getDay()]}, ${n.d.getDate()}/${n.d.getMonth() + 1}, במקום אימון הכוח. כ-10 דקות: חימום, מקסימום ${hasBar() ? 'מתח' : 'חתירה מתחת לשולחן'} נקי, 3 דקות מנוחה, ומקסימום שכיבות סמיכה.</p>
@@ -387,7 +418,7 @@ const ELITE = [
   { n: 4, name: 'עילית', req: { pull: 15, push: 50, t2k: 510 }, goal: 'הכנה לגיבוש: 800 מ׳ מהירים, ספרינטים בעלייה, ריצות ארוכות, 4 סטים.' }
 ];
 const ELITE_GOAL = { pull: 30, push: 65, t2k: 450, t3k: 750 };
-function testedPush() { return S.tests.filter(t => !t.initial).reduce((m, t) => Math.max(m, t.push), 0); }
+function testedPush() { return S.tests.filter(t => !t.initial && !t.noPush).reduce((m, t) => Math.max(m, t.push), 0); }
 function bestRun(D) {
   let b = Infinity;
   (S.runTests || []).forEach(t => { if (t.dist === D) b = Math.min(b, t.time); });
@@ -483,7 +514,8 @@ function syncReminder() {
   const r = S.profile.remind;
   const days = S.profile.sched.map((x, i) => x !== '-' ? i : -1).filter(i => i >= 0);
   const name = S.profile.name ? S.profile.name + ', ' : '';
-  const last = S.sessions.reduce((m, s) => s.date > m ? s.date : m, '');
+  let last = S.sessions.reduce((m, s) => s.date > m ? s.date : m, '');
+  if (S.onboarded && restToday()) last = dk(); // no "time to train" on a sick day
   const lastAny = (S.anchors || []).reduce((m, a) => a > m ? a : m, last);
   // while injured: no "you missed yesterday", and the daily reminder asks how it feels instead of pushing
   const injs = activeInjuries().filter(x => !NOT_INJURY(x)), inj = injs[0];
@@ -823,8 +855,11 @@ function renderHome() {
   let askInj = null;
   if (hurt) { const h = injNow.filter(seriousInjury).sort((a, b) => rehabStage(a) - rehabStage(b))[0]; shownInj = h.id; }
   else if (shownInj == null) { askInj = injNow.find(x => rehabTrack(x) && stageAsks(x)) || null; if (askInj) shownInj = askInj.id; }
-  const testToday = tl <= 0 && type === 'S' && !doneToday && !injured;
-  if (doneToday && !testToday) {
+  const testToday = tl <= 0 && type === 'S' && !doneToday && !injured && !effortHold('test');
+  const restNow = !injured && restToday();
+  if (restNow) {
+    todayCard = `<span class="tag gray">היום · מנוחה</span><h2 class="mt">${esc(restNow.t)}</h2><p>${esc(restNow.why)}${restNow.sick ? ' מחר בודקים שוב איך מרגישים.' : ''}</p><button class="btn mt" id="restUndo">${restNow.health ? 'מרגיש אחרת? לעדכן' : 'בכל זאת להתאמן'}</button>`;
+  } else if (doneToday && !testToday) {
     let nx = null;
     for (let i = 1; i <= 7 && !nx; i++) { const d = addDays(today, i), t = p.sched[d.getDay()]; if (t !== '-') nx = { d, t, i }; }
     const when = nx ? (nx.i === 1 ? 'מחר' : `ביום ${DAYNAMES[nx.d.getDay()]}`) : '';
@@ -853,28 +888,28 @@ function renderHome() {
   // One clear, specific action: naming the exact workout raises follow-through more than a generic "start".
   const primaryLabel = testToday ? '▶ התחל מבדק' : restAnchor ? '⚓ עוגן יומי: 2 דקות' : type === 'R' ? (todayRun && todayRun.block ? '💪 מה עושים במקום' : todayRun && todayRun.rb.phases.every(p => p.k === 'walk') ? '▶ התחל הליכה' : '▶ התחל ריצה') : type === 'S' ? '▶ התחל אימון כוח' : 'אימון כוח בכל זאת';
   const whyLine = p.why || (p.whyChips[0] || '');
-  const showGo = !((doneToday && !testToday) || (type === '-' && anchorToday));
-  const testDue = tl <= 0 && !testToday && !injured;
+  const showGo = !restNow && !((doneToday && !testToday) || (type === '-' && anchorToday));
+  const testDue = tl <= 0 && !testToday && !injured && !restNow && !effortHold('test');
 
   appEl.innerHTML = `<div class="wrap">
     <div class="mb"><h1>היי${p.name ? ' ' + esc(p.name) : ''} 👋</h1>
-      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured || newbie() ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured ? '' : fbChip()}${injured || newbie() ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
-    ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero"><div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>${todayCard}
+      <div class="hchips"><span class="hchip${!doneToday && type !== '-' ? ' dim' : ''}" data-info="streak">🔥 רצף <b>${ci.chain}</b>${st.freezes ? ` · 🧊${st.freezes}` : ''}</span>${injured || newbie() ? '' : `<span class="hchip" data-info="phase">🎖️ שלב <b>${elitePhase()}</b>/4 · ${ELITE[elitePhase() - 1].name}</span>`}${injured || restNow ? '' : fbChip()}${injured || restNow || newbie() ? '' : `<button class="hchip" id="testChip">📊 מבדק ${testWhenTxt()}</button>`}<button class="hchip" onclick="reportInjury()">🩹 כואב לי</button></div></div>
+    ${hurt ? injHeroHtml(injNow) : `${injured && type !== '-' && !doneToday ? banner : ''}<div class="card hero">${restNow ? '' : `<div class="small muted mb">${esc(p.when)}, ${esc(p.where)}: ${type === '-' ? 'עוגן של 2 דקות.' : 'אני מתאמן.'}</div>`}${todayCard}
       ${showGo ? `<button class="btn primary mt" id="go">${primaryLabel}</button>` : ''}
-      ${!doneToday && type !== '-' && !testToday && !injured ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
+      ${!doneToday && type !== '-' && !testToday && !injured && !restNow ? '<button class="btn sub" id="mini">יום קשה? גרסת 5 דקות</button>' : ''}
       ${showGo && whyLine ? `<p class="whyline">זוכר למה? <b>"${esc(whyLine)}"</b></p>` : ''}
       ${testDue && !doneToday ? '<p class="small acc center" style="margin:10px 0 0">📊 הגיע זמן מבדק. הוא נמצא ב"עוד אפשרויות".</p>' : ''}
       <details class="more"><summary>עוד אפשרויות</summary>
-        ${doneToday ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
+        ${doneToday || restNow ? '' : `<div class="small muted">${type === '-' ? 'רוצה בכל זאת להתאמן?' : 'אימון אחר במקום:'}</div><div class="row wrapit mt" style="gap:8px"><button class="btn small" id="altS">💪 כוח</button><button class="btn small" id="altR">🏃 ריצה</button><button class="btn small" id="altF">🛰️ ריצה חופשית</button></div>`}
         ${testDue ? `<button class="btn mt" id="test">📊 מבדק: מתח + שכיבות</button>${hardYesterday() ? '<p class="small muted" style="margin:8px 0 0">אתמול היה אימון קשה. מבדק אחרי יום מנוחה נותן מספר מדויק יותר.</p>' : ''}` : ''}
-        ${fbOn() && !injured ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
+        ${fbOn() && !injured && !restNow ? '<button class="btn mt" id="altFifa">⚽ חימום לפני כדורגל (5 דקות)</button>' : ''}
         <button class="btn ghost mt" id="logOther">✍️ התאמנתי במקום אחר: לרשום אימון</button>
       </details>
     </div>`}
     ${askInj ? `<div class="card"><h3>🩹 שיקום</h3>${stageNextHtml(askInj)}</div>` : ''}
-    ${hintHtml({ type, injured, done: doneToday, test: testToday, freezes: st.freezes || 0 })}
+    ${restNow ? '' : hintHtml({ type, injured, done: doneToday, test: testToday, freezes: st.freezes || 0 })}
     ${modeBanner() /* a mode that is on (light week, extra set) always keeps its off button here, outside the queue */}
-    ${topBanners([
+    ${restNow ? topBanners([backupBanner()]) : topBanners([
       // order: things that ask you to act or have a way out first, general encouragement after
       loadBanner(), fatigueBanner(), injured ? '' : unlockBanner(),
       injured && type !== '-' && !doneToday ? '' : banner,
@@ -904,7 +939,7 @@ function renderHome() {
   </div>`;
   wireHints(); wireSuggest(); wireStale(); wireModes(); wireStreak(ci); wireCoping(); wireHard();
   if ($('#unlockOk')) $('#unlockOk').onclick = () => { S.flags.unlockSeen = 1; save(); render(); };
-  if ($('#parqGo')) $('#parqGo').onclick = () => setTab('settings');
+  if ($('#parqGo')) $('#parqGo').onclick = openParq;
   if ($('#parqLater')) $('#parqLater').onclick = () => { S.flags.parqAsk = dk(); save(); render(); };
   if ($('#wkOk')) $('#wkOk').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); render(); };
   if ($('#wkEdit')) $('#wkEdit').onclick = () => { S.flags.planWk = weekKey(new Date()); save(); setTab('settings'); };
@@ -929,6 +964,7 @@ function renderHome() {
   if ($('#strInfo')) $('#strInfo').onclick = () => strengthPreviewModal();
   if ($('#runEasy')) $('#runEasy').onclick = runLevelSheet;
   if ($('#tipNext')) $('#tipNext').onclick = () => { tipOff++; $('#tipT').textContent = personalTip(TIPS[tipIdx()]); };
+  if ($('#restUndo')) $('#restUndo').onclick = () => preStart(type === 'R' ? 'run' : 'strength');
   if ($('#altFifa')) $('#altFifa').onclick = () => preStart('fifa');
   if ($('#fbSkip')) $('#fbSkip').onclick = () => { S.flags.fbIntro = true; save(); render(); };
   if ($('#go')) $('#go').onclick = () => { preStart(testToday ? 'test' : restAnchor ? 'anchor' : type === 'R' ? 'run' : 'strength'); };
@@ -1393,6 +1429,7 @@ function warmUpPhases(phs) {
 // ---------- pre-start (2-minute rule + why) ----------
 function preStart(kind, ci) {
   if (kind === 'rehab' && rehabInjuries().length && rehabInjuries().every(acutePhase)) { acuteSheet(); return; }
+  if (kind === 'test' || kind === 'fifa') { const h = effortHold(kind); if (h) { holdSheet(h); return; } }
   const p = S.profile, useCI = ['strength', 'mini', 'run', 'free'].includes(kind); // v3.59: a free run asks too, so injuries count
   ci = ci || (useCI ? defaultCI() : null);
   const rb = kind === 'run' ? buildRun() : null;
@@ -1408,7 +1445,8 @@ function preStart(kind, ci) {
     test: 'עשה כמה שיותר חזרות נקיות. אף אחד לא רואה, וזה רק בשבילך.'
   }[kind];
   const why = p.why || p.whyChips.join(' · ');
-  const testWarn = kind !== 'test' ? '' : didOn(dk()) ? 'כבר התאמנת היום, אז התוצאה תהיה נמוכה מהאמיתית. עדיף מבדק ביום רענן.' : testDaysLeft() > 3 ? `המבדק הקודם היה לפני ${14 - testDaysLeft()} ימים. מבדק תכוף מדי לא מראה התקדמות, והתוכנית מתעדכנת לפיו.` : '';
+  const hurtT = kind === 'test' ? testHurt(defaultCI()) : [], legHurt = kind === 'fifa' ? activeInjuries().find(x => area(x.area).leg && rehabStage(x) < 4 && !NOT_INJURY(x)) : null;
+  const testWarn = legHurt ? `יש לך ${esc(painName(legHurt))}, בשלב ${rehabStage(legHurt)} בשיקום. כדורגל מתאים משלב 4. חימום לא מגן על רקמה שעוד לא החלימה.` : kind !== 'test' ? '' : hurtT.length ? `לפי הפציעה שלך, על ${EX[hurtT[0]].name} כדאי ללחוץ "דלג". התוצאה הקודמת תישאר.` : didOn(dk()) ? 'כבר התאמנת היום, אז התוצאה תהיה נמוכה מהאמיתית. עדיף מבדק ביום רענן.' : testDaysLeft() > 3 ? `המבדק הקודם היה לפני ${14 - testDaysLeft()} ימים. מבדק תכוף מדי לא מראה התקדמות, והתוכנית מתעדכנת לפיו.` : '';
   modal(`<h2>${title}</h2><p>${sub}</p>${rb ? runPreviewHtml(rb, { compact: true }) : ''}${testWarn ? `<div class="banner small">${testWarn}</div>` : ''}
     ${p.bundle && ['strength', 'run', 'free', 'mini'].includes(kind) ? `<p class="small acc">🎧 עכשיו מותר: ${esc(p.bundle)}</p>` : ''}
     ${why ? `<div class="card hero"><div class="small muted">זוכר למה?</div><p style="color:var(--text);margin:6px 0 0">${esc(why)}</p></div>` : ''}
@@ -1552,7 +1590,7 @@ function renderStep() {
   if (isTest) {
     const prev = it.test === 'pull' ? bestPull() : it.test === 'row' ? bestRow() : bestPush();
     const std = it.test === 'pull' ? 'נספר רק: מתלייה עם ידיים ישרות, עד סנטר מעל המוט, בלי נדנוד.' : it.test === 'push' ? 'נספר רק: גוף ישר, חזה עד גובה אגרוף מהרצפה, ויישור מלא של הידיים למעלה.' : '';
-    body = `<div class="banner good center">מקסימום חזרות נקיות. שיא קודם: <b>${prev}</b>${std ? `<br><span class="small">${std} ככה המבדקים ניתנים להשוואה.</span>` : ''}</div>
+    body = `<div class="banner good center">מקסימום חזרות נקיות. ${prev ? `שיא קודם: <b>${prev}</b>` : 'זו הפעם הראשונה: המספר הזה הוא נקודת הפתיחה שלך.'}${std ? `<br><span class="small">${std} ככה המבדקים ניתנים להשוואה.</span>` : ''}</div>
       ${counterHtml(0)}
       <p class="center small">לחץ + אחרי כל חזרה, או כוון את המספר בסוף.</p>
       <button class="btn primary" id="doneSet">✓ סיימתי: <span id="cvb">0 חזרות</span></button>`;
@@ -1586,12 +1624,12 @@ function renderStep() {
       <div class="center muted">${isTest ? 'מבדק' : `סט ${st.set} מתוך ${it.sets}`}${st.side ? ` · <b class="sidepill">${st.side === 'צד ימין' ? '① ימין' : '② שמאל'}</b> <span class="small">(ימין + שמאל = סט אחד)</span>` : ''}</div>
       ${body}
       ${it.note ? `<div class="banner small wnote">${esc(it.note)}</div>` : ''}
-      <div class="wtools">
+      <div class="wtools ${W.hist.length ? 'n6' : 'n5'}">
         <button id="easy"><i>🪶</i><span>קשה מדי?</span></button>
         <button id="more"><i>📖</i><span>הסבר</span></button>
         <button id="ytEx"><i>▶</i><span>סרטון</span></button>
         ${W.hist.length ? '<button id="undo"><i>↩</i><span>סט קודם</span></button>' : ''}
-        ${isTest ? '' : '<button id="skipEx"><i>⏭</i><span>דלג</span></button><button id="painEx"><i>🩹</i><span>כואב</span></button>'}
+        <button id="skipEx"><i>⏭</i><span>דלג</span></button><button id="painEx"><i>🩹</i><span>כואב</span></button>
       </div>
     </div>`;
   o.querySelector('.ov-body').classList.add('wk');
@@ -1661,7 +1699,7 @@ function completeSet(value, confirmed) {
   if (!W || W.done || !W.steps[W.i]) return;
   const st0 = W.steps[W.i];
   if (st0.it.test && value === 0 && !confirmed) {
-    modal(`<h3>0 חזרות?</h3><p>התוכנית תיבנה מחדש לפי המספר הזה. אם עשית 0, זה בסדר גמור: מתחילים ממתח שלילי.</p><button class="btn primary" id="y0">כן, 0</button><button class="btn ghost" id="n0">לא, אתקן</button>`, m => { $('#n0', m).onclick = closeModal; $('#y0', m).onclick = () => { closeModal(); completeSet(0, true); }; });
+    modal(`<h3>0 חזרות?</h3><p>התוכנית תיבנה מחדש לפי המספר הזה. ${st0.it.test === 'pull' ? 'אם ניסית ויצא 0, זה בסדר גמור: מתחילים ממתח שלילי.' : 'אם ניסית ויצא 0, זה בסדר גמור.'} לא ניסית היום? לוחצים "דלג" במסך המבדק והתוצאה הקודמת נשארת.</p><button class="btn primary" id="y0">ניסיתי, 0</button><button class="btn ghost" id="n0">לא, אתקן</button>`, m => { $('#n0', m).onclick = closeModal; $('#y0', m).onclick = () => { closeModal(); completeSet(0, true); }; });
     return;
   }
   stopTimer();
@@ -1704,8 +1742,8 @@ function undoLast() {
   renderStep();
 }
 function askSkipExercise(it, ex) {
-  modal(`<h3>לדלג על ${esc(ex.name)}?</h3><p>זה בסדר. אין מוט, כואב משהו, או פשוט לא היום. התרגיל הזה לא ייחשב להתקדמות היום.</p>
-    <button class="btn primary" id="yes">כן, לדלג לתרגיל הבא</button><button class="btn ghost" id="no">ביטול</button>`, m => {
+  modal(`<h3>לדלג על ${esc(ex.name)}?</h3><p>${it.test ? 'זה בסדר. החלק הזה לא נבדק היום, והתוצאה הקודמת שלך נשארת.' : 'זה בסדר. אין מוט, כואב משהו, או פשוט לא היום. התרגיל הזה לא ייחשב להתקדמות היום.'}</p>
+    <button class="btn primary" id="yes">כן, לדלג</button><button class="btn ghost" id="no">ביטול</button>`, m => {
     $('#no', m).onclick = closeModal;
     $('#yes', m).onclick = () => {
       closeModal(); if (!W || !W.steps[W.i]) return; stopTimer();
@@ -1985,11 +2023,14 @@ function celebrate(xp, badges, ups, comeback, prevBest, extra) {
 function finishTest(mins) {
   const prev = S.tests.filter(t => !t.initial).slice(-1)[0] || S.tests.slice(-1)[0] || { pull: 0, push: 0 };
   const pb = bestPull(), qb = bestPush();
-  const t = W.test.row != null && W.test.pull == null
-    ? { date: W.day || dk(), pull: lastTest().pull, push: W.test.push || 0, row: W.test.row, noBar: true }
-    : { date: W.day || dk(), pull: W.test.pull || 0, push: W.test.push || 0 };
-  const record = t.pull > pb || t.push > qb || (t.noBar && t.row > bestRow());
-  S.tests.push(t);
+  // v4.20: a part that was skipped (or taken out because of pain) is not a zero: the last result carries on, marked as not tested
+  const last = lastTest(), g = W.test, bar = !W.items.some(x => x.test === 'row'), didP = g.pull != null, didR = g.row != null, didQ = g.push != null;
+  if (!didP && !didR && !didQ) { closeOverlay(); toast('שום חלק מהמבדק לא נעשה, אז לא נשמר מבדק. התוצאות הקודמות נשארו.', 4500); return; }
+  const t = { date: W.day || dk(), pull: didP ? g.pull : last.pull, push: didQ ? g.push : last.push };
+  if (!bar) { t.noBar = true; if (didR) t.row = g.row; } else if (!didP) t.noPull = true;
+  if (!didQ) t.noPush = true;
+  const record = (didP && t.pull > pb) || (didQ && t.push > qb) || (didR && t.row > bestRow());
+  S.tests.push(t); S.tests.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); // a resumed test may belong to an earlier day
   if (t.noBar && t.row > 0) S.prog.tablerow = { t: Math.max(3, Math.round(t.row * 0.7)) };
   const eUp = eliteCheck();
   const fresh = pullTargets(), formula = { pullup: fresh.pullReps, pushup: fresh.pushReps, negative: fresh.negReps };
@@ -2000,7 +2041,7 @@ function finishTest(mins) {
     S.prog[ex] = { t: Math.max(1, cur < f ? Math.min(f, cur + 2) : Math.min(cur, cap)) };
   });
   let xp = 30; if (record) { xp += 25; S.flags.record = true; }
-  addSession({ date: t.date, type: 'test', mins, sets: 2, rating: 'ok', log: {}, xp, test: t });
+  addSession({ date: t.date, type: 'test', mins, sets: [didP, didR, didQ].filter(Boolean).length, rating: 'ok', log: {}, xp, test: t });
   S.xp += xp;
   S.active = null;
   const badges = checkBadges();
@@ -2010,7 +2051,8 @@ function finishTest(mins) {
   if (record) confetti();
   o.innerHTML = `<div class="ov-body center" style="padding-top:40px">
     <h1 class="${record ? 'prpop' : ''}">${record ? '🎉 שיא חדש!' : 'מבדק נשמר'}</h1>
-    <div class="stats mt">${t.noBar ? `<div class="stat"><b>${t.row}</b><span>חתירות${bestRow() > t.row ? '' : ' (שיא)'}</span></div>` : `<div class="stat"><b>${t.pull}</b><span>מתח ${d(t.pull, prev.pull)}</span></div>`}<div class="stat"><b>${t.push}</b><span>שכיבות ${d(t.push, prev.push)}</span></div></div>
+    <div class="stats mt">${[didR ? `<div class="stat"><b>${t.row}</b><span>חתירות${bestRow() > t.row ? '' : ' (שיא)'}</span></div>` : '', didP ? `<div class="stat"><b>${t.pull}</b><span>מתח ${d(t.pull, prev.pull)}</span></div>` : '', didQ ? `<div class="stat"><b>${t.push}</b><span>שכיבות ${d(t.push, prev.push)}</span></div>` : ''].join('')}</div>
+    ${(didP || didR) && didQ ? '' : `<p class="small">${didQ ? (bar ? 'המתח לא נבדק' : 'החתירות לא נבדקו') : 'השכיבות לא נבדקו'} היום. התוצאה הקודמת נשארת.</p>`}
     <p class="mt">${record ? 'זו ההוכחה שזה עובד.' : 'לא כל מבדק הוא שיא. עייפות, שינה ויום בבית ספר משפיעים. המגמה לאורך זמן היא מה שחשוב.'}</p>
     ${eUp ? `<div class="banner good">🎖️ עלית לשלב ${eUp}: ${ELITE[eUp - 1].name}! <span class="goal">${ELITE[eUp - 1].goal}</span></div>` : ''}<p class="small">התוכנית עודכנה לפי התוצאות. מבדק הבא בעוד 14 יום.</p>
     ${badges.length ? `<div class="badges">${badges.map((b, i) => `<div class="badge got newbadge" style="--bi:${i}"><span class="i">${b.i}</span>${esc(b.t)}</div>`).join('')}</div>` : ''}
@@ -2437,7 +2479,7 @@ function sessionDetail(idx) {
   const lines = s.log ? Object.entries(s.log).filter(([, v]) => v.length).map(([k, v]) => `<li>${esc(EX[k] ? EX[k].name : k)}: ${v.join(', ')}</li>`).join('') : '';
   modal(`<h2>${SESSION_NAME[s.type] || s.type}${s.partial ? ' (חלקי)' : ''}</h2>
     <p>${s.date.split('-').reverse().join('/')} · ${s.mins || 0} דקות${s.rating ? ' · הרגשה: ' + (RATE_NAME[s.rating] || s.rating) : ''}</p>
-    ${s.test ? `<p style="color:var(--text)">${s.test.noBar ? 'חתירות: ' + s.test.row : 'מתח: ' + s.test.pull} · שכיבות: ${s.test.push}</p>` : ''}
+    ${s.test ? `<p style="color:var(--text)">${[s.test.noBar ? (s.test.row != null ? 'חתירות: ' + s.test.row : '') : s.test.noPull ? '' : 'מתח: ' + s.test.pull, s.test.noPush ? '' : 'שכיבות: ' + s.test.push].filter(Boolean).join(' · ')}</p>` : ''}
     ${lines ? `<ul class="cues">${lines}</ul>` : ''}
     <button class="btn sub danger mt" id="del">מחק את האימון הזה</button><button class="btn ghost" id="c">סגור</button>`, m => {
     $('#c', m).onclick = closeModal;
@@ -2540,7 +2582,7 @@ function renderSettings() {
       <label class="f">גובה בס״מ (לזיהוי תקופת גדילה מהירה)</label><input type="number" id="sCm" min="120" max="220" inputmode="numeric" value="${p.height || ''}">
       <label class="f">תאריך לידה (להתאמת שינה, דופק, תקרות משקל ושבוע קל לגיל)</label><input type="date" id="sBirth" value="${p.birth || ''}">
     </div>
-    <div class="card"><h3>🩺 שאלון בריאות (PAR-Q+)</h3>${parqHtml()}</div>
+    <div class="card" id="parqCard"><h3>🩺 שאלון בריאות (PAR-Q+)</h3>${parqHtml()}</div>
     <div class="card"><h3>🎧 רק באימון</h3><p class="small">פודקאסט, פלייליסט או סדרה שמותר לשמוע רק בזמן אימון. זה הכפיל את ההגעה לחדר כושר במחקר (Milkman 2014).</p>
       <input id="sBundle" placeholder="למשל: הפודקאסט שאני אוהב" value="${esc(p.bundle || '')}"></div>
     <div class="card"><h3>🎖️ גיבוש</h3><p class="small">יש תאריך? 10 ימים לפני, האימונים מתקצרים כדי להגיע רענן (טייפרינג).</p>

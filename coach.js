@@ -478,7 +478,10 @@ function exFeedbackHtml(items) {
   const list = fbExercises(items);
   if (!list.length) return '';
   return `<div class="card fbcard" style="text-align:start"><h3>כל תרגיל: איך היה?</h3><p class="small" style="margin:-4px 0 8px">"בדיוק" כבר מסומן. משנים רק את מה שחריג.</p>
-    ${list.map(ex => `<div class="fbrow"><div class="fbn">${esc(EX[ex].name)}</div><div class="cio">${FB_OPTS.map(([v, t]) => `<button class="chip ${v === 'ok' ? 'on' : ''}" data-fb="${ex}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}</div>`;
+    ${(() => { const row = ex => `<div class="fbrow"><div class="fbn">${esc(EX[ex].name)}</div><div class="cio">${FB_OPTS.map(([v, t]) => `<button class="chip ${v === 'ok' ? 'on' : ''}" data-fb="${ex}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+      // v4.20: warm-up and cool-down rows are folded, so the exercises that shape the plan come first
+      const soft = new Set(items.filter(x => /^(חימום|שחרור|מניעה)/.test(x.sec)).map(x => x.ex)), main = list.filter(ex => !soft.has(ex)), rest = list.filter(ex => soft.has(ex));
+      return !main.length || rest.length < 2 ? list.map(row).join('') : main.map(row).join('') + `<details class="more"><summary>חימום ושחרור (${rest.length})</summary>${rest.map(row).join('')}</details>`; })()}</div>`;
 }
 function wireExFeedback(root) {
   W.fb = W.fb || {};
@@ -838,7 +841,7 @@ function forecast(points, target) {
 function goalLines() {
   const c = C(), out = [], t0 = startDate();
   const tests = S.tests.filter(t => !t.initial);
-  const pts = key => tests.filter(t => !(key === 'pull' && t.noBar)).map(t => [daysBetween(t0, parseDk(t.date)), t[key]]);
+  const pts = key => tests.filter(t => !(key === 'pull' ? t.noBar || t.noPull : t.noPush)).map(t => [daysBetween(t0, parseDk(t.date)), t[key]]);
   (c.goals || []).forEach(g => {
     if (g === 'pull') {
       const best = testedPull(), next = (MILESTONES.find(m => m.n > best) || { n: best + 2 }).n, f = forecast(pts('pull'), next);
@@ -869,9 +872,8 @@ function goalLines() {
 }
 // Stuck: no new pull-up or push-up best over the last 3 tests spanning 4+ weeks.
 function stuckInfo() {
-  const tests = S.tests.filter(t => !t.initial).slice(-3);
+  const k = hasBar() ? 'pull' : 'push', tests = S.tests.filter(t => !t.initial && !(k === 'pull' ? t.noBar || t.noPull : t.noPush)).slice(-3); // carried-over numbers are not a plateau
   if (tests.length < 3 || daysBetween(parseDk(tests[0].date), parseDk(tests[2].date)) < 28) return null;
-  const k = hasBar() ? 'pull' : 'push';
   const before = S.tests.filter(t => !t.initial && t.date < tests[0].date).reduce((m, t) => Math.max(m, t[k] || 0), 0);
   if (Math.max(...tests.map(t => t[k] || 0)) > Math.max(before, tests[0][k] || 0)) return null;
   const c = C(), causes = [];

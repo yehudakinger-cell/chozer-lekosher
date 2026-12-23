@@ -193,6 +193,8 @@ ul.effort { list-style: none; padding: 0; margin: 0; }
 /* a sheet sits at the bottom with its buttons: a message shows above it, and never catches a tap */
 .toast { pointer-events: none; }
 html.sheet-open .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top)); }
+/* v4.20: during a workout or run a message goes under the header, never over the main button (it looked like a second one) */
+#ov ~ .toast { bottom: auto; top: calc(74px + env(safe-area-inset-top)); }
 .rlast span { font-size: 14px; color: var(--muted); }
 .rpe input[type=range] { padding: 0; height: 36px; accent-color: var(--acc); background: none; border: 0; }
 /* rehab: stage ladder, criteria checklist, progress bar */
@@ -296,6 +298,7 @@ details.more .btn.small { flex: 1; white-space: nowrap; padding: 10px 6px; }
 .fin-ico { font-size: 64px; line-height: 1.1; animation: finpop .55s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes finpop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .card.gain { border-color: var(--acc); text-align: start; }
+.ov-body .stats + .card { margin-top: 14px; }
 .card.gain .cues { margin: 0; }
 #rate .chip { font-size: 16px; padding: 12px 16px; }
 .wdays { display: flex; justify-content: space-between; gap: 4px; }
@@ -686,6 +689,8 @@ body.pip .lpip { display: flex; flex-direction: column; justify-content: center;
 .wk .wnote { margin: 8px 0 0; padding: 8px 12px; }
 .sidepill { display: inline-block; background: var(--acc); color: #10140a; border-radius: 99px; padding: 1px 10px; font-weight: 800; }
 .wtools { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; margin-top: auto; padding-top: 10px; }
+.wtools.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wtools.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wtools button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-height: 52px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: 12px; }
 .wtools i { font-style: normal; font-size: 18px; line-height: 1; }
 .wk.rest .tring { width: min(170px, 42vw); }
@@ -823,7 +828,7 @@ h2 + .demo, h3 + .demo { margin-top: 8px; }
 .cio, .fbrow .cio { gap: 8px; }
 /* v4.01: the 8px gaps cost the live run 12px; the map gives them back so pause and stop stay on screen */
 #lmap.rmap { height: 32vh; }
-@media (max-height: 700px) { #lmap .rm-ctl { flex-direction: row; } #lmap.rmap { height: 21vh; min-height: 124px; } .live .lstrip b { font-size: 30px; } .live .lstack b { font-size: 56px; } .live .lstack div { padding: 8px 0; } .live .rbig { width: 66px; height: 66px; } }
+@media (max-height: 700px) { #lmap .rm-ctl { flex-direction: row; gap: 8px; } #lmap.rmap { height: 21vh; min-height: 124px; } .live .lstrip b { font-size: 30px; } .live .lstack b { font-size: 56px; } .live .lstack div { padding: 8px 0; } .live .rbig { width: 66px; height: 66px; } }
 /* v4.02: while a sheet is open the page behind it does not scroll; scrolling inside the sheet does not leak out */
 html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:has(.modal-bg:not(.closing)) body { overflow: hidden; }
 .modal { overscroll-behavior: contain; }
