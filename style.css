@@ -252,10 +252,14 @@ html.sheet-open .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top)
 .rbtn { width: 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .rbtn i { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--card2); border: 1px solid var(--line); font-size: 20px; font-style: normal; }
 .lctl.paused { gap: 10px; }
+/* pause and finish stay in reach on a short screen and in the data view, without scrolling mid-run */
+.live > .lctl { position: sticky; bottom: 0; z-index: 3; margin: 8px -4px 0; padding: 10px 4px calc(8px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 30%); }
 .lctl.paused .btn { flex: 1; margin: 0; }
 .phase.slim { padding: 12px 16px; margin: 6px 0; text-align: start; border-radius: 16px; }
 .phase.slim .pn { font-size: 23px; }
-.phase.slim .timer { font-size: 40px; }
+.phase.slim .timer { font-size: 40px; flex: none; }
+/* a clock never breaks into two lines: every digit is its own box, so it could */
+.timer, .live .lbig, .lstack b, .lstrip b, .lgrid b, .counter .v { white-space: nowrap; }
 
 /* ---- activity page and progress: headline numbers ---- */
 .act > .map { margin: 0 0 12px; }
@@ -601,7 +605,7 @@ details.principles[open]:not(.folding) summary::after { transform: rotate(180deg
 .rp-tl .fast, .rp-leg .fast, .rp-d.fast { background: #ff7a3c; }
 .rp-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
 .rp-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 4px; vertical-align: -1px; }
-.rp-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.rp-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; }
 .rp-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line); line-height: 1.45; text-align: start; }
 .rp-d { width: 10px; height: 10px; border-radius: 50%; flex: none; margin-top: 6px; }
 .rp-pace { display: block; color: var(--acc); margin-top: 2px; }
@@ -819,6 +823,7 @@ h2 + .demo, h3 + .demo { margin-top: 8px; }
 .cio, .fbrow .cio { gap: 8px; }
 /* v4.01: the 8px gaps cost the live run 12px; the map gives them back so pause and stop stay on screen */
 #lmap.rmap { height: 32vh; }
+@media (max-height: 700px) { #lmap .rm-ctl { flex-direction: row; } #lmap.rmap { height: 21vh; min-height: 124px; } .live .lstrip b { font-size: 30px; } .live .lstack b { font-size: 56px; } .live .lstack div { padding: 8px 0; } .live .rbig { width: 66px; height: 66px; } }
 /* v4.02: while a sheet is open the page behind it does not scroll; scrolling inside the sheet does not leak out */
 html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:has(.modal-bg:not(.closing)) body { overflow: hidden; }
 .modal { overscroll-behavior: contain; }

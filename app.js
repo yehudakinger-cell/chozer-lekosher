@@ -2062,7 +2062,7 @@ function renderRunPhase() {
   const leftNow = R.paused ? R.left : R.end - Date.now();
   o.innerHTML = `${headHtml(R.title || `ריצה-הליכה · רמה ${R.week}`, R.i / R.phases.length * 100)}
     <div class="ov-body">
-      <div class="phase ${ph.k === 'walk' ? 'walk' : 'run'}"><div class="pn">${ph.k === 'fast' ? '⚡ מהיר' : ph.k === 'run' ? '🏃 רוץ' : '🚶 הליכה'}</div><div class="small">${esc(ph.n)}${ph.i ? ` · מקטע ${ph.i} מתוך ${ph.of}` : ''}</div>
+      <div class="phase ${ph.k === 'walk' ? 'walk' : 'run'}"><div class="pn">${ph.k === 'fast' ? '⚡ מהיר' : ph.k === 'run' ? '🏃 רוץ' : '🚶 הליכה'}</div><div class="small">${esc(phaseSub(ph))}</div>
       <div class="timer" id="rt">${fmt(leftNow / 1000)}</div></div>
       <div class="demo" id="demo"></div>
       <div class="row sp mt"><span class="muted">נשאר בסך הכל</span><b id="tot"></b></div>

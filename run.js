@@ -284,6 +284,11 @@ function ttTime(pts, mark, dist) {
   return (interpAt(pts, 0, Math.min(d1, pts[pts.length - 1][5])) - mark[1]) / 1000;
 }
 
+// the last, shorter piece of a run: 990 m is "0.99", not "1.0"
+// the line under the title of a piece; a piece called just "walk" under the title "walk" says nothing twice
+const phaseSub = p => [/^(הליכה|ריצה)$/.test(p.n || '') ? '' : p.n, p.i ? `${p.i} מתוך ${p.of}` : ''].filter(Boolean).join(' · ');
+const partKm = m => (m / 1000).toFixed(m >= 950 ? 2 : 1);
+
 // ---------- track storage (separate key, compact ints, downsampled) ----------
 function loadTracks() { try { return JSON.parse(localStorage.getItem(TRACK_KEY)) || {}; } catch (e) { return {}; } }
 function saveTrack(id, pts) {
@@ -479,7 +484,7 @@ function todayRunSheet(rb, ch) {
   const avg = Dp > 0 ? tot / Dp * 1000 : 0;
   const o = overlay();
   o.innerHTML = `${headHtml('הריצה של היום', 0)}<div class="ov-body tday">
-    <h2 style="margin:4px 0 2px">${esc(rb.title)}</h2><p class="small" style="margin:0">${esc(rb.desc || '')}</p>
+    <h2 style="margin:4px 0 8px">${esc(rb.title)}</h2><p class="small" style="margin:0">${esc(rb.desc || '')}</p>
     <div class="rp-sum tsum mt"><div><b id="tdist">${km(Dp)}</b><span>ק״מ</span></div><div><b>${Math.round(tot / 60)}</b><span>דקות בסך הכל</span></div><div><b>${Math.max(1, Math.round(runS / 60))}</b><span>דקות ריצה</span></div></div>
     <p class="small center">🕐 יוצאים עכשיו? מסיימים בערך ב-<b id="tend">${hhmm(Date.now() + tot * 1000)}</b> · קצב ממוצע כולל הליכה <bdi dir="ltr">${fmtPace(avg)}</bdi> לק״מ</p>
     <div id="tmap" class="wmap"></div>
@@ -497,22 +502,22 @@ function todayRunSheet(rb, ch) {
       <li>כאב חד באמצע? כפתור "🩹 כואב לי" במסך הריצה, ועוברים להליכה או מסיימים.</li></ul></div>
     <button class="btn primary mt" id="tclose">הבנתי</button></div>`;
   const map = new RunMap($('#tmap', o), { zoom: 15 });
-  let here = null, kind = S.flags.routeKind === 'out' ? 'out' : 'loop', seed = (S.flags.todayRoute && S.flags.todayRoute.date === dk() && S.flags.todayRoute.seed) || 0, busy = false, tries = 0;
+  let here = null, kind = S.flags.routeKind === 'out' ? 'out' : 'loop', seed = (S.flags.todayRoute && S.flags.todayRoute.date === dk() && S.flags.todayRoute.seed) || 0, ask = 0, tries = 0;
   const info = h => { const e = $('#tinfo', o); if (e) e.innerHTML = h; };
   const mark = () => $$('#trk .chip', o).forEach(b => b.classList.toggle('on', b.dataset.rk === kind));
   const plan = async fresh => {
-    if (!here || busy) return; busy = true;
+    if (!here) return;
+    const my = ++ask, late = () => my !== ask || !document.body.contains(o); // the last choice wins
     info('<span class="spin"></span> מחשב מסלול של ' + km(Dp) + ' ק״מ מהמקום שלך…');
     try {
       const rt = await todayRoute(here, Dp, kind, seed, fresh);
-      if (!document.body.contains(o)) return;
+      if (late()) return;
       map.setRoute(rt.coords, ph.length ? routeSegs(rt.coords, ph) : null); map.fit(rt.coords.concat([here]));
       const sd = startDir(rt.coords);
       $('#tdist', o).textContent = km(rt.dist);
       info(`<div class="rline"><span>${rt.kind === 'loop' ? '🔁 סיבוב' : '↔ הלוך-חזור'} · <b>${km(rt.dist)} ק״מ</b>${rt.kind === 'loop' && rt.overlap > 0.3 ? ' · חלק מהדרך חוזר על עצמו' : ''}</span><button class="chip" id="again">🔀 מסלול אחר</button></div>${sd ? `<div class="rdir">🧭 יוצאים מ-<b>S</b> לכיוון <b>${sd}</b>. הצבעים על הקו: איפה הולכים ואיפה רצים. זה המסלול שיחכה לך כשתתחיל.</div>` : ''}`);
       $('#again', o).onclick = () => { seed++; plan(true); };
-    } catch (e) { info('אין חיבור לשרת המסלולים כרגע. כשתתחיל את הריצה ננסה שוב, וה-GPS עובד גם בלי אינטרנט.'); }
-    finally { busy = false; }
+    } catch (e) { if (!late()) { map.setRoute(null); info('אין חיבור לשרת המסלולים כרגע. כשתתחיל את הריצה ננסה שוב, וה-GPS עובד גם בלי אינטרנט.'); } }
   };
   $$('#trk .chip', o).forEach(b => b.onclick = () => { kind = S.flags.routeKind = b.dataset.rk; save(); mark(); seed = 0; plan(false); });
   mark();
@@ -584,7 +589,7 @@ function gpsWarmScreen(opts) {
   const o = overlay();
   opts.route = null;
   // the last choice is remembered; the first time it is a loop, so a route is ready without asking
-  let here = null, seed = 0, kind = ['none', 'loop', 'out'].includes(S.flags.routeKind) ? S.flags.routeKind : 'loop', map = null, busy = false;
+  let here = null, seed = 0, kind = ['none', 'loop', 'out'].includes(S.flags.routeKind) ? S.flags.routeKind : 'loop', map = null, ask = 0;
   const km = () => (Math.round(plannedDistance(opts) / 100) / 10).toString(); // v4.10: "בערך 3 ק״מ", not "בערך 2.99"
   o.innerHTML = `${headHtml(opts.title, 0)}<div class="ov-body warm">
     <div id="wmap" class="wmap"></div>
@@ -600,26 +605,30 @@ function gpsWarmScreen(opts) {
   const setHere = p => { if (!p) return; const first = !here; here = p; map.setMe(p); if (first && kind !== 'none') plan(); };
   hereNow().then(setHere);
   const info = html => { const e = $('#rinfo', o); if (e) e.innerHTML = html; };
+  // v4.19: the last choice wins. A tap on another distance while a route was still being worked out used to be
+  // ignored, so the chip said 5 km and the map showed 3.
   const plan = async again => {
+    const my = ++ask, late = () => my !== ask || !o.isConnected;
     if (kind === 'none') { opts.route = null; map.setRoute(null); if (here) { map.follow = true; map.setMe(here); } info(''); return; }
     if (!here) { info('⏳ מחכה למיקום…'); return; }
-    if (busy) return; busy = true;
     if (again) seed++;
     const D = plannedDistance(opts);
     info('<span class="spin"></span> מחשב מסלול של ' + fmtKm(D) + ' ק״מ…');
     try {
       const rt = await todayRoute(here, D, kind, seed, !!again);
+      if (late()) return;
       if (rt.reused) seed = rt.seed || 0;
-      if (kind === 'none') return;
       opts.route = rt.coords; map.setRoute(rt.coords, (opts.phases || []).length ? routeSegs(rt.coords, opts.phases) : null); map.fit(rt.coords.concat([here]));
       const loopy = rt.kind === 'loop' && rt.overlap > 0.3 ? ' · חלק מהדרך חוזר על עצמו' : '';
       const sd = startDir(rt.coords);
       info(`<div class="rline"><span>${rt.kind === 'loop' ? '🔁 סיבוב' : '↔ הלוך-חזור'} · <b>${fmtKm(rt.dist)} ק״מ</b>${loopy}</span><button class="chip" id="again">🔀 מסלול אחר</button></div>${sd ? `<div class="rdir">🧭 יוצאים מ-<b>S</b> לכיוון <b>${sd}</b>, ועוקבים אחרי החצים על הקו.${(opts.phases || []).length ? ' הצבעים על הקו: איפה הולכים ואיפה רצים.' : ''}</div>` : ''}`);
       $('#again', o).onclick = () => plan(true);
     } catch (e) {
+      if (late()) return;
       opts.route = null; map.setRoute(null);
-      info('אין חיבור לשרת המסלולים כרגע. אפשר לרוץ בלי מסלול, ה-GPS עובד גם בלי אינטרנט.');
-    } finally { busy = false; }
+      info('אין חיבור לשרת המסלולים כרגע. אפשר לרוץ בלי מסלול, ה-GPS עובד גם בלי אינטרנט. <div class="mt"><button class="chip" id="retry">🔁 לנסות שוב</button></div>');
+      $('#retry', o).onclick = () => plan();
+    }
   };
   $$('#rk .chip', o).forEach(b => b.onclick = () => { kind = S.flags.routeKind = b.dataset.rk; save(); $$('#rk .chip', o).forEach(x => x.classList.toggle('on', x === b)); seed = 0; plan(); });
   $$('#fkm .chip', o).forEach(b => b.onclick = () => { S.flags.freeKm = +b.dataset.km; save(); $$('#fkm .chip', o).forEach(x => x.classList.toggle('on', x === b)); if (kind !== 'none') plan(); });
@@ -638,7 +647,7 @@ function gpsWarmScreen(opts) {
   };
   const iv = setInterval(upd, 1000); upd();
   // scoped to the overlay: the home screen underneath also has a button with id=go
-  $('#go', o).onclick = () => { clearInterval(iv); map.destroy(); window._simRoute = opts.route; beginGpsRun(opts); };
+  $('#go', o).onclick = () => { ask++; clearInterval(iv); map.destroy(); window._simRoute = opts.route; beginGpsRun(opts); };
 }
 function beginGpsRun(opts) {
   const E = easyPace();
@@ -818,7 +827,7 @@ function updateGpsLive(st) {
       const fast = p.k === 'fast', run = p.k === 'run' || fast;
       $('#lph', o).className = 'phase slim ' + (fast ? 'run fast' : run ? 'run' : phaseCls(p) === 'pre' ? 'walk pre' : 'walk');
       $('#lpn', o).textContent = fast ? '⚡ מהיר' : run ? '🏃 ריצה' : '🚶 הליכה';
-      $('#lpd', o).textContent = p.n + (p.i ? ` · ${p.i} מתוך ${p.of}` : '');
+      $('#lpd', o).textContent = phaseSub(p);
       $('#lpt', o).textContent = st.leftM != null ? Math.max(0, Math.round(st.leftM)) + ' מ׳' : fmtDur(Math.max(0, st.left || 0));
       const nx = ph[st.phase + 1];
       $('#lpx', o).textContent = `קטע ${st.phase + 1} מתוך ${ph.length} · ` + (nx ? 'הבא: ' + nx.n : 'אחרון');
@@ -960,7 +969,7 @@ function saveRunFlow(full, opts, partialAsked, keepId) {
       ${partial ? '<p>פחות מהמתוכנן, אז זה נשמר כחלקי. עדיין נחשב לרצף.</p>' : ''}</div>
     <div class="stats s3 mt"><div class="stat"><b data-count="${fmtKm(st.dist)}">0</b><span>ק״מ</span></div><div class="stat"><b data-count="${fmtDur(st.moving)}">0:00</b><span>זמן תנועה</span></div><div class="stat"><b data-count="${fmtPace(st.pace)}">0:00</b><span>קצב /ק״מ</span></div></div>
     ${notes.length ? `<div class="card gain mt"><ul class="cues">${notes.map(n => `<li>${n}</li>`).join('')}</ul></div>` : ''}
-    ${spl.length > 1 ? `<div class="card"><h3>ק״מ אחר ק״מ</h3><div class="kmbars">${spl.map((x, i) => `<div class="kb${x.pace === spMin ? ' best' : ''}" style="--w:${(30 + 70 * (spMax - x.pace) / ((spMax - spMin) || 1)).toFixed(0)}%;--d:${400 + i * 90}ms"><span>${x.len < 1000 ? (x.len / 1000).toFixed(1) : x.k}</span><i></i><b>${fmtPace(x.pace)}${x.pace === spMin ? ' ⚡' : ''}</b></div>`).join('')}</div></div>` : ''}
+    ${spl.length > 1 ? `<div class="card mt"><h2 class="as-h3">ק״מ אחר ק״מ</h2><div class="kmbars">${spl.map((x, i) => `<div class="kb${x.pace === spMin ? ' best' : ''}" style="--w:${(30 + 70 * (spMax - x.pace) / ((spMax - spMin) || 1)).toFixed(0)}%;--d:${400 + i * 90}ms"><span>${x.len < 1000 ? partKm(x.len) : x.k}</span><i></i><b>${fmtPace(x.pace)}${x.pace === spMin ? ' ⚡' : ''}</b></div>`).join('')}</div></div>` : ''}
     <label class="f">כמה קשה היה? (קובע את הריצה הבאה)</label>
     <div class="rpe"><input type="range" min="1" max="10" value="5" id="rpe"><div class="row sp small muted"><span>קל</span><span id="rpev">5 · בינוני</span><span>מקסימלי</span></div></div>
     <button class="chip${pain ? ' on' : ''}" id="pain">🩹 היה כאב (גב / ברך / כתף / כף רגל)</button>

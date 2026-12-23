@@ -1,13 +1,13 @@
 {
- "v": "4.18",
- "code": 136,
+ "v": "4.19",
+ "code": 137,
  "shell": 2,
  "notes": [
-  "אימון לא הולך לאיבוד כשלוחצים חזרה בסוף. גיבוי קצר שלא נחתך בוואטסאפ, ושחזור גם בטלפון חדש. שבוע קל רק אחרי שאתה מאשר. ועוד עשרות תיקונים."
+  "בריצה: כפתור ההשהיה תמיד על המסך, השעון לא נשבר לשתי שורות, והחלפת מרחק או מסלול תופסת מיד."
  ],
  "files": {
   "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
-  "app.js": "fc50f485ebd186126f2afc65b1fe523f0a917a76187e19b7bba82ae29cad4bbf",
+  "app.js": "4b131b7cdfa0afcc61254472f67e4dfbacdf5c7bbdc45b65fbe849659e654283",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "ca1b686492967ebbedb224777c0cf0b0605ac252d15ec25b9fb406a07c0f4134",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
@@ -26,8 +26,8 @@
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "fce886aaed3a96f05114bc6ceda9dc6e1b1f54adf567c144763ffa6352cef829",
   "rehab.js": "bee9fbc69701e4894ca51355bfeccafc11c368024cc532ec260669b825f1c386",
-  "run.js": "137e09c528b66f47565806e506e8ade056f539551f01eccec1764d53d7b86101",
-  "style.css": "8d22d07a4d2c1d7d4623139d066f8175fd62819ea4ce5725b889f31c88e593e5",
-  "version.js": "b4f1d301d20fd791fe4e8cdd23839c6a47fc6f9d10b166000343019cad607188"
+  "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
+  "style.css": "084d7de0455c9932c7f9794e7177e0fc07f10fb8a1676f3187f225833c4a7121",
+  "version.js": "cc1e4295fd19250a9cddba0c8a531b6cf29dd03a06a9253bd79034e13fcb9804"
  }
 }
