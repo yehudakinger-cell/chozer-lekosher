@@ -131,7 +131,7 @@ class DemoAnim {
       container.appendChild(this.labelEl);
     }
     // 3D body when WebGL is there (fig3d.js); the 2D figure otherwise, and always for the foot diagram
-    this.g3 = !this.a.custom && typeof Fig3D !== 'undefined' && Fig3D ? Fig3D.create(container, this.a, FLAT3D.includes(exKey)) : null;
+    this.g3 = !this.a.custom && typeof Fig3D !== 'undefined' && Fig3D ? Fig3D.create(container, this.a, FLAT3D.includes(exKey), exKey) : null;
     if (this.g3) svg.remove();
     else {
       this.buildProps();
@@ -299,7 +299,7 @@ class DemoAnim {
         const v = dirv(pick); s[tk] = [an[0] + v[0] * LEN.foot, an[1] + v[1] * LEN.foot];
       }
     }
-    if (this.g3) { this.g3.draw(s, p); return; }
+    if (this.g3) { this.g3.draw(s, p, now); return; }
     // breathing: the chest swells a little, about 15 breaths a minute
     const br = now && !this.lin ? 1 + 0.06 * Math.sin(now / 4000 * Math.PI * 2) : 1;
     const setArm = (L, ik, root) => {

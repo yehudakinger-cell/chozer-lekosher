@@ -1,17 +1,20 @@
 {
- "v": "4.21",
- "code": 139,
+ "v": "4.22",
+ "code": 140,
  "shell": 2,
  "notes": [
-  "דיווחת על כאב באמצע אימון והאפליקציה נסגרה? התרגילים שהוצאו לא חוזרים. שיקום ועוגן לא מתחילים עם חום או מכה בראש. ביום מחלה מוצגת מנוחה גם כשיש פציעה"
+  "הדגמות תלת-ממד חדשות: דמות אנושית אמיתית עם בגדים ונעליים",
+  "תנועה טבעית יותר: גב שמתכופף, ידיים שאוחזות, העברת משקל בהליכה ובריצה",
+  "ציוד חדש בהדגמות: מתח, שולחן, מזרן, תיק ושקיות"
  ],
  "files": {
-  "anim.js": "aaf55561e97a7f46f604d603e0949320d143f3791be6d9bf596b99fb59d6987a",
+  "anim.js": "2124ee7461c8dd1376a364dd579c0b5078576b6427cd2742226b2fc1f4a0072f",
   "app.js": "767a0d8bf713e99769f526fe624742ebdbb4f196c68b2a976cccf52374891a81",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
   "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
-  "fig3d.js": "79b58abdffd787bf11631d5448c0dfce013e8d68b2804b0b0af487edf0b2ea4c",
+  "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
+  "fig3d.js": "f9a2c25f298cce0acbaf7f772864c25cdcefa601ae3b00b56be8f42b31d6e405",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
@@ -20,14 +23,14 @@
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
   "icons.js": "cf685b02d9c62dde39e0b5e0b25f7cc5de1b9e9a1cef0fe2d940f81a0fcc7da1",
-  "index.html": "3cb4bc24de3a6c856393c42ca933b7ef65334ef8a44456c4afc4bfd1c9f366fc",
+  "index.html": "080cb970bb94382b82fbaa952b93d5ae37d66e5a2a4e6daa32ef54e771eaa690",
   "info.js": "8ac1937f8b92b5d5338ceccb4e85d77491585f2e20c804804d4eb599cf82d54b",
   "injuries.js": "b5ba89a0e9b9cbff6ff963495eac4e3892dfadc1b673793ef26cadb6aa8779e3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
   "rehab.js": "bee9fbc69701e4894ca51355bfeccafc11c368024cc532ec260669b825f1c386",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "d0b1cc31ff5b5eeb0240127086878a033dcdf1ca88141eabd9707a87cbbd740e",
-  "version.js": "67de1d1aa4190ef0af84eeef4821e3d9bda0da26198e6c7f28dee074938bbd22"
+  "style.css": "13556b5f5128a6f83f62682f5f5fe4b194a690db48015a85efe747ad75c1d568",
+  "version.js": "7158c01acd7d8adb98b9eccd2120f7d7506cde5af54f3a8a2329a014fa46b451"
  }
 }

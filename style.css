@@ -837,3 +837,5 @@ html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:h
 /* v4.06: the daily tip is a quiet note, not another boxed card */
 .card.tipnote { background: none; box-shadow: none; border: 0; border-inline-start: 3px solid var(--acc-d); border-radius: 0; padding: 14px 16px; }
 .small.muted + .big { margin-top: 4px; }
+/* the studio floor fades out instead of ending in a straight line */
+.demo-3d { -webkit-mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
