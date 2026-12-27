@@ -417,8 +417,8 @@ Object.assign(EX, {
 // ---------- selection-prep additions (gibbush): dips, Nordic, jumps, crawling, loaded march ----------
 const DIP_TOP = { h: [100, 112], t: 180, hn: [104, 116], hf: [104, 116], fn: [70, 150], ff: [68, 148], fa: -20, kb: -1, eb: 1 };
 const DIP_BOT = P(DIP_TOP, { h: [108, 133.5], t: 150, fn: [78, 171.5], ff: [76, 169.5] });
-const NORD_UP = { h: [100, 110], t: 180, hd: 0, hn: [108, 104], hf: [106, 104], fn: [67, 145.5], ff: [67, 145.5], fa: 280, kb: -1, eb: 1 };
-const NORD_DOWN = P(NORD_UP, { h: [127, 124.1], t: 125, hn: [176, 146], hf: [173, 146] });
+const NORD_UP = { h: [100, 110], t: 180, hd: 0, hn: [125, 80], hf: [123, 81], fn: [67, 145.5], ff: [67, 145.5], fa: 280, kb: -1, eb: 1 };
+const NORD_DOWN = P(NORD_UP, { h: [129.1, 128.5], t: 118, hn: [177, 146], hf: [175, 146] });
 const BEAR = P(QUAD, { h: [80, 110], t: 105.7, hn: [127, 148], hf: [124, 148], fn: [47, 138], ff: [50, 138], fa: 10, kb: -1 });
 // Broad jump: load (hips back, arms back), take off with the whole body extended on a forward diagonal and the
 // arms swung up, knees come forward in the air, the feet touch down ahead of the hips and the legs absorb into a squat.
@@ -462,7 +462,7 @@ Object.assign(EX, {
     mistakes: ['להתכופף באגן במקום להישאר ישר', 'ליפול מהר בלי לבלום', 'לעשות הרבה חזרות מההתחלה (כאבי שריר חזקים)'],
     easier: 'ירידה של חצי דרך בלבד.', harder: 'לרדת יותר לאט, או להחזיק באמצע הדרך.',
     yt: 'nordic hamstring curl beginner at home',
-    anim: { oy: 40, props: ['floor'], frames: [P(NORD_UP, { d: 900, w: 500, label: 'גוף ישר מהברך לראש' }), P(NORD_DOWN, { d: 2800, w: 300, label: 'יורדים הכי לאט שאפשר' }), P(NORD_UP, { d: 1200, w: 300, label: 'דוחפים בידיים וחוזרים' })] }
+    anim: { oy: 40, props: ['floor'], frames: [P(NORD_UP, { d: 900, w: 500, label: 'גוף ישר מהברך לראש' }), P(NORD_DOWN, { d: 2800, w: 300, label: 'יורדים הכי לאט שאפשר' }), P(NORD_UP, { d: 1700, w: 300, label: 'דוחפים בידיים וחוזרים' })] }
   },
   broadjump: {
     name: 'קפיצה לרוחק', type: 'reps', tag: 'כוח מתפרץ',

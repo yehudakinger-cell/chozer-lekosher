@@ -27,7 +27,7 @@ const Fig3D = (() => {
     pullup: { hand: 24, elbow: .8, foot: 5 }, wpullup: { hand: 24, elbow: .8, foot: 5 }, negative: { hand: 24, elbow: .8, foot: 5 }, hang: { hand: 22, elbow: .6, foot: 6 }, scappull: { hand: 22, elbow: .6, foot: 6 },
     dips: { hand: 25, elbow: .35, foot: 6 }, wdips: { hand: 25, elbow: .35, foot: 6 }, tablerow: { hand: 22, elbow: .5, back: 7 }, plank: { hand: 17, elbow: .1, foot: 7 },
     run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { thigh: 1 },
-    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { up: 2.4 }, revnordic: { up: 2.4 }, sideplank: { stack: 1, hip: 1 }, extrot: { stack: 1 }, yraise: { air: 6.5, elbow: 3 }, deadbug: { air: 3 }, neckiso: { head: 1 }, anklealpha: { seat: 5.5, hand: 16 }, slrdl: { air: 4 }
+    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { kneel: 1 }, revnordic: { kneel: 1 }, sideplank: { stack: 1, hip: 1 }, extrot: { stack: 1 }, yraise: { air: 6.5, elbow: 3 }, deadbug: { air: 3 }, neckiso: { head: 1 }, anklealpha: { seat: 5.5, hand: 16 }, slrdl: { air: 4 }
   };
 
   // ---------- body ----------
@@ -306,6 +306,10 @@ const Fig3D = (() => {
     const ang = [['pelvis', -1, yp], ['spine_01', -.45, yp * .4], ['spine_02', .15, ys * .4], ['spine_03', 1, ys]];
     let hipW = hipA.clone().addScaledVector(U, HIP_UP), shW = shA.clone();
     if (c.up) { hipW.y += c.up; shW.y += c.up; } // kneeling: a real knee has thickness
+    if (c.kneel) { // the knees stay where they are on the mat and the whole body turns about them, straight from knee to shoulder
+      const k = W(s.legN[0]), d = hipA.clone().sub(k).normalize(); k.y = FL + 6.2;
+      hipW = k.clone().addScaledVector(d, sk.side.r.th * SCALE * .995); shW = hipW.clone().addScaledVector(U, (sk.shC.y - sk.hipC.y) * SCALE * 1.03);
+    }
     if (c.seat) { hipW.y -= c.seat; shW.y -= c.seat; } // sitting: a real seat is thicker than the pose's
     if (c.back) { shW.addScaledVector(F, -c.back); hipW.addScaledVector(F, -c.back * .4); } // under a table: a real chest is deeper than the pose's
     const sw = p.sw || 0;
@@ -314,7 +318,7 @@ const Fig3D = (() => {
       shW.addScaledVector(up, wide * Math.max(0, 15 - sw)); hipW.addScaledVector(up, wide * Math.max(0, 12 - sw * .6));
     }
     // hands that bear on the floor: a real arm is shorter than the pose's, which counts the hand in; the trunk comes down to meet it
-    if (has.has('floor') && !flat && !c.air && !c.seat) {
+    if (has.has('floor') && !flat && !c.air && !c.seat && !c.kneel) {
       const S = sk.side.r, L = (S.ua + S.fa) * SCALE * 1.02; let drop = 0;
       for (const A of [s.armN, s.armF]) { const w = floorW(A), dx = e => W(A[1]).x - e.x, dz = (c.hand || 19) - 15; if (w) drop = Math.max(drop, w * (shW.y - FL - 2.7 - Math.sqrt(Math.max(0, L * L - dx(shW) ** 2 - dz * dz)))); }
       if (drop > 0) { shW.y -= drop; if (W(s.legN[0]).y > FL + 9 && W(s.legF[0]).y > FL + 9) hipW.y -= drop * .55 * clamp(1.3 - Math.abs(U.y) * 1.6, 0, 1); }
@@ -485,17 +489,21 @@ const Fig3D = (() => {
       const pole = flat ? v3(0, 0, 1) : bendDir(r2, j2, e2, p.kb == null ? -1 : p.kb).addScaledVector(O, c.knee != null ? c.knee : .12);
       const ext = r2.distanceTo(e2) / (LEN.th + LEN.sh);
       let K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, flat ? Math.min(ext, 1) : ext);
-      // an ankle bends about 30 degrees up and 50 down (70 when the floor presses on a kneeling foot). Past that the foot turns with the shin;
+      // an ankle bends about 30 degrees up and 50 down. Past that the foot turns with the shin;
       // on the floor it does so about the ball: the heel comes up
       if (!flat) for (let i = 0; i < 2; i++) {
         const lw = has.has('floor') ? T.MathUtils.smoothstep(A[1][1], 168, 182) : 0, st = has.has('step') && Math.abs(ank.y - ANKLE_UP - e2.y) < 6 ? 1 : lw, FT = .145 * SCALE;
         let a = Math.atan2(K.d2.x * ff.y - K.d2.y * ff.x, K.d2.x * ff.x + K.d2.y * ff.y); if (a < -Math.PI / 2) a += 2 * Math.PI; // from the shin to the foot: a right angle when standing
-        const down = Math.PI / 2 - a, to = clamp(down, -30 * rad, (50 + 20 * lw * T.MathUtils.smoothstep(K.d2.y, -.6, -.3)) * rad);
+        const down = Math.PI / 2 - a, to = clamp(down, -30 * rad, (50 + 4 * lw * T.MathUtils.smoothstep(K.d2.y, -.6, -.3)) * rad);
         if (Math.abs(to - down) < .005) break;
         const nf = v3(K.d2.x, K.d2.y, 0).normalize().applyAxisAngle(Z, Math.PI / 2 - to);
         ank.addScaledVector(ff, FT * st).addScaledVector(nf, -FT * st);
         ff.copy(nf); fu = v3(-ff.y, ff.x, 0); K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, ext);
       }
+      // kneeling exercises: the shin lies back from a knee that does not move
+      const pin = () => { if (!c.kneel) return; const dy = ank.y - FL - 6.2, dz = ank.z - root.z; ank.x = j2.x - Math.sqrt((S.sh * SCALE) ** 2 - dy * dy - dz * dz) * .998; };
+      const e3 = () => flat ? Math.min(ext, 1) : c.kneel ? root.distanceTo(ank) / ((S.th + S.sh) * SCALE) : ext;
+      if (c.kneel) { pin(); K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, e3()); }
       const ti = id('thigh_' + sd), ci = id('calf_' + sd), fi = id('foot_' + sd), bi = id('ball_' + sd), base = FL + (o.mat ? .6 : 0);
       for (let i = 0; ; i++) {
       sk.p[ti].copy(root); sk.st[ti].set(1, K.k, 1); sk.q[ti].copy(frameQ(S.thD, X, K.d1, K.n));
@@ -511,7 +519,7 @@ const Fig3D = (() => {
       let gap = 1e3; for (const [b, pt] of sk.sole[sd]) { const q = carry(b, pt); gap = Math.min(gap, q.y - (has.has('step') && q.x > -30 && q.x < 12 ? 100 - 176 + .8 : base)); }
       const kneel = flat ? 0 : T.MathUtils.smoothstep(K.d2.y, -.5, -.25) * T.MathUtils.smoothstep(A[1][1], 172, 182) * T.MathUtils.smoothstep(ff.dot(K.d2), .6, .85);
       const up = gap < 0 ? -gap * (1 - T.MathUtils.smoothstep(-gap, 3.5, 6)) : -Math.min(gap, 6) * kneel; if (Math.abs(up) < .03) break;
-      ank.y += up; K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, flat ? Math.min(ext, 1) : ext);
+      ank.y += up; pin(); K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, e3());
       }
     }
 
