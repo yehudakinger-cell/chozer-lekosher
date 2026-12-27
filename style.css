@@ -843,3 +843,18 @@ html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:h
 .demo-3d { -webkit-mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
 #libQ { min-height: 48px; margin: 4px 0 12px; }
 #libN { margin: 0 0 12px; }
+
+/* v4.29: a demo the user can turn and zoom */
+.demo-3d { cursor: grab; -webkit-user-select: none; user-select: none; }
+.v3-open { position: absolute; top: 4px; inset-inline-end: 4px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+.v3-open .ic { width: 18px; height: 18px; margin: 0; }
+.nextc .v3-open { display: none; }
+.v3 { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+.v3-head h3 { margin: 0; }
+.v3 .v3-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.v3 .v3-stage .demo-svg { flex: 1 1 0; min-height: 0; max-height: none; -webkit-mask: none; mask: none; }
+.v3 .v3-stage .demo-label { flex: 0 0 36px; min-height: 0; padding: 6px 10px; overflow: hidden; }
+.v3-hint { margin: 0; }
+.v3-row { display: flex; gap: 8px; }
+.v3-row .btn { flex: 1 1 0; min-width: 0; min-height: 44px; margin: 0; padding-inline: 4px; }
+html:has(.v3), html:has(.v3) body { overflow: hidden; }

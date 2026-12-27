@@ -2587,6 +2587,33 @@ function exDetail(k) {
   });
 }
 
+// v4.29: the 3D demo on the whole screen, from any side and any distance
+function open3d(k) {
+  close3d();
+  const ex = EX[k], from = document.activeElement, v = document.createElement('div');
+  v.id = 'v3'; v.className = 'v3'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', ex.name + ' בתלת ממד');
+  v.innerHTML = `<div class="row sp v3-head"><h3>${esc(ex.name)}</h3><button class="btn small" id="v3x" aria-label="סגירה">✕</button></div>
+    <div class="demo v3-stage" id="v3s"></div>
+    <p class="small center v3-hint">אצבע אחת מסובבת, שתי אצבעות מקרבות ומזיזות</p>
+    <div class="v3-row" id="v3a"><button class="btn small" data-a="side">מהצד</button><button class="btn small" data-a="front">מלפנים</button><button class="btn small" data-a="back">מאחור</button><button class="btn small" data-a="top">מלמעלה</button></div>
+    <div class="v3-row"><button class="btn small" id="v3out" aria-label="להרחיק">${ic('minus')}</button><button class="btn small" id="v3in" aria-label="לקרב">${ic('plus')}</button><button class="btn small" id="v3p" aria-label="עצירת ההדגמה">${ic('pause')}</button><button class="btn small" id="v3r">איפוס</button></div>`;
+  document.body.appendChild(v);
+  const d = new DemoAnim($('#v3s', v), k), g = d.g3; if (!g) { v.remove(); return; }
+  Fig3D.solo = g; v.from = from;
+  const set = n => Fig3D.setView(g.view, n), face = g.flat ? 0 : 90; // where the body looks: at the camera, or to the right
+  const A = { side: { yaw: face - 90, pitch: 0 }, front: { yaw: face, pitch: 0 }, back: { yaw: face + 180, pitch: 0 }, top: g.long ? { yaw: 90 * g.long, pitch: 77, zoom: Math.max(1, Math.min(1.6, g.tall * .85)) } : { yaw: g.flat ? 0 : 90, pitch: 77 } }; // a lying body runs along the screen
+  $$('[data-a]', v).forEach(b => b.onclick = () => { const a = A[b.dataset.a]; set({ yaw: a.yaw - g.base, pitch: a.pitch, zoom: a.zoom || 1, x: 0, y: 0 }); });
+  $('#v3in', v).onclick = () => set({ zoom: g.view.zoom * 1.4 }); $('#v3out', v).onclick = () => set({ zoom: g.view.zoom / 1.4 });
+  $('#v3p', v).onclick = e => { const p = d.togglePause(), b = e.currentTarget; b.innerHTML = ic(p ? 'play' : 'pause'); b.setAttribute('aria-label', p ? 'המשך ההדגמה' : 'עצירת ההדגמה'); };
+  $('#v3r', v).onclick = () => set({ yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 });
+  $('#v3x', v).onclick = close3d; $('#v3x', v).focus({ preventScroll: true });
+}
+function close3d() {
+  const v = $('#v3'); if (!v) return false;
+  v.remove(); Fig3D.solo = null; if (v.from && v.from.isConnected && v.from.focus) v.from.focus({ preventScroll: true });
+  return true;
+}
+
 // ---------- settings ----------
 function renderSettings() {
   const p = S.profile, r = p.remind;
@@ -2698,6 +2725,7 @@ function renderSettings() {
 
 // ---------- back button (Android) ----------
 window.onAndroidBack = function () {
+  if (close3d()) return true;
   if (modalEl) { closeModal(); return true; }
   if ($('#ov')) { if (G) askQuitGps(); else if ((W && !W.done) || (R && !R.done)) askQuit(); else if (finHold) askLeaveUnsaved(); else closeOverlay(); return true; }
   if (!S.onboarded && ob > 0) { ob--; renderOnboarding(); return true; }
@@ -2708,7 +2736,7 @@ window.onAppResume = function () { if (S.onboarded) syncReminder(); if (!$('#ov'
 
 // ---------- content updates ----------
 // The shell downloads new content in the background; it asks first whether reloading now would interrupt anything.
-window.canReloadForUpdate = () => !S.active && !modalEl && !$('#ov');
+window.canReloadForUpdate = () => !$('#v3') && !S.active && !modalEl && !$('#ov');
 // Settings: where the automatic updates stand, with a manual check.
 function updStatus() {
   const el = $('#upd'); if (!el) return;

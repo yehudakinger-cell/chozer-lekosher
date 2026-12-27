@@ -1,18 +1,18 @@
 {
- "v": "4.28",
- "code": 146,
+ "v": "4.29",
+ "code": 147,
  "shell": 2,
  "notes": [
-  "הדגמות של תרגילי שכיבה: הגב, הראש והאגן נחים על המזרן ולא שוקעים בו"
+  "נגיעה בהדגמה פותחת אותה על כל המסך: אפשר לסובב, לקרב ולעצור. בכפיפה של McGill הידיים מתחת לגב התחתון."
  ],
  "files": {
-  "anim.js": "2124ee7461c8dd1376a364dd579c0b5078576b6427cd2742226b2fc1f4a0072f",
-  "app.js": "444fd744cacfc10ccd2461a077ce8e2649d1a43d55cb4b1187f149f5fae37530",
+  "anim.js": "b500b778c21bd56993fa2e5e7823702da4fb40ef80f55d82523231550356e24e",
+  "app.js": "57ffd65ff37e6db6579d49288124aadbe45e882dc27ac9bb4701f79110fd8604",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
   "exercises.js": "875ca2bb7233d06e9435f957bf8a3040e3497f0cc5bd142306eaff19c5a68906",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
-  "fig3d.js": "e722a77cb5b32e22ac42c4a892264691a4f84124d1ebc038a35ec43c4e2136cb",
+  "fig3d.js": "92a3c42c22cf2c3cfe97c0f50a0bb84ba12fccc4d3be28c8ce81e2cdeb129dcf",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
@@ -20,7 +20,7 @@
   "fonts/playpen-he.woff2": "f22ac207574694f9f4eba2553a985ba57845848750d36eaaecb2983f600d758a",
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
-  "icons.js": "cf685b02d9c62dde39e0b5e0b25f7cc5de1b9e9a1cef0fe2d940f81a0fcc7da1",
+  "icons.js": "68f693562cb8df9c9bdfdbad59919aab9f85fedb508ee6ce84aaec467401f10d",
   "index.html": "080cb970bb94382b82fbaa952b93d5ae37d66e5a2a4e6daa32ef54e771eaa690",
   "info.js": "8ac1937f8b92b5d5338ceccb4e85d77491585f2e20c804804d4eb599cf82d54b",
   "injuries.js": "b5ba89a0e9b9cbff6ff963495eac4e3892dfadc1b673793ef26cadb6aa8779e3",
@@ -28,7 +28,7 @@
   "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "2fa59c50da829d80ec355b0526d68340797d1d79509ab042bde40d9099abdfaf",
-  "version.js": "5bfcb574e2a9188fd47110f582b35ee614d62662e61e45f99c9226b285ecece9"
+  "style.css": "7d653486a71084beea255d1102929e4f8965997698a0fd289d10e933af8e442e",
+  "version.js": "db7349670566381b9a70eb93ceb4f3ee974ae514544381e267a3ec3354cdc158"
  }
 }

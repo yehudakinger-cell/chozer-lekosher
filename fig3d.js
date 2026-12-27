@@ -21,7 +21,7 @@ const Fig3D = (() => {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // how each exercise is really set up, where the side view cannot say: hand and foot width, elbow and knee flare, toes out
-  const SET = { copenhagen: { hip: 1 }, bridge: { lie: 1 }, slbridge: { lie: 1 }, addsqueeze: { lie: 1 }, curlup: { lie: 2 }, sideleg: { side: 4.5 },
+  const SET = { copenhagen: { hip: 1 }, bridge: { lie: 1 }, slbridge: { lie: 1 }, addsqueeze: { lie: 1 }, curlup: { lie: 2, under: 1 }, sideleg: { side: 4.5 },
     squat: { foot: 14, toe: 20, knee: .55 }, wallsit: { foot: 12, toe: 8, knee: .2 }, broadjump: { foot: 11, toe: 6, knee: .25 },
     pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { tuck: .3, hand: 22, elbow: .5, foot: 7 },
     pullup: { hand: 24, elbow: .8, foot: 5 }, wpullup: { hand: 24, elbow: .8, foot: 5 }, negative: { hand: 24, elbow: .8, foot: 5 }, hang: { hand: 22, elbow: .6, foot: 6 }, scappull: { hand: 22, elbow: .6, foot: 6 },
@@ -426,6 +426,10 @@ const Fig3D = (() => {
       } else if (c.hip && O.y > .3) { // on the side: the free hand rests on the hip
         fl = 0; const g = U.clone().negate().addScaledVector(F, .9).normalize(); on = 1; bodyHand = airHand(.05);
         lay = [carry(id('pelvis'), v3((sd === 'l' ? 1 : -1) * .172, 1.02, .02)), g, O.clone().negate()];
+      } else if (c.under) { // palms down on the mat under the small of the back, one beside the other, elbows out on the mat
+        fl = 0; on = 1; bodyHand = flatHand(S);
+        const pt = carry(id('pelvis'), sk.rest[id('spine_01')]).addScaledVector(U, sd === nr ? 9 : 1.5); pt.y = top + .2; pt.z = O.z * 9;
+        lay = [pt, O.clone().negate().addScaledVector(U, -.35).normalize(), v3(0, -1, 0)];
       } else if (c.thigh) { // both hands round the back of the near thigh
         const h = carry(id('pelvis'), sk.rest[id('thigh_' + nr)]), k = W(s.legN[0]).sub(W(s.hipN || s.hip)).normalize(), back = v3(k.y, -k.x, 0);
         const g = back.clone().addScaledVector(k, .15).normalize(), n = O.clone().negate();
@@ -454,7 +458,8 @@ const Fig3D = (() => {
           // near half a turn the short way round changes sides from frame to frame; a forearm always rolls the same way
           if (rq.w < 0) rq.set(-rq.x, -rq.y, -rq.z, -rq.w); if (c.head && sd !== nr && rq.w < .7 && (rq.x * S.fin.x + rq.y * S.fin.y + rq.z * S.fin.z) * sg < 0) rq.set(-rq.x, -rq.y, -rq.z, -rq.w);
           const vl = Math.hypot(rq.x, rq.y, rq.z); if (vl > 1e-4) q.multiply(axQ(v3(rq.x / vl, rq.y / vl, rq.z / vl), 2 * Math.atan2(vl, rq.w) * kq)); fd = S.fin.clone().applyQuaternion(q); pn = S.pn.clone().applyQuaternion(q);
-          wrist.lerp(spot, on); if (c.head && sd !== nr) wrist.addScaledVector(O, 60 * on * on * (1 - on)); // round the head, not through it hand = mixHand(airHand(curl), bodyHand, on);
+          wrist.lerp(spot, on); if (c.head && sd !== nr) wrist.addScaledVector(O, 60 * on * on * (1 - on)); // round the head, not through it
+          hand = mixHand(airHand(curl), bodyHand, on);
         }
         const ex = fl > .5 ? Math.acos(clamp(fd.dot(d2), -1, 1)) - 90 * rad : 0;
         if (ex > 0) { // a wrist bends back a right angle; past that the heel of the hand comes up and the fingers stay down
@@ -464,7 +469,7 @@ const Fig3D = (() => {
       settle(hold === 'bar' ? v3(0, 1, 0) : hold ? v3(0, -1, 0) : fore);
       const pole = bendDir(r2, j2, e2, p.eb == null ? 1 : p.eb).addScaledVector(O, c.elbow != null ? c.elbow : .22);
       if (front) pole.set(0, -.6, -1); else if (flat) pole.addScaledVector(O, -.22);
-      if (on > 0) pole.normalize().lerp(c.head ? O.clone().addScaledVector(UP, sd === nr ? -.5 : .5).addScaledVector(F, .5) : O.clone().addScaledVector(UP, -.4), on);
+      if (on > 0) pole.normalize().lerp(c.head ? O.clone().addScaledVector(UP, sd === nr ? -.5 : .5).addScaledVector(F, .5) : O.clone().addScaledVector(UP, c.under ? -.12 : -.4), on);
       const ext = r2.distanceTo(e2) / (LEN.ua + LEN.fa);
       const reach = root.distanceTo(wrist) / ((S.ua + S.fa) * SCALE), stiff = grip ? 0 : T.MathUtils.smoothstep(ext, .9, .99) * (1 - fl); // an arm the pose draws straight is straight here
       let K;
@@ -670,13 +675,20 @@ const Fig3D = (() => {
   }
 
   // the camera looks a little from the front and above, so the body has depth but the side view still reads
-  function frame(w, h, c, half, back) {
+  // v: how the user turned it (yaw and pitch in degrees, zoom, a shift in pose units), on top of the angle the demo opens with
+  function frame(w, h, c, half, back, v) {
     cam.aspect = w / h;
     c = c || [0, -4]; half = half || 100;
-    const D = half / Math.tan(cam.fov / 2 * rad) * 1.04, yaw = (back ? -30 : 27) * rad, pitch = 9 * rad;
+    const D = half / Math.tan(cam.fov / 2 * rad) * 1.04, yaw = ((back ? -30 : 27) + (v ? v.yaw : 0)) * rad, pitch = (9 + (v ? v.pitch : 0)) * rad;
     cam.position.set(c[0] + Math.sin(yaw) * Math.cos(pitch) * D, c[1] + Math.sin(pitch) * D, Math.cos(yaw) * Math.cos(pitch) * D);
-    cam.lookAt(c[0], c[1], 0);
+    cam.lookAt(c[0], c[1], 0); cam.zoom = v ? v.zoom : 1;
+    if (v) { cam.translateX(v.x); cam.translateY(v.y); }
     cam.updateProjectionMatrix();
+    // a wall between the camera and the body is not drawn
+    if (cam.position.x > 40) props.wall.forEach(q => { q.visible = false; });
+    const wide = T.MathUtils.smoothstep(Math.abs(Math.sin(yaw)), .5, .85); // seen from the front, the wall behind the body is centred on it
+    props.wallB.forEach(q => { q.position.z = -30 * (1 - wide); });
+    if (cam.position.x < -40) props.wallB.forEach(q => { q.visible = false; });
   }
 
   function create(container, anim, flat, key) {
@@ -684,8 +696,8 @@ const Fig3D = (() => {
     if (!R) return null;
     const cv = document.createElement('canvas'); cv.className = 'demo-svg demo-3d';
     container.insertBefore(cv, container.firstChild);
-    const cw = container.clientWidth || 300, thumb = container.classList.contains('lib-thumb');
-    const w = cw, h = Math.round(Math.min(cw, thumb ? cw : window.innerHeight * .38));
+    const cw = container.clientWidth || 300, thumb = container.classList.contains('lib-thumb'), full = container.classList.contains('v3-stage');
+    const w = cw, h = full ? Math.max(200, container.clientHeight - 36) : Math.round(Math.min(cw, thumb ? cw : window.innerHeight * .38));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     cv.style.aspectRatio = `${w} / ${h}`;
@@ -696,14 +708,16 @@ const Fig3D = (() => {
     const show = new Set(want); if (want.has('floor') && low && !['bench', 'step', 'tableL', 'lowbench', 'wallB'].some(k => want.has(k))) show.add('mat');
     const o = { set: SET[key] || {}, flat, want, carry: carryS, lin: !!anim.lin, near: null, mat: show.has('mat'), back: want.has('wall') } /* back: hands on a wall are seen from the room side, not through the wall */;
     // the picture is framed around everything this movement reaches, once, so the camera itself stays still
-    const xs = [], ys = [];
+    const xs = [], ys = [], first = solve(Object.assign({ eb: 1, kb: -1 }, anim.frames[0]), oy);
     anim.frames.forEach(f => { const s = solve(Object.assign({ eb: 1, kb: -1 }, f), oy); [s.hip, s.sh, s.head, ...s.armN, ...s.armF, ...s.legN, ...s.legF, s.toeN, s.toeF].forEach(q => { xs.push(q[0]); ys.push(q[1]); }); });
     let x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9, y0 = Math.min(...ys) - 15, y1 = Math.max(...ys) + 7;
     if (want.has('bar')) { y0 = Math.min(y0, 8); x0 = Math.min(x0, 58); x1 = Math.max(x1, 142); }
     if (want.has('wall')) x1 = Math.max(x1, 150); if (want.has('bench') || want.has('step')) { x0 = Math.min(x0, 62); x1 = Math.max(x1, 122); } if (want.has('wallB')) x0 = Math.min(x0, 52);
     if (want.has('floor')) y1 = Math.max(y1, FLOOR_Y + 9);
     const box = [(x0 + x1) / 2 - 100, 100 - (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2];
-    const me = { canvas: cv,
+    const half = Math.max(box[3] + 4, (box[2] + 14) * h / w, 46);
+    const me = { canvas: cv, view: { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 }, base: o.back ? -30 : 27, flat, tall: h / w,
+      long: box[2] > box[3] * 1.3 ? (first.head[0] < first.hip[0] ? 1 : -1) : 0, // a lying body, and the side its head is on
       draw(s, p, now) {
         if (!ready) { // only the last pose of each demo waits
           waiting.delete(me.again); waiting.add(me.again = () => { if (document.body.contains(cv)) me.draw(s, p, now); }); return;
@@ -717,15 +731,40 @@ const Fig3D = (() => {
           const xs = q.map(v => v[0]), ys = q.map(v => v[1]);
           const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - 12, y1 = Math.max(...ys) + 5;
           frame(w, h, [(x0 + x1) / 2 - 100, 100 - (y0 + y1) / 2], Math.max(x1 - x0, y1 - y0) / 2 + 14, o.back);
-        } else frame(w, h, box, Math.max(box[3] + 4, (box[2] + 14) * h / w, 46), o.back);
+        } else frame(w, h, box, Math.max(box[3] + 4, (box[2] + 14) * h / w, 46), o.back, me.view);
         R.render(scene, cam);
         ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.drawImage(R.domElement, 0, 0, cv.width, cv.height);
       }
     };
+    if (!thumb) turnable(cv, me.view, full, () => 2 * half * 1.04 / cv.clientHeight);
     return me;
+  }
+  // One finger turns the demo, two fingers bring it closer. In a page, a finger that moves up or down still scrolls
+  // the page and only a sideways drag turns; on the full screen every direction works and two fingers also shift it.
+  const ZMAX = 5;
+  function setView(v, n) {
+    Object.assign(v, n); v.zoom = clamp(v.zoom, 1, ZMAX); v.pitch = clamp(v.pitch, -8, 77); // never from under the floor
+    const lim = 90 * (1 - 1 / v.zoom) + 12; v.x = clamp(v.x, -lim, lim); v.y = clamp(v.y, -lim, lim);
+  }
+  function turnable(cv, v, full, unit) {
+    const pts = new Map(); let last = null;
+    cv.style.touchAction = full ? 'none' : 'pan-y';
+    const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    cv.addEventListener('pointerdown', e => { if (!pts.size) cv.dragged = false; pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (pts.size > 1) cv.dragged = true; last = pts.size === 2 ? two() : null; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+    cv.addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (Math.hypot(p.x - p.x0, p.y - p.y0) > 7) cv.dragged = true;
+      if (pts.size === 1 && cv.dragged) setView(v, { yaw: v.yaw - dx * .5, pitch: v.pitch + (full ? dy * .4 : 0) });
+      else if (pts.size === 2 && last) { const n = two(), k = unit() / v.zoom; setView(v, { zoom: v.zoom * n.d / last.d, x: v.x - (n.x - last.x) * k, y: v.y + (n.y - last.y) * k }); last = n; }
+    });
+    const up = e => { pts.delete(e.pointerId); last = pts.size === 2 ? two() : null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+    if (full) cv.addEventListener('wheel', e => { e.preventDefault(); setView(v, { zoom: v.zoom * Math.exp(-e.deltaY * .0015) }); }, { passive: false });
   }
   // once the app is up and idle, so the first exercise the user opens is already there
   addEventListener('load', () => setTimeout(warm, 1200));
-  return { create, warm, isReady: () => ready, probe: () => ({ sk, SCALE, R, scene, cam }) };
+  return { create, warm, setView, solo: null, isReady: () => ready, probe: () => ({ sk, SCALE, R, scene, cam }) };
 })();

@@ -132,8 +132,10 @@ class DemoAnim {
     }
     // 3D body when WebGL is there (fig3d.js); the 2D figure otherwise, and always for the foot diagram
     this.g3 = !this.a.custom && typeof Fig3D !== 'undefined' && Fig3D ? Fig3D.create(container, this.a, FLAT3D.includes(exKey), exKey) : null;
-    if (this.g3) svg.remove();
-    else {
+    if (this.g3) {
+      svg.remove();
+      if (!container.matches('.lib-thumb, .v3-stage') && typeof open3d === 'function') this.addOpen(container, exKey);
+    } else {
       this.buildProps();
       if (this.a.custom === 'foot') this.buildFoot(); else this.buildFigure();
     }
@@ -166,6 +168,18 @@ class DemoAnim {
     }
     this.running = true;
     requestAnimationFrame(this.tick);
+  }
+  // a tap on the demo, or on its corner button, opens it on the whole screen
+  addOpen(container, exKey) {
+    const cv = this.g3.canvas, b = document.createElement('button');
+    b.type = 'button'; b.className = 'v3-open'; b.innerHTML = ic('expand'); b.setAttribute('aria-label', 'לפתוח את ההדגמה על כל המסך, לסובב ולקרב');
+    b.onclick = () => open3d(exKey); cv.onclick = () => { if (!cv.dragged) open3d(exKey); };
+    container.appendChild(b);
+  }
+  togglePause() {
+    const now = performance.now();
+    if (this.frozen == null) this.frozen = now - this.t0; else { this.t0 = now - this.frozen; this.frozen = null; }
+    return this.frozen != null;
   }
   buildProps() {
     const g = el('g', { class: 'props' }, this.svg);
@@ -237,7 +251,9 @@ class DemoAnim {
   tick(now) {
     if (!this.running) return;
     if (!document.body.contains(this.g3 ? this.g3.canvas : this.svg)) { this.running = false; return; }
-    const fr = this.frameAt(now - this.t0);
+    const solo = this.g3 && Fig3D.solo; // a demo open on the whole screen: the one behind it waits
+    if (solo && solo !== this.g3 && document.body.contains(solo.canvas)) { requestAnimationFrame(this.tick); return; }
+    const fr = this.frameAt(this.frozen != null ? this.frozen : now - this.t0);
     if (this.a.custom === 'foot') this.drawFoot(fr.pose); else this.drawFigure(fr, now);
     if (this.labelEl && fr.label && this.labelEl.textContent !== fr.label) this.labelEl.textContent = fr.label;
     requestAnimationFrame(this.tick);
