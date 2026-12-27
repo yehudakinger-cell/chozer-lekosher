@@ -2524,11 +2524,29 @@ const PRINCIPLES = [
   ['אימון כוח מונע פציעות, מתיחות לא', 'אימון כוח הוריד פציעות ספורט לבערך שליש מהרמה הקודמת. מתיחות לבדן לא הורידו. חימום מובנה כמו ⁦FIFA 11+⁩ הוריד פציעות בכ-30-40% בכדורגל.', 'Lauersen ואחרים, מטא-אנליזה (2014); Thorborg ואחרים (2017)'],
   ['שינה וחלבון', '8-10 שעות שינה וחלבון בכל ארוחה. בלי התאוששות אין התקדמות, ויש יותר פציעות.', 'המלצות שינה לגיל ההתבגרות (AASM)']
 ];
+// Every word typed has to start a word of the exercise (a leading ה, ב, ל and the like is ignored), so "יד" does not find "עמידה".
+// Plural and construct endings are dropped (כתפיים finds כתף). Matches in the name come first, then the tag, then the search words.
+// The end of a name that says where or without what ("על הבטן", "בלי מוט", "ליד קיר") counts last.
+function exSearch(q) {
+  const t = injNorm(q).split(' ').filter(Boolean);
+  if (!t.length) return LIBRARY_ORDER.slice();
+  const stem = w => { const s = w.replace(/(יימ|ימ|ות|ת|ה)$/, ''); return s.length >= 3 ? s : w; };
+  const at = (s, w) => new RegExp('(^| )[הובלמש]?' + w + (w.length < 3 ? '(יימ|ימ|ות)?( |$)' : '')).test(s);
+  const has = (s, w) => at(s, stem(w)) || (w.length > 3 && /^[הבלמ]/.test(w) && at(s, stem(w.slice(1))));
+  return LIBRARY_ORDER.map((k, i) => {
+    const f = [EX[k].name.replace(/בלי מוט|על הבטן|ליד קיר/, ''), EX[k].tag, EX_WORDS[k] + ' ' + EX[k].yt, EX[k].name].map(injNorm);
+    let score = 0;
+    for (const w of t) { const j = f.findIndex(s => has(s, w)); if (j < 0) return null; score += j + (at(f[j], w) ? 0 : .5); }
+    return [score, i, k];
+  }).filter(Boolean).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+}
 function renderLibrary() {
   appEl.innerHTML = `<div class="wrap"><h1>תרגילים</h1>
+    <input id="libQ" class="inp" type="search" enterkeyhint="search" placeholder="חיפוש: שם, שריר או ציוד" aria-label="חיפוש תרגיל" autocomplete="off">
+    <p class="small muted" id="libN" role="status" hidden></p>
     <details class="card principles"><summary><h3 style="display:inline">על מה התוכנית בנויה</h3></summary>
       <ul class="chg mt">${PRINCIPLES.map(([t, s, src]) => `<li><b>${esc(t)}</b><span>${esc(s)}</span><span class="small muted">${esc(src)}</span></li>`).join('')}</ul></details>
-    <p>לחץ על תרגיל להדגמה מונפשת, דגשים, טעויות נפוצות ווידאו ביוטיוב.</p>
+    <p id="libIntro">לחץ על תרגיל להדגמה מונפשת, דגשים, טעויות נפוצות ווידאו ביוטיוב.</p>
     <div id="lib">${LIBRARY_ORDER.map(k => `<button class="lib-item" data-k="${k}"><div class="lib-thumb demo" data-thumb="${k}"></div><div class="grow"><b>${esc(EX[k].name)}</b><div class="small muted" style="margin-top:4px">${esc(EX[k].tag)}</div></div><span class="muted">‹</span></button>`).join('')}</div></div>`;
   // v4.18: the small pictures are drawn when they come near the screen; all of them at once held the tab back
   const draw = el => new DemoAnim(el, el.dataset.thumb, { noLabel: true, still: true }), thumbs = $$('[data-thumb]');
@@ -2538,7 +2556,16 @@ function renderLibrary() {
     thumbs.forEach(el => io.observe(el));
     cleanupView = () => io.disconnect();
   }
-  $$('.lib-item').forEach(b => b.onclick = () => exDetail(b.dataset.k));
+  const items = {}, box = $('#lib'), inp = $('#libQ');
+  $$('.lib-item').forEach(b => { items[b.dataset.k] = b; b.onclick = () => exDetail(b.dataset.k); });
+  inp.oninput = () => {
+    const on = !!injNorm(inp.value), hit = exSearch(inp.value), n = $('#libN');
+    for (const k in items) items[k].hidden = !hit.includes(k);
+    hit.forEach(k => box.appendChild(items[k]));
+    $('.principles').hidden = $('#libIntro').hidden = on; n.hidden = !on;
+    n.textContent = !hit.length ? 'לא נמצא תרגיל כזה. אפשר לנסות שריר או ציוד: "גב", "ברך", "מוט".' : hit.length === 1 ? 'תרגיל אחד' : hit.length + ' תרגילים';
+  };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };
 }
 function openYt(k) {
   const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(EX[k].yt || EX[k].name);

@@ -1,16 +1,16 @@
 {
- "v": "4.25",
- "code": 143,
+ "v": "4.26",
+ "code": 144,
  "shell": 2,
  "notes": [
-  "הדגמות התלת מימד: אצבעות, שורש כף יד וקרסול זזים בטווח אנושי, והאחיזות יושבות על המוט, השולחן, הרצפה והגוף"
+  "חיפוש תרגילים: לפי שם, שריר או ציוד, במסך התרגילים"
  ],
  "files": {
   "anim.js": "2124ee7461c8dd1376a364dd579c0b5078576b6427cd2742226b2fc1f4a0072f",
-  "app.js": "767a0d8bf713e99769f526fe624742ebdbb4f196c68b2a976cccf52374891a81",
+  "app.js": "444fd744cacfc10ccd2461a077ce8e2649d1a43d55cb4b1187f149f5fae37530",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
-  "exercises.js": "f282a0434f91c1532db55283a4d52545765e8c2818a5939bd335d3aff1158c7d",
+  "exercises.js": "cfa72f61c612a4620d3651ef132c9bd18c7afc01d5a7ece8f8eb1f8b08567194",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
   "fig3d.js": "e72569c7787b7be9af4756ec0e5e2231efe9f0a9587abd6b9026adec419c49fb",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,7 +28,7 @@
   "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "94927d77a08a6c586e02d9c838028ad5860363bcd4992fc0ab605a8833010675",
-  "version.js": "6f76c1493e919ecfc2be6d5a329c8dbe6edddad8cdbb012a2544591661b9ce2e"
+  "style.css": "2fa59c50da829d80ec355b0526d68340797d1d79509ab042bde40d9099abdfaf",
+  "version.js": "2a628cb84c565ebbbcc34e72042d442a743a654543601eda94e50aca40a6e5f1"
  }
 }

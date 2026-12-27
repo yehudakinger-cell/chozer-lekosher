@@ -452,7 +452,7 @@ h1 { font-size: 40px; line-height: 1.05; } h2 { font-size: 30px; line-height: 1.
 .big { font-size: 58px; } .counter .v { font-size: 84px; } .timer { font-size: 100px; line-height: 1; } .phase .pn { font-size: 44px; }
 .phase #rt { margin-top: 6px; }
 .stat b { font-size: 34px; } .live .lbig, .lstack b { font-size: 86px; } .lstrip b { font-size: 40px; } .asum b { font-size: 34px; } .lgrid b { font-size: 30px; } .agrid b { font-size: 26px; }
-#injQ { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #444); background: var(--card2, rgba(255,255,255,.06)); color: inherit; font: inherit; }
+#injQ, #libQ { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #444); background: var(--card2, rgba(255,255,255,.06)); color: inherit; font: inherit; }
 .injlist { max-height: 50vh; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .injopt { text-align: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #444); background: none; color: inherit; font: inherit; cursor: pointer; }
 .injopt:active { background: rgba(255,255,255,.08); }
@@ -841,3 +841,5 @@ html.sheet-open, html.sheet-open body, html:has(.modal-bg:not(.closing)), html:h
 .small.muted + .big { margin-top: 4px; }
 /* the studio floor fades out instead of ending in a straight line */
 .demo-3d { -webkit-mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(#000 88%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
+#libQ { min-height: 48px; margin: 4px 0 12px; }
+#libN { margin: 0 0 12px; }
