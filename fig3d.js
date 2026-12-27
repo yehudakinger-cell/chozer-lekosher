@@ -21,13 +21,13 @@ const Fig3D = (() => {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // how each exercise is really set up, where the side view cannot say: hand and foot width, elbow and knee flare, toes out
-  const SET = { copenhagen: { hip: 1 },
+  const SET = { copenhagen: { hip: 1 }, bridge: { lie: 1 }, slbridge: { lie: 1 }, addsqueeze: { lie: 1 }, curlup: { lie: 2 }, sideleg: { side: 4.5 },
     squat: { foot: 14, toe: 20, knee: .55 }, wallsit: { foot: 12, toe: 8, knee: .2 }, broadjump: { foot: 11, toe: 6, knee: .25 },
     pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { tuck: .3, hand: 22, elbow: .5, foot: 7 },
     pullup: { hand: 24, elbow: .8, foot: 5 }, wpullup: { hand: 24, elbow: .8, foot: 5 }, negative: { hand: 24, elbow: .8, foot: 5 }, hang: { hand: 22, elbow: .6, foot: 6 }, scappull: { hand: 22, elbow: .6, foot: 6 },
     dips: { hand: 25, elbow: .35, foot: 6 }, wdips: { hand: 25, elbow: .35, foot: 6 }, tablerow: { hand: 22, elbow: .5, back: 7 }, plank: { hand: 17, elbow: .1, foot: 7 },
-    run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { thigh: 1 },
-    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { kneel: 1 }, revnordic: { kneel: 1 }, sideplank: { stack: 1, hip: 1 }, extrot: { stack: 1 }, yraise: { air: 6.5, elbow: 3 }, deadbug: { air: 3 }, neckiso: { head: 1 }, anklealpha: { seat: 5.5, hand: 16 }, slrdl: { air: 4 }
+    run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { thigh: 1, lie: 1 },
+    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { kneel: 1 }, revnordic: { kneel: 1 }, sideplank: { stack: 1, hip: 1 }, extrot: { stack: 1, side: 4.5 }, yraise: { lie: 1, air: 6.5, elbow: 3 }, deadbug: { lie: 1, air: 3 }, neckiso: { head: 1 }, anklealpha: { seat: 5.5, hand: 16 }, slrdl: { air: 4 }
   };
 
   // ---------- body ----------
@@ -155,6 +155,19 @@ const Fig3D = (() => {
       if (!y && !z) continue; let best = -9, at = null;
       for (let i = 0; i < sp.count; i++) { let k = 0; for (let j = 1; j < 3; j++) if (sw.getComponent(i, j) > sw.getComponent(i, k)) k = j; if (si.getComponent(i, k) !== ix[b + s]) continue; const v = sp.getY(i) * y + sp.getZ(i) * z; if (v > best) { best = v; at = i; } }
       if (at != null) sk.sole[s].push([ix[b + s], v3().fromBufferAttribute(sp, at)]);
+    }
+    // the outermost points of the trunk and the head, front and back, to lay a body on the mat instead of in it
+    sk.lie = { chest: [], hip: [], head: [] };
+    const zone = { spine_03: 'chest', spine_02: 'chest', spine_01: 'hip', pelvis: 'hip', head: 'head' };
+    for (const [name, g] of D.parts) {
+      if (!/shirt|shorts|hair|skin/.test(name)) continue;
+      const P = g.attributes.position, I = g.attributes.skinIndex, H = g.attributes.skinWeight, best = {};
+      for (let i = 0; i < P.count; i++) {
+        let k = 0; for (let j = 1; j < 4; j++) if (H.getComponent(i, j) > H.getComponent(i, k)) k = j;
+        const b = I.getComponent(i, k), n = Object.keys(zone).find(q => ix[q] === b); if (!n) continue;
+        for (let a = -2; a <= 2; a++) for (const f of [-1, 1]) { const v = P.getZ(i) * f * Math.cos(a * .35) + P.getY(i) * Math.sin(a * .35), q = n + a + f; if (!best[q] || v > best[q][0]) best[q] = [v, i, b, zone[n]]; }
+      }
+      for (const q in best) sk.lie[best[q][3]].push([best[q][2], v3().fromBufferAttribute(P, best[q][1])]);
     }
     sk.hipC = at('thigh_l').clone().add(at('thigh_r')).multiplyScalar(.5);
     sk.shC = at('upperarm_l').clone().add(at('upperarm_r')).multiplyScalar(.5);
@@ -318,17 +331,21 @@ const Fig3D = (() => {
       shW.addScaledVector(up, wide * Math.max(0, 15 - sw)); hipW.addScaledVector(up, wide * Math.max(0, 12 - sw * .6));
     }
     // hands that bear on the floor: a real arm is shorter than the pose's, which counts the hand in; the trunk comes down to meet it
-    if (has.has('floor') && !flat && !c.air && !c.seat && !c.kneel) {
+    if (has.has('floor') && !flat && !c.air && !c.seat && !c.kneel && !c.lie) {
       const S = sk.side.r, L = (S.ua + S.fa) * SCALE * 1.02; let drop = 0;
       for (const A of [s.armN, s.armF]) { const w = floorW(A), dx = e => W(A[1]).x - e.x, dz = (c.hand || 19) - 15; if (w) drop = Math.max(drop, w * (shW.y - FL - 2.7 - Math.sqrt(Math.max(0, L * L - dx(shW) ** 2 - dz * dz)))); }
       if (drop > 0) { shW.y -= drop; if (W(s.legN[0]).y > FL + 9 && W(s.legF[0]).y > FL + 9) hipW.y -= drop * .55 * clamp(1.3 - Math.abs(U.y) * 1.6, 0, 1); }
     }
+    if (c.side) { shW.y += c.side; hipW.y -= c.side * .8; } // on the side with the head on the arm: the shoulder has the arm under it, the hip has nothing
     // weight moves over the leg that carries it; a body that holds still is never perfectly still
     if (o.lin && !flat) { const dz = clamp((s.legF[1][1] - s.legN[1][1]) / 16, -1, 1) * -1.5; hipW.z += dz; shW.z += dz * .6; }
     if (live) {
       const w = (a, b, c) => Math.sin(now / a) * .6 + Math.sin(now / b + c) * .4;
       hipW.add(v3(w(1310, 870, 1) * .28, 0, w(1730, 1090, 2) * .4)); shW.add(v3(w(1510, 990, 3) * .4, w(2100, 1270, 0) * .15, w(1870, 1210, 4) * .5));
     }
+    const low = zone => { let y = 1e3; for (const [b, pt] of sk.lie[zone]) y = Math.min(y, carry(b, pt).y); return y - FL - .7; };
+    for (let lay = 0; lay < (c.lie ? 4 : 1); lay++) {
+    if (lay) { shW.y += Math.max(0, -low('chest')); hipW.y += Math.max(0, -low('hip')); }
     const want = shW.clone().sub(hipW), wl = want.length(); let kt = 1, fix = new Q4();
     for (let pass = 0; pass < 3; pass++) {
       ang.forEach(([n, f, y], i) => {
@@ -341,13 +358,19 @@ const Fig3D = (() => {
       kt = clamp(kt * wl / cl, .85, 1.25);
       fix = new Q4().setFromUnitVectors(ch.divideScalar(cl), want.clone().normalize()).multiply(fix);
     }
+    }
     const b3 = id('spine_03');
     if (live) { const br = Math.sin(now / 4000 * Math.PI * 2); sk.st[b3].x = 1 + .008 * br; sk.st[b3].z = 1 + .022 * br; } // breathing
 
     // --- head and neck
     const hu = headA.clone().sub(shA).normalize(), hF = flat ? v3(0, 0, 1) : v3(hu.y, -hu.x, 0);
     const hq = new Q4().setFromRotationMatrix(mA.makeBasis(hu.clone().cross(hF).normalize(), hu, hF));
-    setB('neck_01', sk.q[b3].clone().slerp(hq, .5)); setB('head', hq);
+    const nod = () => { setB('neck_01', sk.q[b3].clone().slerp(hq, .5)); setB('head', hq); }; nod();
+    // lying down, the head rests on the mat; it only leaves it when the pose lifts it
+    if (c.lie || c.side) for (let i = 0; i < 4; i++) {
+      const y = low('head') - (c.side ? 9 : 0); if (y > 0 && c.lie === 2) break; // the curl-up holds the head in the air; on the side it lies on the arm
+      const a = clamp(-y / 20, -.35, .5); if (Math.abs(a) < .004) break; hq.premultiply(axQ(Z, hu.x < 0 ? -a : a)); nod();
+    }
 
     // --- arms
     const parts = [[nr, 1, s.shN || s.sh, s.armN], [fr, -1, s.shF || s.sh, s.armF]];
@@ -415,7 +438,7 @@ const Fig3D = (() => {
         if (fl > 0 && !onWall) {
           // flat on the floor: fingers go on along a lying forearm, or toward the head under an upright one (decided once per exercise)
           const lie = v3(fore.x, 0, flat ? fore.z : 0), k = 'lie' + sd; if (o[k] == null && fl > .9) o[k] = lie.length() > .7;
-          const f1 = o[k] || (o[k] == null && lie.length() > .7) ? lie.normalize() : v3(flat ? .3 : shA.x - hipA.x < -4 ? -1 : 1, 0, flat ? 1 : 0).normalize();
+          const f1 = o[k] || (o[k] == null && lie.length() > .7) ? lie.normalize() : v3(c.side ? 1.1 : flat ? .3 : shA.x - hipA.x < -4 ? -1 : 1, 0, flat ? 1 : 0).normalize();
           const q = frameQ(S.fin, S.pn, fd, pn).slerp(frameQ(S.fin, S.pn, f1, v3(0, -1, 0)), fl);
           fd.copy(S.fin).applyQuaternion(q); pn.copy(S.pn).applyQuaternion(q); hand = mixHand(airHand(curl), flatHand(S), fl);
         }
