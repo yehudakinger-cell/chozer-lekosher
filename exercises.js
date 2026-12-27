@@ -392,7 +392,7 @@ Object.assign(EX, {
     mistakes: ['להזיז את כל היד', 'בקבוק כבד מדי', 'להמשיך עם כאב חד'],
     easier: 'בלי בקבוק.', harder: 'בקבוק של ליטר, או גם כף פונה למעלה.',
     yt: 'wrist extension exercise water bottle',
-    anim: { oy: 40, props: ['floor', 'bench'], frames: [P(SEAT, { hw: 55, d: 900, w: 300, label: 'מרימים את כף היד' }), P(SEAT, { hw: -40, d: 1600, w: 200, label: 'יורדים לאט (3 שניות)' })] }
+    anim: { oy: 40, props: ['floor', 'bench'], gear: ['bottle'], frames: [P(SEAT, { hw: 55, d: 900, w: 300, label: 'מרימים את כף היד' }), P(SEAT, { hw: -40, d: 1600, w: 200, label: 'יורדים לאט (3 שניות)' })] }
   },
   tablerow: {
     name: 'חתירה מתחת לשולחן (בלי מוט)', type: 'reps', tag: 'גב וידיים',
@@ -692,7 +692,7 @@ Object.assign(EX, {
     mistakes: ['לדחוף חזק מדי', 'להזיז את הראש', 'לעצור נשימה'],
     easier: 'לחץ קל יותר, 3 שניות.', harder: 'לחץ חזק יותר, 10 שניות.',
     yt: 'neck isometric exercises',
-    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { d: 700, w: 200, label: 'עומדים זקוף' }), P(STAND, { hn: [112, 18], d: 700, w: 3500, label: 'יד על המצח: דוחפים קדימה, הראש לא זז' }), P(STAND, { hf: [88, 14], d: 900, w: 3500, label: 'יד מאחורי הראש: דוחפים אחורה' })] }
+    anim: { oy: 40, props: ['floor'], frames: [P(STAND, { d: 1100, w: 200, label: 'עומדים זקוף' }), P(STAND, { hn: [112, 18], d: 1100, w: 3500, label: 'יד על המצח: דוחפים קדימה, הראש לא זז' }), P(STAND, { hf: [88, 14], d: 1200, w: 3500, label: 'יד מאחורי הראש: דוחפים אחורה' })] }
   },
   plank: {
     name: 'פלאנק על המרפקים', type: 'time', tag: 'בטן ואגן',

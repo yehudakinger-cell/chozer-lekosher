@@ -1,19 +1,18 @@
 {
- "v": "4.24",
- "code": 142,
+ "v": "4.25",
+ "code": 143,
  "shell": 2,
  "notes": [
-  "שיקום: בכל הפציעות כתוב מתחת לכל שאלה מה נחשב כן",
-  "שאלת עצם השוק נוסחה מחדש, כדי שלא יענו עליה הפוך"
+  "הדגמות התלת מימד: אצבעות, שורש כף יד וקרסול זזים בטווח אנושי, והאחיזות יושבות על המוט, השולחן, הרצפה והגוף"
  ],
  "files": {
   "anim.js": "2124ee7461c8dd1376a364dd579c0b5078576b6427cd2742226b2fc1f4a0072f",
   "app.js": "767a0d8bf713e99769f526fe624742ebdbb4f196c68b2a976cccf52374891a81",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
-  "exercises.js": "02ac837369f0e9cba4d3ebca8c9c74d35bcd460bad12957819a6ae6cf30cf120",
+  "exercises.js": "f282a0434f91c1532db55283a4d52545765e8c2818a5939bd335d3aff1158c7d",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
-  "fig3d.js": "f9a2c25f298cce0acbaf7f772864c25cdcefa601ae3b00b56be8f42b31d6e405",
+  "fig3d.js": "e72569c7787b7be9af4756ec0e5e2231efe9f0a9587abd6b9026adec419c49fb",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
@@ -30,6 +29,6 @@
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
   "style.css": "94927d77a08a6c586e02d9c838028ad5860363bcd4992fc0ab605a8833010675",
-  "version.js": "437622f64d9729ceea2e2550b57d08db6537cb3609ea21789b8f175a7099bf30"
+  "version.js": "6f76c1493e919ecfc2be6d5a329c8dbe6edddad8cdbb012a2544591661b9ce2e"
  }
 }

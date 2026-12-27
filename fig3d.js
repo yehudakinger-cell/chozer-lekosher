@@ -21,13 +21,13 @@ const Fig3D = (() => {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
   // how each exercise is really set up, where the side view cannot say: hand and foot width, elbow and knee flare, toes out
-  const SET = {
+  const SET = { copenhagen: { hip: 1 },
     squat: { foot: 14, toe: 20, knee: .55 }, wallsit: { foot: 12, toe: 8, knee: .2 }, broadjump: { foot: 11, toe: 6, knee: .25 },
-    pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { hand: 22, elbow: .5, foot: 7 },
+    pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { tuck: .3, hand: 22, elbow: .5, foot: 7 },
     pullup: { hand: 24, elbow: .8, foot: 5 }, wpullup: { hand: 24, elbow: .8, foot: 5 }, negative: { hand: 24, elbow: .8, foot: 5 }, hang: { hand: 22, elbow: .6, foot: 6 }, scappull: { hand: 22, elbow: .6, foot: 6 },
     dips: { hand: 25, elbow: .35, foot: 6 }, wdips: { hand: 25, elbow: .35, foot: 6 }, tablerow: { hand: 22, elbow: .5, back: 7 }, plank: { hand: 17, elbow: .1, foot: 7 },
-    run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { hand: 11 },
-    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { up: 2.4 }, revnordic: { up: 2.4 }, sideplank: { stack: 1 }, extrot: { stack: 1 }
+    run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { thigh: 1 },
+    catcamel: { up: 3 }, birddog: { up: 3 }, wristprep: { up: 3 }, hipflex: { up: 2.4 }, nordic: { up: 2.4 }, revnordic: { up: 2.4 }, sideplank: { stack: 1, hip: 1 }, extrot: { stack: 1 }, yraise: { air: 6.5, elbow: 3 }, deadbug: { air: 3 }, neckiso: { head: 1 }, anklealpha: { seat: 5.5, hand: 16 }, slrdl: { air: 4 }
   };
 
   // ---------- body ----------
@@ -35,9 +35,71 @@ const Fig3D = (() => {
     const M = FIG_BODY, bin = atob(M.data), buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     const arr = (C, [o, n]) => new C(buf.buffer, o, n);
-    return { bones: M.bones, parts: M.parts.map(p => {
+    // The forearm turns along its length (radius over ulna): none at the elbow, all of it at the wrist. Two extra bones per arm share
+    // the skin of the single forearm bone, so neither joint wrings like a cloth.
+    const bones = M.bones.slice(), tw = {};
+    for (const sd of ['l', 'r']) { const i = M.bones.findIndex(b => b[0] === 'lowerarm_' + sd), b = M.bones[i]; tw[i] = [b, bones.length]; bones.push(['twa_' + sd, i, b[2], b[3]], ['twb_' + sd, i, b[2], b[3]]); }
+    const share = (pos, si, sw, n) => {
+      for (let v = 0; v < n; v++) for (let k = 0; k < 4; k++) {
+        const t = tw[si[v * 4 + k]], w = sw[v * 4 + k]; if (!t || !w) continue;
+        const [, , h, e] = t[0]; let a = 0, l = 0; for (let c = 0; c < 3; c++) { a += (pos[v * 3 + c] - h[c]) * (e[c] - h[c]); l += (e[c] - h[c]) ** 2; }
+        const u = clamp((a / l - .12) / .76, 0, 1) * 2, i = Math.min(1, Math.floor(u)), f = u - i, id = [si[v * 4 + k], t[1], t[1] + 1];
+        si[v * 4 + k] = id[i]; if (f < .02) break;
+        let m = -1; for (let q = 0; q < 4; q++) if (q !== k && (m < 0 || sw[v * 4 + q] < sw[v * 4 + m])) m = q; // the slot that matters least
+        const all = w + sw[v * 4 + m]; si[v * 4 + m] = id[i + 1]; sw[v * 4 + m] = Math.round(all * f); sw[v * 4 + k] = all - sw[v * 4 + m]; break;
+      }
+    };
+    // A shoe goes with the foot and bends only at the ball; the sock in it bends above the collar. As exported, both hung partly on the shin.
+    const shoe = (pos, si, sw, ix, n) => {
+      const g = Array.from({ length: n }, (_, i) => i), root = i => { while (g[i] !== i) i = g[i] = g[g[i]]; return i; }, seen = {}, low = {};
+      for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(c => pos[i * 3 + c].toFixed(4)).join(); if (seen[k] == null) seen[k] = i; else g[root(i)] = root(seen[k]); }
+      for (let i = 0; i < ix.length; i += 3) { g[root(ix[i])] = root(ix[i + 1]); g[root(ix[i + 1])] = root(ix[i + 2]); }
+      for (let i = 0; i < n; i++) { const r = root(i); low[r] = Math.min(low[r] == null ? 9 : low[r], pos[i * 3 + 1]); }
+      const b = {}; for (const sd of ['l', 'r']) b[sd] = ['calf_', 'foot_', 'ball_'].map(k => M.bones.findIndex(x => x[0] === k + sd));
+      for (let i = 0; i < n; i++) {
+        const y = pos[i * 3 + 1], z = pos[i * 3 + 2], q = b[pos[i * 3] > 0 ? 'l' : 'r'], sock = low[root(i)] > .02;
+        const c = sock ? T.MathUtils.smoothstep(y, .085, .165) : 0, t = sock ? 0 : T.MathUtils.smoothstep(z, .085, .19), w = [c, (1 - c) * (1 - t), (1 - c) * t].map(x => Math.round(x * 255));
+        w[1] = 255 - w[0] - w[2]; for (let k = 0; k < 4; k++) { si[i * 4 + k] = q[k] == null ? q[1] : q[k]; sw[i * 4 + k] = w[k] || 0; }
+      }
+    };
+    // Shorts: the seat bends smoothly between the thighs however far the hip folds; the waistband moves with the shirt, just inside it.
+    let shirt = null;
+    const shorts = (pos, nor, si, sw, ix, n) => {
+      const ids = ['pelvis', 'thigh_l', 'thigh_r', 'spine_01'].map(k => M.bones.findIndex(x => x[0] === k)), seen = {}, rep = [], nb = [];
+      const get = (S, W, i) => ids.map(id => { let t = 0; for (let j = 0; j < 4; j++) if (S[i * 4 + j] === id) t += W[i * 4 + j]; return t; });
+      for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(c => pos[i * 3 + c].toFixed(3)).join(); rep[i] = seen[k] == null ? seen[k] = i : seen[k]; nb[i] = new Set(); }
+      for (let i = 0; i < ix.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = rep[ix[i + a]], q = rep[ix[i + b]]; if (p !== q) { nb[p].add(q); nb[q].add(p); } }
+      const band = i => T.MathUtils.smoothstep(pos[i * 3 + 1], .94, .99), soft = i => T.MathUtils.smoothstep(pos[i * 3 + 1], .78, .84);
+      let w = Array.from({ length: n }, (_, i) => {
+        const o = get(si, sw, i), k = band(i); if (!k) return o;
+        let m = 9, at = 0; for (let v = 0; v < shirt.n; v++) { let d = 0; for (let c = 0; c < 3; c++) d += (shirt.pos[v * 3 + c] - pos[i * 3 + c]) ** 2; if (d < m) { m = d; at = v; } }
+        const t = get(shirt.si, shirt.sw, at); return o.map((x, c) => x * (1 - k) + t[c] * k);
+      });
+      for (let it = 0; it < 10; it++) w = w.map((o, i) => {
+        const r = rep[i]; if (r !== i || !nb[i].size) return o; const k = .6 * soft(i) * (1 - band(i)), av = [0, 0, 0, 0]; nb[i].forEach(q => av.forEach((_, c) => { av[c] += w[q][c] / nb[i].size; }));
+        return o.map((x, c) => x + (av[c] - x) * k);
+      });
+      for (let i = 0; i < n; i++) {
+        const o = w[rep[i]], t = o[0] + o[1] + o[2] + o[3] || 1; let left = 255;
+        for (let j = 3; j >= 0; j--) { const q = j ? Math.round(o[j] / t * 255) : left; left -= q; si[i * 4 + j] = ids[j]; sw[i * 4 + j] = q; }
+        for (let c = 0; c < 3; c++) pos[i * 3 + c] -= nor[i * 3 + c] / 127 * .007 * band(i);
+      }
+    };
+    return { bones, parts: M.parts.map(p => {
       const g = new T.BufferGeometry(), q = arr(Int16Array, p.pos), pos = new Float32Array(q.length);
       for (let i = 0; i < q.length; i++) pos[i] = q[i] / 30000 + (i % 3 === 1 ? .9 : 0);
+      share(pos, arr(Uint8Array, p.si), arr(Uint8Array, p.sw), p.n);
+      if (p.name === 'shoes') shoe(pos, arr(Uint8Array, p.si), arr(Uint8Array, p.sw), arr(Uint16Array, p.ix), p.n);
+      if (p.name === 'shirt') { // the front hem rides up with the belly when the hip folds, instead of coming out between the legs
+        const S = arr(Uint8Array, p.si), W = arr(Uint8Array, p.sw), sp = M.bones.findIndex(x => x[0] === 'spine_01');
+        for (let i = 0; i < p.n; i++) if (pos[i * 3 + 2] > .04 && Math.abs(pos[i * 3]) < .1) {
+          const k = (1 - T.MathUtils.smoothstep(pos[i * 3 + 1], .95, 1.04)) * (1 - T.MathUtils.smoothstep(Math.abs(pos[i * 3]), .05, .1)) * .95; if (!k) continue;
+          let a = -1, b = -1; for (let j = 0; j < 4; j++) { if (!S[i * 4 + j] && W[i * 4 + j]) a = i * 4 + j; if (S[i * 4 + j] === sp) b = i * 4 + j; }
+          if (a >= 0 && b >= 0) { const d = Math.round(W[a] * k); W[a] -= d; W[b] += d; }
+        }
+      }
+      if (p.name === 'shirt') shirt = { pos, n: p.n, si: arr(Uint8Array, p.si), sw: arr(Uint8Array, p.sw) };
+      if (p.name === 'shorts') shorts(pos, arr(Int8Array, p.nor), arr(Uint8Array, p.si), arr(Uint8Array, p.sw), arr(Uint16Array, p.ix), p.n);
       const ao = arr(Uint8Array, p.ao), col = new Float32Array(p.n * 3);
       for (let i = 0; i < p.n; i++) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = .35 + .65 * Math.min(1, ao[i] / 215);
       g.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -87,6 +149,13 @@ const Fig3D = (() => {
     D.bones.forEach(([n, p, h, t], i) => { ix[n] = i; par.push(p); rest.push(v3(...h)); tail.push(v3(...t)); });
     sk = { bones, ix, rest, tail, par, q: bones.map(() => new Q4()), p: bones.map(() => v3()), st: bones.map(() => v3(1, 1, 1)) };
     const at = n => rest[ix[n]];
+    // the outermost points of each shoe, to set it down exactly on what it stands on
+    sk.sole = { l: [], r: [] }; const sg = D.parts.find(q => q[0] === 'shoes')[1], sp = sg.attributes.position, si = sg.attributes.skinIndex, sw = sg.attributes.skinWeight;
+    for (const s of ['l', 'r']) for (const b of ['foot_', 'ball_']) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      if (!y && !z) continue; let best = -9, at = null;
+      for (let i = 0; i < sp.count; i++) { let k = 0; for (let j = 1; j < 3; j++) if (sw.getComponent(i, j) > sw.getComponent(i, k)) k = j; if (si.getComponent(i, k) !== ix[b + s]) continue; const v = sp.getY(i) * y + sp.getZ(i) * z; if (v > best) { best = v; at = i; } }
+      if (at != null) sk.sole[s].push([ix[b + s], v3().fromBufferAttribute(sp, at)]);
+    }
     sk.hipC = at('thigh_l').clone().add(at('thigh_r')).multiplyScalar(.5);
     sk.shC = at('upperarm_l').clone().add(at('upperarm_r')).multiplyScalar(.5);
     sk.side = {};
@@ -100,8 +169,16 @@ const Fig3D = (() => {
       const wd = at('index_01_' + s).clone().sub(at('pinky_01_' + s));
       S.pn = S.fin.clone().cross(wd).normalize(); if (S.pn.y > 0) S.pn.negate();
       S.curl = S.fin.clone().cross(S.pn).normalize();
-      // the body was modelled with spread fingers: this brings each one back beside its neighbour
-      S.close = {}; for (const n of ['index', 'middle', 'ring', 'pinky']) S.close[n] = new Q4().slerp(new Q4().setFromUnitVectors(tail[ix[n + '_01_' + s]].clone().sub(at(n + '_01_' + s)).normalize(), S.fin.clone().addScaledVector(S.pn, .12).normalize()), .8);
+      // the hand's own frame: x along the palm to the knuckles, y toward the thumb, z out of the palm (pose units, from the wrist)
+      S.u = S.fin.clone().cross(S.pn).normalize(); if (S.u.dot(wd) < 0) S.u.negate();
+      const loc = v => [v.dot(S.fin), v.dot(S.u), v.dot(S.pn)];
+      S.dg = {};
+      for (const n of ['index', 'middle', 'ring', 'pinky', 'thumb']) {
+        const b = [1, 2, 3].map(i => ix[`${n}_0${i}_${s}`]), d = b.map(i => tail[i].clone().sub(rest[i]));
+        S.dg[n] = { b, at: loc(rest[b[0]].clone().sub(at('hand_' + s)).multiplyScalar(SCALE)), len: d.map(v => v.length() * SCALE), d: d.map(v => v.normalize()) };
+      }
+      const q = S.dg.thumb.d; S.pad = q.map(d => q[2].clone().sub(q[1]).addScaledVector(d, -q[2].clone().sub(q[1]).dot(d)).normalize()); // the thumb bends toward its pad
+      S.grips = {};
       const f = at('ball_' + s).clone().sub(at('foot_' + s)); f.y = 0; S.ftD = f.normalize();
     }
   }
@@ -132,6 +209,64 @@ const Fig3D = (() => {
     const j = root.clone().addScaledVector(line, l1 * c).addScaledVector(p, l1 * s), e = root.clone().addScaledVector(line, d);
     return { j, e, k, n: p.clone().cross(line).normalize(), d1: j.clone().sub(root).normalize(), d2: e.clone().sub(j).normalize() };
   }
+  // ---------- hands ----------
+  // Every finger joint is one hinge with a human range; a grip is found by laying each bone against the thing it holds.
+  const LIM = [90, 105, 70], PADS = { index: [1.2, 1, .75], middle: [1.25, 1.05, .75], ring: [1.2, .95, .7], pinky: [1, .78, .62], thumb: [.95, .8, .75] };
+  const SPLAY = { index: 5, middle: 0, ring: -5, pinky: -12 }, PALM = 2.1, TILT = 8 * rad;
+  const FING = ['index', 'middle', 'ring', 'pinky'];
+  // a hand in the air: c 0 = open and relaxed, 1 = a closed fist
+  const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  function airHand(c) {
+    const h = { sp: 1 - c };
+    FING.forEach((n, i) => { h[n] = mix3([14 + i * 3, 20 + i * 3, 10 + i], [80, 98, 55], c); });
+    const t = clamp(c * 1.5, 0, 1);
+    h.thumb = [mix3([.66, .5, .56], [.7, .2, .68], t), mix3([.87, .24, .43], [.72, -.05, .69], t), mix3([.95, .02, .32], [.55, -.8, .2], t)];
+    return h;
+  }
+  // flat on the floor or a wall: straight fingers, tips and heel of the hand on the surface
+  function flatHand(S) {
+    const h = { sp: 1.3, thumb: [[.62, .75, .2], [.78, .62, .08], [.86, .5, 0]] };
+    FING.forEach(n => { const g = S.dg[n]; h[n] = [Math.asin(clamp((PALM - .62 - g.at[2]) / (g.len[0] + g.len[1] + g.len[2]), 0, .5)) / rad, 0, 0]; });
+    return h;
+  }
+  const mixHand = (a, b, t) => { const h = { sp: a.sp + (b.sp - a.sp) * t, thumb: a.thumb.map((v, i) => mix3(v, b.thumb[i], t)) }; FING.forEach(n => { h[n] = mix3(a[n], b[n], t); }); return h; };
+  // round a bar of radius r whose centre crosses the palm xc from the wrist: each bone lies along the bar's skin, inside the joint's range
+  function barHand(S, r, xc) {
+    const key = r + '/' + xc; if (S.grips[key]) return S.grips[key];
+    const zc = PALM + r - .4, over = r < 1.2 ? 1.5 : 0, h = { sp: 0, c: [xc, -.5, zc] }, line = y => xc + (y + .5) * Math.tan(TILT);
+    // direction (angle from the palm's x toward z) that touches the circle from p; side 1 = passing over its far side, -1 = its near side
+    const tan = (p, cx, R, side) => { const dx = cx - p[0], dz = zc - p[1], D = Math.hypot(dx, dz); return Math.atan2(dz, dx) - side * Math.asin(clamp(R / D, -1, 1)); };
+    FING.forEach(n => {
+      const g = S.dg[n], p = [g.at[0], g.at[2]], cx = line(g.at[1]); let cum = 0;
+      h[n] = [0, 1, 2].map(i => { let a = tan(p, cx, r + PADS[n][i], 1) - cum; while (a < -1) a += 2 * Math.PI; a = clamp(a, i ? 4 * rad : 0, LIM[i] * rad); if (over) a = Math.max(a, [40, 92, 52][i] * rad); cum += a; p[0] += Math.cos(cum) * g.len[i]; p[1] += Math.sin(cum) * g.len[i]; return a / rad; });
+    });
+    if (over) { h.thumb = [[.8, .3, .52], [.75, -.05, .66], [.82, -.45, .3]]; return S.grips[key] = h; } // round a thin handle it lies across the fingers
+    // the thumb closes the ring from the other side
+    const g = S.dg.thumb, cx = line(3.6), R = r + over;
+    const P2 = v3(cx - R - 1.3, over ? 3 : 3.9, zc - R * .55), a = v3(...g.at), d1 = P2.sub(a).normalize(), p = a.addScaledVector(d1, g.len[0]), q = [p.x, p.z];
+    h.thumb = [d1.toArray()]; h.pads = [null]; let last = null;
+    [1, 2].forEach(i => { let w = tan(q, cx, R + PADS.thumb[i], -1); if (last != null) w = clamp(w, last - 75 * rad, last); last = w;
+      const y = over ? -.3 : -.02, k = Math.sqrt(1 - y * y); h.thumb.push([Math.cos(w) * k, y, Math.sin(w) * k]); h.pads.push([Math.sin(w), 0, -Math.cos(w)]); q[0] += Math.cos(w) * k * g.len[i]; q[1] += Math.sin(w) * k * g.len[i]; });
+    return S.grips[key] = h;
+  }
+  // over the edge of a table: palm against the edge, fingers flat on the top, thumb under it
+  const edgeHand = { sp: .3, index: [88, 4, 2], middle: [90, 4, 2], ring: [88, 4, 2], pinky: [84, 4, 2], thumb: [[.45, .5, .74], [.3, .1, .95], [.22, -.05, .97]], pads: [null, [1, 0, -.3], [1, 0, -.2]] };
+  function setHand(sd, S, qh, h) {
+    const dir = (x, y, z) => S.fin.clone().multiplyScalar(x).addScaledVector(S.u, y).addScaledVector(S.pn, z).normalize();
+    for (const n of FING) {
+      const g = S.dg[n]; let cum = 0; const b0 = SPLAY[n] * h.sp * rad;
+      h[n].forEach((a, i) => { cum += a * rad; const f = dir(Math.cos(b0), Math.sin(b0), 0), hinge = f.clone().cross(S.pn);
+        setB(`${n}_0${i + 1}_${sd}`, qh.clone().multiply(frameQ(g.d[i], S.curl, f.multiplyScalar(Math.cos(cum)).addScaledVector(S.pn, Math.sin(cum)).normalize(), hinge))); });
+    }
+    const g = S.dg.thumb, q = h.thumb.map((d, i) => { const to = dir(...d), m = new Q4().setFromUnitVectors(g.d[i], to); return h.pads && h.pads[i] ? m.slerp(frameQ(g.d[i], S.pad[i], to, dir(...h.pads[i])), .8) : m; });
+    if (h.pads && h.pads[1]) { const m = q[0], half = m.clone().slerp(q[1], .45), d = g.d[0].clone().applyQuaternion(half); q[0] = new Q4().setFromUnitVectors(d, dir(...h.thumb[0])).multiply(half); } // the base turns with the thumb
+    q.forEach((m, i) => setB(`thumb_0${i + 1}_${sd}`, qh.clone().multiply(m)));
+  }
+  // the hand on a bar: g = where the fingers point across the bar, pn = the palm, the bar's centre at C
+  function onBar(S, h, g, pn, C) {
+    const f0 = S.fin.clone().multiplyScalar(Math.cos(TILT)).addScaledVector(S.u, -Math.sin(TILT)), q = frameQ(f0, S.pn, g, pn);
+    return { q, w: C.clone().sub(S.fin.clone().multiplyScalar(h.c[0]).addScaledVector(S.u, h.c[1]).addScaledVector(S.pn, h.c[2]).applyQuaternion(q)) };
+  }
   // the side the pose bends a joint to, stable when the limb is straight
   function bendDir(r, j, e, s) {
     const lx = e.x - r.x, ly = e.y - r.y, L = Math.hypot(lx, ly) || 1, ux = lx / L, uy = ly / L;
@@ -140,6 +275,9 @@ const Fig3D = (() => {
     const q = v3(s * uy, -s * ux, 0), w = clamp(off.length() / 3, 0, 1);
     return off.multiplyScalar(w / (off.length() || 1)).addScaledVector(q, 1 - w).normalize();
   }
+
+  // 0 = the hand is in the air, 1 = it bears on the floor; in between it is on its way there
+  const floorW = A => A.ez === 0 && A[0][1] < 178 ? 0 : T.MathUtils.smoothstep(A[1][1], 152, 182);
 
   function pose(s, p, o, now) {
     const c = o.set, flat = o.flat, has = o.want;
@@ -158,7 +296,7 @@ const Fig3D = (() => {
     const fold = L => { const a = W(L[0]).sub(W(L === s.legN ? s.hipN || s.hip : s.hipF || s.hip)).normalize(); return flat ? 0 : Math.atan2(a.dot(F), -a.dot(U)) / rad; };
     const hf = (fold(s.legN) + fold(s.legF)) / 2;
     let cv = clamp((hf - 60) / 70, 0, 1) * .2 - clamp(-hf / 40, 0, 1) * .08 + (p.sp || 0) * 4 / 44;
-    cv = clamp(cv, -.62, .62);
+    cv = clamp(cv + (c.tuck || 0) * clamp((hf - 60) / 40, 0, 1), -.62, .62);
     // walking and running: the pelvis turns with the leading leg, the chest turns against it with the arms
     let yp = 0, ys = 0, roll = 0;
     if (o.lin && !flat) {
@@ -168,11 +306,18 @@ const Fig3D = (() => {
     const ang = [['pelvis', -1, yp], ['spine_01', -.45, yp * .4], ['spine_02', .15, ys * .4], ['spine_03', 1, ys]];
     let hipW = hipA.clone().addScaledVector(U, HIP_UP), shW = shA.clone();
     if (c.up) { hipW.y += c.up; shW.y += c.up; } // kneeling: a real knee has thickness
+    if (c.seat) { hipW.y -= c.seat; shW.y -= c.seat; } // sitting: a real seat is thicker than the pose's
     if (c.back) { shW.addScaledVector(F, -c.back); hipW.addScaledVector(F, -c.back * .4); } // under a table: a real chest is deeper than the pose's
     const sw = p.sw || 0;
     if (flat && sw) { // on the side: a real body is wider than the pose's, so it rests on the floor instead of in it
       const up = v3(0, 1, 0), wide = Math.abs(Lf.y);
       shW.addScaledVector(up, wide * Math.max(0, 15 - sw)); hipW.addScaledVector(up, wide * Math.max(0, 12 - sw * .6));
+    }
+    // hands that bear on the floor: a real arm is shorter than the pose's, which counts the hand in; the trunk comes down to meet it
+    if (has.has('floor') && !flat && !c.air && !c.seat) {
+      const S = sk.side.r, L = (S.ua + S.fa) * SCALE * 1.02; let drop = 0;
+      for (const A of [s.armN, s.armF]) { const w = floorW(A), dx = e => W(A[1]).x - e.x, dz = (c.hand || 19) - 15; if (w) drop = Math.max(drop, w * (shW.y - FL - 2.7 - Math.sqrt(Math.max(0, L * L - dx(shW) ** 2 - dz * dz)))); }
+      if (drop > 0) { shW.y -= drop; if (W(s.legN[0]).y > FL + 9 && W(s.legF[0]).y > FL + 9) hipW.y -= drop * .55 * clamp(1.3 - Math.abs(U.y) * 1.6, 0, 1); }
     }
     // weight moves over the leg that carries it; a body that holds still is never perfectly still
     if (o.lin && !flat) { const dz = clamp((s.legF[1][1] - s.legN[1][1]) / 16, -1, 1) * -1.5; hipW.z += dz; shW.z += dz * .6; }
@@ -212,8 +357,7 @@ const Fig3D = (() => {
       const sg = sd === 'l' ? 1 : -1;
       const ci = setB('clavicle_' + sd, sk.q[b3].clone().multiply(axQ(Z, sg * lift)).multiply(axQ(Y, -sg * prot)));
       const root = carry(ci, sk.rest[id('upperarm_' + sd)]);
-      // 0 = the hand is in the air, 1 = it bears on the floor; in between it is on its way there
-      const fl = has.has('floor') && !(A.ez === 0 && A[0][1] < 178) ? T.MathUtils.smoothstep(A[1][1], 164, 183) : 0, onFloor = fl > .5;
+      let fl = c.seat ? 1 : has.has('floor') && !c.air ? floorW(A) : 0, top = c.seat ? 100 - 164 + .8 : FL + (o.mat ? 1.2 : 0), onFloor = fl > .5;
       const grip = has.has('bar') || has.has('dip') || (has.has('tableL') && Math.abs(A[1][1] - 116) < 3);
       const onWall = has.has('wall') && Math.abs(A[1][0] - 141) < 9;
       const bag = o.carry.has('bags');
@@ -222,54 +366,106 @@ const Fig3D = (() => {
       // where the palm goes, which way the fingers point, which way the palm faces, how closed the fist is
       const w0 = (c.hand || 21) - (o.lin && !bag ? clamp((e2.x - r2.x) / 30, 0, 1) * 9 : 0);
       const tgt = flat ? root.clone().add(e2.clone().sub(r2)).setZ(root.z + hz) : e2.clone().setZ(0).addScaledVector(O, w0).add(v3(0, 0, zs * Math.abs(hz)));
-      let fd, pn, curl, lift2 = 0;
-      if (grip) {
-        curl = 1;
-        if (has.has('dip')) { fd = O.clone().multiplyScalar(.8).add(v3(0, -.6, 0)); pn = v3(0, -1, 0).addScaledVector(O, -.4); lift2 = 3; }
-        else { fd = v3(0, 1, 0).addScaledVector(F, .25); pn = has.has('tableL') ? F.clone().setY(0).multiplyScalar(-1).add(v3(U.x, 0, 0)) : v3(1, 0, 0); lift2 = 1.4; }
-      } else if (onWall) { fd = v3(0, 1, 0); pn = v3(1, 0, 0); curl = .08; tgt.x = 41 - 2; }
-      else {
-        fd = fore.clone(); if (!flat) fd.addScaledVector(O, .05); if (A.hw) fd.applyAxisAngle(Z, A.hw * rad * (fd.x < 0 ? -1 : 1));
-        pn = O.clone().negate().addScaledVector(U, -.3 - 2 * Math.abs(dir.dot(O))); curl = bag ? 1 : p.hw != null ? .75 : c.curl || .36;
-        if (bag) fd = v3(0, -1, 0);
+      let fd, pn, curl = c.curl || .12, hand = null, C = null, wrist;
+      const hold = has.has('bar') ? 'bar' : has.has('dip') ? 'dip' : grip ? 'edge' : bag ? 'bag' : null, side = tgt.x < 5 ? 1 : -1;
+      if (hold === 'bar') { C = v3(6, 80, tgt.z); hand = barHand(S, 1.4, 7.9); }
+      else if (hold === 'dip') { C = v3(tgt.x, -16, O.z * 25); hand = barHand(S, 1.6, 6.6); }
+      else if (hold === 'bag') { C = tgt.clone(); hand = barHand(S, .8, 9.2); }
+      else if (hold === 'edge') hand = edgeHand;
+      if (hold) { fd = v3(0, 1, 0); pn = v3(1, 0, 0); }
+      else if (onWall) { fd = v3(0, 1, 0); pn = v3(1, 0, 0); tgt.x = 41; tgt.y = Math.max(tgt.y, root.y + 3); hand = flatHand(S); }
+      if (c.air) tgt.y = Math.max(tgt.y, FL + c.air + (o.mat ? 1.2 : 0));
+      const curls = p.hw != null; if (curls && o.carry.has('bottle') && sd === nr) hand = barHand(S, 2.5, 8);
+      const loose = d2 => { // the hand goes on from the forearm; on the thigh with the palm down, the wrist bends up and down, never sideways
+        fd = d2.clone(); if (curls) { const a = (A.hw || 0) * rad * (fd.x < 0 ? -1 : 1); pn = v3(fd.y, -fd.x, 0).applyAxisAngle(Z, a); fd.applyAxisAngle(Z, a); }
+        else pn = O.clone().negate().addScaledVector(U, -.3 - 2 * Math.abs(dir.dot(O)));
+        fd.normalize(); pn.addScaledVector(fd, -pn.dot(fd)).normalize();
+      };
+      const place = d2 => { // where the wrist has to be for this grip, with the hand following the forearm round the bar
+        let g;
+        if (hold === 'bar') { g = v3(d2.x * .8, d2.y * .8 + .2, 0).normalize(); pn = v3(g.y, -g.x, 0); }
+        else if (hold === 'dip') { g = v3(0, d2.y, d2.z).normalize().multiplyScalar(Math.cos(.75)).addScaledVector(O, Math.sin(.75)).normalize(); pn = v3(0, -g.z * Math.sign(O.z), g.y * Math.sign(O.z)); }
+        else if (hold === 'bag') { g = v3(0, -1, 0); pn = O.clone().negate().setX(0).normalize(); }
+        else { g = v3(0, 1, 0); pn = v3(side, 0, 0); fd = g; const q = frameQ(S.fin, S.pn, g, pn); // knuckles just above the table top
+          wrist = v3((side > 0 ? -31 : 41) - side * PALM, -15.9 + 1.15 - S.dg.middle.at[0], tgt.z); return q; }
+        const b = onBar(S, hand, g, pn, C); wrist = b.w; fd = S.fin.clone().applyQuaternion(b.q); pn = S.pn.clone().applyQuaternion(b.q); return b.q;
+      };
+      if (fl > 0 && !onWall) { const t1 = flat ? e2.clone() : e2.clone().setZ(0).addScaledVector(O, c.hand || 19); t1.y = top; tgt.lerp(t1, fl); }
+      let on = 0, spot = null, bodyQ = null, bodyHand = null, lay = null;
+      if (c.head) { // a hand on the forehead or behind the head
+        on = 1 - T.MathUtils.smoothstep(e2.clone().setZ(0).distanceTo(headA), 14, 62); const fr1 = sd === nr ? 1 : -1;
+        const pt = carry(id('head'), v3(0, fr1 > 0 ? 1.735 : 1.68, fr1 > 0 ? .152 : -.05)), g = O.clone().multiplyScalar(-.8).addScaledVector(UP, .6).normalize(), n = v3(-fr1, 0, 0);
+        bodyHand = airHand(0); lay = [pt, g, n];
+      } else if (c.hip && O.y > .3) { // on the side: the free hand rests on the hip
+        fl = 0; const g = U.clone().negate().addScaledVector(F, .9).normalize(); on = 1; bodyHand = airHand(.05);
+        lay = [carry(id('pelvis'), v3((sd === 'l' ? 1 : -1) * .172, 1.02, .02)), g, O.clone().negate()];
+      } else if (c.thigh) { // both hands round the back of the near thigh
+        const h = carry(id('pelvis'), sk.rest[id('thigh_' + nr)]), k = W(s.legN[0]).sub(W(s.hipN || s.hip)).normalize(), back = v3(k.y, -k.x, 0);
+        const g = back.clone().addScaledVector(k, .15).normalize(), n = O.clone().negate();
+        on = 1; bodyQ = frameQ(S.fin, S.pn, g, n); spot = h.addScaledVector(k, S === sk.side[nr] ? 25 : 21).addScaledVector(O, 6.3 + 1.9).addScaledVector(back, -6);
+        bodyHand = { sp: .2, thumb: [[.6, .6, .5], [.75, .5, .4], [.85, .35, .4]] }; FING.forEach(n => { bodyHand[n] = [58, 42, 22]; });
       }
-      const ortho = () => { fd.normalize(); pn.addScaledVector(fd, -pn.dot(fd)).normalize(); };
-      ortho();
-      if (fl > 0 && !grip && !onWall) {
-        // flat on the floor: fingers go on along a lying forearm, or toward the head under an upright one (decided once per exercise)
-        const lie = v3(fore.x, 0, flat ? fore.z : 0), k = 'lie' + sd; if (o[k] == null && fl > .9) o[k] = lie.length() > .7;
-        const f1 = o[k] || (o[k] == null && lie.length() > .7) ? lie.normalize() : v3(flat ? .3 : shA.x - hipA.x < -4 ? -1 : 1, 0, flat ? 1 : 0).normalize();
-        const q = frameQ(S.fin, S.pn, fd, pn).slerp(frameQ(S.fin, S.pn, f1, v3(0, -1, 0)), fl);
-        fd.copy(S.fin).applyQuaternion(q); pn.copy(S.pn).applyQuaternion(q); curl += (.06 - curl) * fl;
-        const t1 = flat ? e2.clone() : e2.clone().setZ(0).addScaledVector(O, c.hand || 19); t1.y = Math.max(FL + 2.2, Math.min(t1.y, FL + 9)); if (onFloor && A[1][1] >= 183) t1.y = FL + 2.2;
-        tgt.lerp(t1, fl);
-      }
-      const wrist = tgt.clone().addScaledVector(fd, -S.palm * SCALE * (grip ? .95 : .55)).addScaledVector(pn, -lift2 - .6 * fl);
+      const settle = d2 => {
+        if (hold) return place(d2);
+        if (!onWall) loose(d2);
+        if (fl > 0 && !onWall) {
+          // flat on the floor: fingers go on along a lying forearm, or toward the head under an upright one (decided once per exercise)
+          const lie = v3(fore.x, 0, flat ? fore.z : 0), k = 'lie' + sd; if (o[k] == null && fl > .9) o[k] = lie.length() > .7;
+          const f1 = o[k] || (o[k] == null && lie.length() > .7) ? lie.normalize() : v3(flat ? .3 : shA.x - hipA.x < -4 ? -1 : 1, 0, flat ? 1 : 0).normalize();
+          const q = frameQ(S.fin, S.pn, fd, pn).slerp(frameQ(S.fin, S.pn, f1, v3(0, -1, 0)), fl);
+          fd.copy(S.fin).applyQuaternion(q); pn.copy(S.pn).applyQuaternion(q); hand = mixHand(airHand(curl), flatHand(S), fl);
+        }
+        const touch = onWall ? 1 : fl;
+        wrist = tgt.clone().addScaledVector(fd, -S.palm * SCALE * (.55 - .4 * touch)).addScaledVector(pn, -PALM * touch);
+        if (on > 0) {
+          if (lay) { // a palm laid on the body: the fingers go where it is comfortable, never more than 20 degrees sideways off the forearm
+            const [pt, g0, n] = lay, dp = d2.clone().addScaledVector(n, -d2.dot(n)), len = dp.length(), g = g0.clone().addScaledVector(n, -g0.dot(n)).normalize();
+            if (len > .05) { dp.divideScalar(len); const a = dp.angleTo(g), m = .35 + (1 - len) * .6; if (a > m) g.copy(dp).applyAxisAngle(dp.clone().cross(g).normalize(), m); }
+            bodyQ = frameQ(S.fin, S.pn, g, n); spot = pt.clone().addScaledVector(g, -7).addScaledVector(n, -1.9);
+          }
+          const q = frameQ(S.fin, S.pn, fd, pn), rq = q.clone().invert().multiply(bodyQ), kq = T.MathUtils.smoothstep(on, c.head ? .25 : .6, 1);
+          // near half a turn the short way round changes sides from frame to frame; a forearm always rolls the same way
+          if (rq.w < 0) rq.set(-rq.x, -rq.y, -rq.z, -rq.w); if (c.head && sd !== nr && rq.w < .7 && (rq.x * S.fin.x + rq.y * S.fin.y + rq.z * S.fin.z) * sg < 0) rq.set(-rq.x, -rq.y, -rq.z, -rq.w);
+          const vl = Math.hypot(rq.x, rq.y, rq.z); if (vl > 1e-4) q.multiply(axQ(v3(rq.x / vl, rq.y / vl, rq.z / vl), 2 * Math.atan2(vl, rq.w) * kq)); fd = S.fin.clone().applyQuaternion(q); pn = S.pn.clone().applyQuaternion(q);
+          wrist.lerp(spot, on); if (c.head && sd !== nr) wrist.addScaledVector(O, 60 * on * on * (1 - on)); // round the head, not through it hand = mixHand(airHand(curl), bodyHand, on);
+        }
+        const ex = fl > .5 ? Math.acos(clamp(fd.dot(d2), -1, 1)) - 90 * rad : 0;
+        if (ex > 0) { // a wrist bends back a right angle; past that the heel of the hand comes up and the fingers stay down
+          const ax = fd.clone().cross(pn).normalize(); fd.applyAxisAngle(ax, ex); pn.applyAxisAngle(ax, ex); wrist.y += S.dg.middle.at[0] * Math.sin(ex); FING.forEach(n => { hand[n] = [hand[n][0] - ex / rad, hand[n][1], hand[n][2]]; });
+        }
+      };
+      settle(hold === 'bar' ? v3(0, 1, 0) : hold ? v3(0, -1, 0) : fore);
       const pole = bendDir(r2, j2, e2, p.eb == null ? 1 : p.eb).addScaledVector(O, c.elbow != null ? c.elbow : .22);
       if (front) pole.set(0, -.6, -1); else if (flat) pole.addScaledVector(O, -.22);
+      if (on > 0) pole.normalize().lerp(c.head ? O.clone().addScaledVector(UP, sd === nr ? -.5 : .5).addScaledVector(F, .5) : O.clone().addScaledVector(UP, -.4), on);
       const ext = r2.distanceTo(e2) / (LEN.ua + LEN.fa);
-      const reach = root.distanceTo(wrist) / ((S.ua + S.fa) * SCALE); // an arm the pose draws straight is straight here
+      const reach = root.distanceTo(wrist) / ((S.ua + S.fa) * SCALE), stiff = grip ? 0 : T.MathUtils.smoothstep(ext, .9, .99) * (1 - fl); // an arm the pose draws straight is straight here
       let K;
       if (flat && A.ez === 0 && A.hz != null) { // upper arm to a known elbow, forearm turned out of the picture
         const d1 = onFloor ? j2.clone().setY(FL + 4).setX(root.x + (j2.x - r2.x)).sub(root) : j2.clone().sub(r2);
         const L1 = onFloor ? d1.length() : S.ua * SCALE, d2 = fore.clone(); if (onFloor) d2.y = 0; d1.normalize(); d2.normalize();
-        const j = root.clone().addScaledVector(d1, L1); fd.copy(d2); if (!onFloor) { curl = .75; pn = Lf.clone().cross(d2).negate(); } pn.addScaledVector(fd, -pn.dot(fd)).normalize();
+        const j = root.clone().addScaledVector(d1, L1); fd.copy(d2); if (!onFloor) { curl = .75; hand = null; pn = Lf.clone().cross(d2).negate(); } pn.addScaledVector(fd, -pn.dot(fd)).normalize();
         K = { j, e: j.clone().addScaledVector(d2, S.fa * SCALE), n: d1.clone().cross(d2).normalize(), d1, d2, k: L1 / S.ua / SCALE };
-      } else K = ik3(root, wrist, S.ua * SCALE, S.fa * SCALE, pole, reach / (1 + (clamp(reach, .9, 1.1) - 1) * (grip ? 0 : T.MathUtils.smoothstep(ext, .9, .99) * (1 - fl))));
+      } else {
+        const arm = () => ik3(root, wrist, S.ua * SCALE, S.fa * SCALE, pole, reach / (1 + (clamp(reach, .9, 1.1) - 1) * stiff));
+        K = arm(); if (hold !== 'edge' && !onWall) for (let i = 0; i < 2; i++) { settle(K.d2); K = arm(); }
+        if (!hold && !onWall) settle(K.d2);
+      }
       sk.p[id('upperarm_' + sd)].copy(root); const ui = id('upperarm_' + sd), li = id('lowerarm_' + sd), hi = id('hand_' + sd);
       sk.q[ui].copy(frameQ(S.uaD, S.armN, K.d1, K.n)); sk.p[li].copy(K.j);
       const q2 = frameQ(S.faD, S.armN, K.d2, K.n), qh = frameQ(S.fin, S.pn, fd, pn);
-      // the forearm takes half of the hand's turn, as the two forearm bones do
       const rel = q2.clone().invert().multiply(qh), tw = 2 * Math.atan2(rel.x * S.faD.x + rel.y * S.faD.y + rel.z * S.faD.z, rel.w);
       const twn = ((tw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-      sk.q[li].copy(q2).multiply(axQ(S.faD, clamp(twn, -2.4, 2.4) * .55));
+      const free = !hold && !onWall && fl < .01 && !on, lim = 1.35, turn = free && Math.abs(twn) > lim ? Math.sign(twn) * lim * (Math.PI - Math.abs(twn)) / (Math.PI - lim) : twn; // palm up to palm down is all a forearm can do
+      if (turn !== twn) qh.premultiply(axQ(K.d2, turn - twn));
+      sk.q[li].copy(q2);
+      ['twa_', 'twb_'].forEach((n, i) => { const b = id(n + sd); sk.p[b].copy(K.j); sk.q[b].copy(q2).multiply(axQ(S.faD, turn * (i + 1) / 2)); });
+      S.info = { turn, q2: q2.clone(), hand: null };
       sk.q[hi].copy(qh); sk.p[hi].copy(K.e);
-      for (const f of ['index', 'middle', 'ring', 'pinky']) {
-        const w = f === 'index' ? .9 : f === 'pinky' ? 1.08 : 1; let a = 0;
-        [1.15, 1.45, .9].forEach((m, i) => { a += m * curl * w; setB(`${f}_0${i + 1}_${sd}`, qh.clone().multiply(axQ(S.curl, a)).multiply(S.close[f])); });
-      }
-      let a = 0; [.35, .5, .6].forEach((m, i) => { a += m * curl; setB(`thumb_0${i + 1}_${sd}`, qh.clone().multiply(axQ(S.curl, a)).multiply(axQ(S.fin, (sd === 'l' ? -1 : 1) * (.55 * clamp((curl - .06) / .2, 0, 1) + curl * .7)))); });
-      if (bag) { const g = gear.bags[sd === nr ? 0 : 1]; g.position.copy(tgt).add(v3(0, -1, 0)); }
+      setHand(sd, S, qh, S.info.hand = hand || airHand(curl));
+      if (bag) gear.bags[sd === nr ? 0 : 1].position.copy(C);
+      if (o.carry.has('bottle') && sd === nr) { const b = gear.bottle[0]; b.quaternion.copy(qh).multiply(new Q4().setFromUnitVectors(UP, S.u.clone().multiplyScalar(Math.cos(TILT)).addScaledVector(S.fin, Math.sin(TILT))));
+        b.position.copy(K.e).add(S.fin.clone().multiplyScalar(hand.c[0]).addScaledVector(S.u, hand.c[1]).addScaledVector(S.pn, hand.c[2]).applyQuaternion(qh)); }
     }
 
     // --- legs
@@ -288,8 +484,20 @@ const Fig3D = (() => {
       const yaw = flat ? 0 : (c.toe != null ? c.toe : o.lin ? 4 : 9) * rad * Math.max(0, fu.y);
       const pole = flat ? v3(0, 0, 1) : bendDir(r2, j2, e2, p.kb == null ? -1 : p.kb).addScaledVector(O, c.knee != null ? c.knee : .12);
       const ext = r2.distanceTo(e2) / (LEN.th + LEN.sh);
-      const K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, flat ? Math.min(ext, 1) : ext);
-      const ti = id('thigh_' + sd), ci = id('calf_' + sd), fi = id('foot_' + sd), bi = id('ball_' + sd);
+      let K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, flat ? Math.min(ext, 1) : ext);
+      // an ankle bends about 30 degrees up and 50 down (70 when the floor presses on a kneeling foot). Past that the foot turns with the shin;
+      // on the floor it does so about the ball: the heel comes up
+      if (!flat) for (let i = 0; i < 2; i++) {
+        const lw = has.has('floor') ? T.MathUtils.smoothstep(A[1][1], 168, 182) : 0, st = has.has('step') && Math.abs(ank.y - ANKLE_UP - e2.y) < 6 ? 1 : lw, FT = .145 * SCALE;
+        let a = Math.atan2(K.d2.x * ff.y - K.d2.y * ff.x, K.d2.x * ff.x + K.d2.y * ff.y); if (a < -Math.PI / 2) a += 2 * Math.PI; // from the shin to the foot: a right angle when standing
+        const down = Math.PI / 2 - a, to = clamp(down, -30 * rad, (50 + 20 * lw * T.MathUtils.smoothstep(K.d2.y, -.6, -.3)) * rad);
+        if (Math.abs(to - down) < .005) break;
+        const nf = v3(K.d2.x, K.d2.y, 0).normalize().applyAxisAngle(Z, Math.PI / 2 - to);
+        ank.addScaledVector(ff, FT * st).addScaledVector(nf, -FT * st);
+        ff.copy(nf); fu = v3(-ff.y, ff.x, 0); K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, ext);
+      }
+      const ti = id('thigh_' + sd), ci = id('calf_' + sd), fi = id('foot_' + sd), bi = id('ball_' + sd), base = FL + (o.mat ? .6 : 0);
+      for (let i = 0; ; i++) {
       sk.p[ti].copy(root); sk.st[ti].set(1, K.k, 1); sk.q[ti].copy(frameQ(S.thD, X, K.d1, K.n));
       sk.p[ci].copy(K.j); sk.st[ci].set(1, K.k, 1); sk.q[ci].copy(frameQ(S.shD, X, K.d2, K.n));
       const fwd = ff.clone().applyAxisAngle(fu, sd === 'l' ? yaw : -yaw);
@@ -298,6 +506,13 @@ const Fig3D = (() => {
       sk.p[bi].copy(carry(fi, sk.rest[bi])); const down = Math.asin(clamp(-ff.y, 0, 1));
       const near = has.has('floor') || has.has('step') ? clamp(1 - (sk.p[bi].y - FL - 2) / 6, 0, 1) : 0;
       sk.q[bi].copy(sk.q[fi]).multiply(axQ(X, -Math.min(down, 1.25) * near * .95));
+      if (i === 2 || !(has.has('floor') || has.has('step')) || (c.stack && sd === nr)) break;
+      // the shoe never sinks into what it stands on; the back of a kneeling foot comes down to the floor
+      let gap = 1e3; for (const [b, pt] of sk.sole[sd]) { const q = carry(b, pt); gap = Math.min(gap, q.y - (has.has('step') && q.x > -30 && q.x < 12 ? 100 - 176 + .8 : base)); }
+      const kneel = flat ? 0 : T.MathUtils.smoothstep(K.d2.y, -.5, -.25) * T.MathUtils.smoothstep(A[1][1], 172, 182) * T.MathUtils.smoothstep(ff.dot(K.d2), .6, .85);
+      const up = gap < 0 ? -gap * (1 - T.MathUtils.smoothstep(-gap, 3.5, 6)) : -Math.min(gap, 6) * kneel; if (Math.abs(up) < .03) break;
+      ank.y += up; K = ik3(root, ank, S.th * SCALE, S.sh * SCALE, pole, flat ? Math.min(ext, 1) : ext);
+      }
     }
 
     if (o.carry.has('pack')) { gear.pack[0].position.copy(carry(id('spine_01'), v3(0, 1.063, 0))); gear.pack[0].quaternion.copy(sk.q[b3]); }
@@ -384,12 +599,12 @@ const Fig3D = (() => {
     const boxM = (w, h, d, x, y, z, m, r) => add(rbox(w, h, d, r == null ? .8 : r), m, x, y, z);
     const y2 = y => 100 - y;
     // pull-up bar runs across the body (hands grip a little wider than the shoulders), on two posts with feet
-    props.bar = [cyl(1.6, W([106, 20], -92), W([106, 20], 92), steel)];
+    props.bar = [cyl(1.4, W([106, 20], -92), W([106, 20], 92), steel)];
     for (const z of [-90, 90]) props.bar.push(boxM(5, FLOOR_Y - 14, 5, 6, y2((14 + FLOOR_Y) / 2), z, post), boxM(46, 3, 7, 6, FL + 1.5, z, post), cyl(2.6, W([106, 20], z - 3.4), W([106, 20], z + 3.4), post));
     // dip: two parallel bars along the body at hand height
     props.dip = [];
-    for (const z of [-25, 25]) props.dip.push(cyl(1.8, W([72, 116], z), W([150, 116], z), steel), cyl(1.9, W([148, 116], z), W([148, FLOOR_Y], z), post), cyl(1.9, W([76, 116], z), W([76, FLOOR_Y], z), post), boxM(90, 2.6, 5, 12, FL + 1.3, z, post), add(new T.SphereGeometry(1.9, 14, 10), rubber, -28, y2(116), z));
-    const table = (cx, top, w, legs) => [boxM(w, 3.2, 92, cx, y2(top), 0, wood, 1.1), boxM(w - 8, 5, 84, cx, y2(top + 4), 0, post, .6), ...legs.flatMap(x => [40, -40].map(z => boxM(4, FLOOR_Y - top - 2, 4, x, y2((top + 2 + FLOOR_Y) / 2), z, post, .6)))];
+    for (const z of [-25, 25]) props.dip.push(cyl(1.6, W([72, 116], z), W([150, 116], z), steel), cyl(1.9, W([148, 116], z), W([148, FLOOR_Y], z), post), cyl(1.9, W([76, 116], z), W([76, FLOOR_Y], z), post), boxM(90, 2.6, 5, 12, FL + 1.3, z, post), add(new T.SphereGeometry(1.9, 14, 10), rubber, -28, y2(116), z));
+    const table = (cx, top, w, legs) => [boxM(w, 3.2, 92, cx, y2(top), 0, wood, 1.1), boxM(w - 22, 5, 78, cx, y2(top + 4), 0, post, .6), ...legs.flatMap(x => [40, -40].map(z => boxM(4, FLOOR_Y - top - 2, 4, x, y2((top + 2 + FLOOR_Y) / 2), z, post, .6)))];
     props.table = table(67, 133.5, 64, [92, 42]);
     // a table at a real table's height for the inverted row lying face up: body under it, hands on its edge, head out past the edge so it can rise
     props.tableL = table(5, 117.5, 72, [36]);
@@ -413,9 +628,14 @@ const Fig3D = (() => {
     for (const x of [-9.5, 9.5]) { const q = new T.CatmullRomCurve3([v3(x * .8, 36, -13), v3(x, 40.5, -4), v3(x * 1.05, 37, 6.5), v3(x * 1.2, 25, 11.5), v3(x * 1.6, 13, 4), v3(x * 1.3, 9, -12)]);
       const g = new T.TubeGeometry(q, 40, 1.5, 8); add(g, strap, 0, 0, 0, pack); }
     scene.add(pack); gear.pack = [pack];
-    const bag = () => { const g = new T.Group(); add(rbox(20, 21, 11, 4), canvas, 0, -17, 0, g); add(rbox(16, 2, 9, .9), strap, 0, -6.6, 0, g);
-      add(new T.TubeGeometry(new T.CatmullRomCurve3([v3(-5, -7, 0), v3(-3.4, -1, 0), v3(0, .4, 0), v3(3.4, -1, 0), v3(5, -7, 0)]), 20, .8, 8), strap, 0, 0, 0, g); scene.add(g); return g; };
+    const bag = () => { const g = new T.Group(); add(rbox(20, 21, 11, 4), canvas, 0, -18.4, 0, g); add(rbox(16, 2, 9, .9), strap, 0, -8, 0, g);
+      add(new T.TubeGeometry(new T.CatmullRomCurve3([v3(-6.4, -8, 0), v3(-6, -2.4, 0), v3(-4.4, -.1, 0), v3(0, 0, 0), v3(4.4, -.1, 0), v3(6, -2.4, 0), v3(6.4, -8, 0)]), 40, .8, 10), strap, 0, 0, 0, g); scene.add(g); return g; };
     gear.bags = [bag(), bag()];
+    // a half-litre water bottle, standing on the origin of its own middle
+    const bt = new T.Group(), pet = new T.MeshStandardMaterial({ color: 0x9fd4ee, roughness: .12, metalness: 0, transparent: true, opacity: .55, envMapIntensity: 1.4 });
+    add(new T.LatheGeometry([[0, -8.4], [2.1, -8.4], [2.5, -7.8], [2.5, 4.4], [2.2, 5.8], [1.05, 7.8], [1.05, 8.6]].map(p => new T.Vector2(...p)), 28), pet, 0, 0, 0, bt);
+    add(new T.CylinderGeometry(2.53, 2.53, 4, 28, 1, true), M({ color: 0x2f7fc4, roughness: .6 }), 0, -5, 0, bt); add(new T.CylinderGeometry(1.25, 1.25, 1.3, 20), M({ color: 0xf2f4f6, roughness: .5 }), 0, 8.9, 0, bt);
+    scene.add(bt); gear.bottle = [bt];
   }
 
   // the camera looks a little from the front and above, so the body has depth but the side view still reads
@@ -443,7 +663,7 @@ const Fig3D = (() => {
     // on the hands, lying or kneeling: a mat under the body
     const low = anim.frames.some(f => f.h && f.h[1] + oy > 150 && Math.max(f.fn[1], (f.ff || f.fn)[1]) + oy < 188 || f.hn && f.hn[1] + oy > 180) || key === 'hipflex';
     const show = new Set(want); if (want.has('floor') && low && !['bench', 'step', 'tableL', 'lowbench', 'wallB'].some(k => want.has(k))) show.add('mat');
-    const o = { set: SET[key] || {}, flat, want, carry: carryS, lin: !!anim.lin, near: null, back: want.has('wall') } /* back: hands on a wall are seen from the room side, not through the wall */;
+    const o = { set: SET[key] || {}, flat, want, carry: carryS, lin: !!anim.lin, near: null, mat: show.has('mat'), back: want.has('wall') } /* back: hands on a wall are seen from the room side, not through the wall */;
     // the picture is framed around everything this movement reaches, once, so the camera itself stays still
     const xs = [], ys = [];
     anim.frames.forEach(f => { const s = solve(Object.assign({ eb: 1, kb: -1 }, f), oy); [s.hip, s.sh, s.head, ...s.armN, ...s.armF, ...s.legN, ...s.legF, s.toeN, s.toeF].forEach(q => { xs.push(q[0]); ys.push(q[1]); }); });
@@ -476,5 +696,5 @@ const Fig3D = (() => {
   }
   // once the app is up and idle, so the first exercise the user opens is already there
   addEventListener('load', () => setTimeout(warm, 1200));
-  return { create, warm, isReady: () => ready, probe: () => ({ sk, SCALE, R }) };
+  return { create, warm, isReady: () => ready, probe: () => ({ sk, SCALE, R, scene, cam }) };
 })();
