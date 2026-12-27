@@ -2576,7 +2576,7 @@ function exDetail(k) {
   modal(`<div class="row sp"><span class="tag">${esc(ex.tag)}</span><button class="btn small" id="closeM" aria-label="סגירה">✕</button></div>
     <h2 class="mt">${esc(ex.name)}</h2>
     <div class="demo" id="mdemo"></div>
-    ${EX_MUS[k] && typeof Fig3D !== 'undefined' && Fig3D ? '<button class="btn mt" id="mus">💪 אילו שרירים עובדים</button>' : ''}
+    ${EX_MUS[k] && !EX[k].anim.custom && typeof Fig3D !== 'undefined' && Fig3D ? '<button class="btn mt" id="mus">💪 אילו שרירים עובדים</button>' : ''}
     <button class="btn mt" id="yt">▶ סרטון הדגמה ביוטיוב</button>
     <p class="mt" style="color:var(--text)">${esc(ex.why)}</p>
     <h3>איך עושים</h3><ul class="cues">${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
@@ -2590,12 +2590,12 @@ function exDetail(k) {
 }
 
 // v4.29: the 3D demo on the whole screen, from any side and any distance
-function open3d(k, muscles) {
+function open3d(k) {
   close3d();
   const ex = EX[k], from = document.activeElement, v = document.createElement('div');
   v.id = 'v3'; v.className = 'v3'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', ex.name + ' בתלת ממד');
   v.innerHTML = `<div class="row sp v3-head"><h3>${esc(ex.name)}</h3><button class="btn small" id="v3x" aria-label="סגירה">✕</button></div>
-    <div class="seg v3-seg" role="tablist" aria-label="תצוגה"><button role="tab" data-m="0">הדגמה</button><button role="tab" data-m="1">שרירים</button></div>
+    <div class="seg v3-seg" role="tablist" aria-label="תצוגה"><button role="tab" data-m="1">שרירים</button><button role="tab" data-m="0">לבוש רגיל</button></div>
     <div class="demo v3-stage" id="v3s"></div>
     <p class="small center v3-hint" id="v3h" aria-live="polite"></p>
     <div class="v3-row" id="v3a"><button class="btn small" data-a="side">מהצד</button><button class="btn small" data-a="front">מלפנים</button><button class="btn small" data-a="back">מאחור</button><button class="btn small" data-a="top">מלמעלה</button></div>
@@ -2620,7 +2620,7 @@ function open3d(k, muscles) {
       hint.innerHTML = `<b class="mus1">${MUS_STRETCH[k] ? 'משתחררים' : 'עובדים'}:</b> ${names(mu[0])}${mu[1].length ? ` · <b class="mus2">עוזרים:</b> ${names(mu[1])}` : ''}`;
     });
   };
-  if (mu) { $$('.v3-seg button', v).forEach(b => b.onclick = () => mode(b.dataset.m === '1')); mode(!!muscles); } else { $('.v3-seg', v).remove(); mode(false); }
+  if (mu) { $$('.v3-seg button', v).forEach(b => b.onclick = () => mode(b.dataset.m === '1')); mode(true); } else { $('.v3-seg', v).remove(); mode(false); }
   $('#v3x', v).onclick = close3d; $('#v3x', v).focus({ preventScroll: true });
 }
 function close3d() {
@@ -2692,7 +2692,8 @@ function renderSettings() {
     <div class="card"><h3>גיבוי</h3><p class="small">הנתונים נשמרים רק בטלפון. כדאי לשמור גיבוי מדי פעם. <b style="color:var(--text)">${S.flags.lastBackup ? `גיבוי אחרון: ${backupAge()}.` : 'עוד לא גיבית.'}</b></p>
       <button class="btn" id="exp">ייצוא גיבוי (שיתוף)</button><button class="btn" id="imp">שחזור מגיבוי</button></div>
     <div class="card"><h3>אזור מסוכן</h3><button class="btn danger" id="reset">איפוס כל הנתונים</button></div>
-    <p class="center small">חוזר לכושר · גרסה ${(window.APP_VER || {}).v || ''}</p><div id="upd" class="center small muted"></div></div>`;
+    <p class="center small">חוזר לכושר · גרסה ${(window.APP_VER || {}).v || ''}</p>
+    <details class="more center small"><summary>קרדיט לדמות השרירים</summary><p dir="ltr">Muscles: Z-Anatomy, the libre 3D atlas of anatomy (CC BY-SA 4.0), based on BodyParts3D, © The Database Center for Life Science (CC BY-SA 2.1 Japan). Adapted by Arjun Technology for Anatomy Digital (CC BY-SA 4.0). Changed by us: fitted to the MakeHuman body (CC0), recoloured. The adapted model file fig-muscle.js is licensed CC BY-SA 4.0: creativecommons.org/licenses/by-sa/4.0</p></details><div id="upd" class="center small muted"></div></div>`;
   updStatus();
   const bind = (id, fn) => { const el = $(id); el.onchange = () => { fn(el.value.trim()); save(); }; };
   bind('#sName', v => { p.name = v; syncReminder(); });
