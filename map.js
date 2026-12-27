@@ -262,7 +262,7 @@ function countUp(root = document, ms = 900) {
     if (REDUCED || !m) { el.textContent = fin; return; }
     const t0 = performance.now();
     const step = now => {
-      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
       // animate the leading number, keep the format (works for 4.21, 25:13, 5:42)
       if (k >= 1) { el.textContent = fin; return; }
       const parts = fin.split(/([:.])/), nums = parts.filter((_, i) => i % 2 === 0).map(Number);

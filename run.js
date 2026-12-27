@@ -696,7 +696,7 @@ function gpsTick() {
   }
   G.seen = true; G.lastSt = st;
   const fresh = Trk.points(G.pts.length); if (fresh.length) G.pts.push(...fresh);
-  if (Date.now() - (G.at || 0) > 60000) { G.at = Date.now(); S.active.at = Date.now(); save(); }
+  if (Date.now() - (G.at || 0) > 60000) { G.at = Date.now(); if (S.active) { S.active.at = Date.now(); save(); } }
   updateGpsLive(st);
   const ph = G.opts.phases || [];
   if (ph.length && st.phase >= ph.length && !G.finishing) { G.finishing = true; setTimeout(() => finishGpsRun(false), 1500); }

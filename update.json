@@ -1,9 +1,9 @@
 {
- "v": "4.29",
- "code": 147,
+ "v": "4.30",
+ "code": 148,
  "shell": 2,
  "notes": [
-  "נגיעה בהדגמה פותחת אותה על כל המסך: אפשר לסובב, לקרב ולעצור. בכפיפה של McGill הידיים מתחת לגב התחתון."
+  "מסך הריצה מתאים את עצמו לגובה הטלפון: כל הנתונים נראים בלי לגלול, והכפתורים לא מסתירים כלום."
  ],
  "files": {
   "anim.js": "b500b778c21bd56993fa2e5e7823702da4fb40ef80f55d82523231550356e24e",
@@ -25,10 +25,10 @@
   "info.js": "8ac1937f8b92b5d5338ceccb4e85d77491585f2e20c804804d4eb599cf82d54b",
   "injuries.js": "b5ba89a0e9b9cbff6ff963495eac4e3892dfadc1b673793ef26cadb6aa8779e3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
-  "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
+  "map.js": "92c3d8858835e2db8f5fec28b5f28959c213e7401d1d2a67b62d5abab954859f",
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
-  "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "7d653486a71084beea255d1102929e4f8965997698a0fd289d10e933af8e442e",
-  "version.js": "db7349670566381b9a70eb93ceb4f3ee974ae514544381e267a3ec3354cdc158"
+  "run.js": "dd5dd3f14029d1b3da22d3894e1b875dea0ed9743799662f192ad9c9a2e2f8bc",
+  "style.css": "3e38751c8dfa3a8146bf8f1a1278b896a818a252c4a15a4af61d8a225b49389d",
+  "version.js": "cf628a05836f2a2007f6674389846777068327b0ac0005b8202f11a06484ea2f"
  }
 }
