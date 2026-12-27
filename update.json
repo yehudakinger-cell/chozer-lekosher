@@ -1,18 +1,18 @@
 {
- "v": "4.22",
- "code": 140,
+ "v": "4.23",
+ "code": 141,
  "shell": 2,
  "notes": [
-  "הדגמות תלת-ממד חדשות: דמות אנושית אמיתית עם בגדים ונעליים",
-  "תנועה טבעית יותר: גב שמתכופף, ידיים שאוחזות, העברת משקל בהליכה ובריצה",
-  "ציוד חדש בהדגמות: מתח, שולחן, מזרן, תיק ושקיות"
+  "שיקום קרסול: מתחת לכל שאלה כתוב מה נחשב כן ומה עדיין לא",
+  "כתיבת אותיות: מה עושים כשכואב רק בחלק מהזוויות",
+  "קיצור כף רגל: כתוב שזה בישיבה"
  ],
  "files": {
   "anim.js": "2124ee7461c8dd1376a364dd579c0b5078576b6427cd2742226b2fc1f4a0072f",
   "app.js": "767a0d8bf713e99769f526fe624742ebdbb4f196c68b2a976cccf52374891a81",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
-  "exercises.js": "4047c39688e11c07a1604347ab3649d821eaffe704722707028dcc61df525936",
+  "exercises.js": "02ac837369f0e9cba4d3ebca8c9c74d35bcd460bad12957819a6ae6cf30cf120",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
   "fig3d.js": "f9a2c25f298cce0acbaf7f772864c25cdcefa601ae3b00b56be8f42b31d6e405",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
@@ -28,9 +28,9 @@
   "injuries.js": "b5ba89a0e9b9cbff6ff963495eac4e3892dfadc1b673793ef26cadb6aa8779e3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "8904bbd04f19c198f99e972f95ced13bb3b69b1d1e98185b87087c8b6a100933",
-  "rehab.js": "bee9fbc69701e4894ca51355bfeccafc11c368024cc532ec260669b825f1c386",
+  "rehab.js": "e5ee59c159ea230517d0a6ea2ab64f2d651c4bb0f3fd2b9c30d935e4f05d4d89",
   "run.js": "699309d49b0e751d4c18be8187408b64e945d549839c37caa411f43f46f7a2a7",
-  "style.css": "13556b5f5128a6f83f62682f5f5fe4b194a690db48015a85efe747ad75c1d568",
-  "version.js": "7158c01acd7d8adb98b9eccd2120f7d7506cde5af54f3a8a2329a014fa46b451"
+  "style.css": "94927d77a08a6c586e02d9c838028ad5860363bcd4992fc0ab605a8833010675",
+  "version.js": "25c25d481d6e482ac67edf47b53377d40ddf2eb42b7848150a7d9539cc985739"
  }
 }

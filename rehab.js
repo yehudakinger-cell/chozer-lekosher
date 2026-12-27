@@ -29,12 +29,12 @@ const RUN_ON = [rx('fifarun', 1, 120), rx('fifacut', 2, 60)];
 // st: exercises of stages 1-4 (stage 5 does the prevention exercises). pass: what must be true to leave stages 1-4.
 const REHAB = {
   ankle: { n: 'קרסול', st: [
-    [rx('anklealpha', 2, 45), rx('shortfoot', 1, 8)],
-    [rx('anklealpha', 1, 45), rx('balance', 3, 30), rx('calf', 2, 12, 'על שתי הרגליים'), rx('shortfoot', 1, 10)],
+    [rx('anklealpha', 2, 45, 'רק בזוויות שלא כואבות. זווית כואבת: אותיות קטנות יותר'), rx('shortfoot', 1, 8, 'בישיבה')],
+    [rx('anklealpha', 1, 45), rx('balance', 3, 30), rx('calf', 2, 12, 'על שתי הרגליים'), rx('shortfoot', 1, 10, 'בישיבה')],
     [rx('balance', 3, 30, 'קל? עיניים עצומות'), rx('calf', 3, 12, 'כשקל: על הרגל הפצועה בלבד'), rx('soleus', 2, 12), rx('stepdown', 2, 8)],
     [rx('hopstick', 3, 5), rx('pogo', 2, 20), rx('balance', 2, 30)].concat(RUN_ON)
   ], pass: [
-    ['הולכים בלי לצלוע', 'הנפיחות יורדת מיום ליום', 'כתיבת אותיות בלי כאב חד'],
+    ['הולכים בלי לצלוע', 'הנפיחות יורדת מיום ליום', 'כתיבת אותיות בקרסול עם כאב של עד 3 מתוך 10'],
     ['עומדים על הרגל הפצועה 30 שניות', 'הרמות עקב על שתי הרגליים בלי כאב', 'טווח התנועה כמעט כמו בצד השני'],
     ['20 הרמות עקב על הרגל הפצועה לבד', '30 שניות על רגל אחת בעיניים עצומות', '10 דקות ריצה קלה בלי כאב'],
     ['ניתורים ונחיתות על הרגל הפצועה בלי כאב', 'ספרינט ושינויי כיוון בלי כאב ובלי פחד', 'למחרת אין נפיחות']
@@ -205,6 +205,23 @@ const REHAB = {
     ['שכיבות סמיכה על כפות הידיים בלי כאב']
   ], prevent: ['wristprep', 'wristext'], src: 'Vuurberg 2018' }
 };
+// What counts as a "yes", shown under the question. Keyed by the question's own text in REHAB[..].pass.
+const PASS_HINT = {
+  'הולכים בלי לצלוע': 'כן: הולכים בבית בקצב רגיל, ושני הצעדים נראים אותו דבר, גם אם מרגישים קצת. עדיין לא: מקצרים צעד או נמנעים מלדרוך.',
+  'הנפיחות יורדת מיום ליום': 'כן: קטנה יותר מאתמול, או שכבר אין נפיחות. עדיין לא: אותו דבר או יותר.',
+  'כתיבת אותיות בקרסול עם כאב של עד 3 מתוך 10': 'כואב רק בחלק מהזוויות? עונים לפי הזווית הכי כואבת. כן: כאב קל, עד 3, שעובר כשחוזרים לאמצע. עדיין לא: יש זווית עם כאב חד או יותר מ-3.',
+  'עומדים על הרגל הפצועה 30 שניות': 'מנסים עכשיו, ליד קיר. כן: 30 שניות בלי להישען ובלי להוריד את הרגל השנייה. התנדנדות קטנה זה בסדר.',
+  'הרמות עקב על שתי הרגליים בלי כאב': 'מנסים 10 חזרות, עם משקל שווה על שתי הרגליים. כן: לא כואב בקרסול. שריפה בשוק זה בסדר.',
+  'טווח התנועה כמעט כמו בצד השני': 'בודקים מול קיר: כף הרגל שטוחה, והברך נוגעת בקיר בלי שהעקב עולה. כן: המרחק מהקיר כמעט שווה בשתי הרגליים, הבדל של עד 2 ס"מ.',
+  '20 הרמות עקב על הרגל הפצועה לבד': 'יד על הקיר רק לשיווי משקל. כן: 20 ברצף, עד למעלה, בלי כאב בקרסול.',
+  '30 שניות על רגל אחת בעיניים עצומות': 'על הרגל הפצועה, ליד קיר. כן: 30 שניות בלי לפתוח עיניים ובלי להישען. גם ברגל הבריאה לא מצליחים? כן, אם שתי הרגליים דומות.',
+  '10 דקות ריצה קלה בלי כאב': 'רק אם כבר ניסית. כן: לא כאב בקרסול בזמן הריצה, ולא צלעת אחריה. לא ניסית? עדיין לא.',
+  'ניתורים ונחיתות על הרגל הפצועה בלי כאב': 'כן: 5 ניתורים ברצף, בנחיתה יציבה ובלי כאב בקרסול.',
+  'ספרינט ושינויי כיוון בלי כאב ובלי פחד': 'רק אם כבר ניסית במהירות מלאה. כן: לא כאב, והרגל לא הרגישה שהיא "בורחת". לא ניסית? עדיין לא.',
+  'למחרת אין נפיחות': 'הכוונה לבוקר שאחרי הריצה או הניתורים. כן: שני הקרסוליים נראים אותו דבר.'
+};
+// other injuries share a few question texts, but the hints are written for the ankle
+const passHint = (t, q) => (t && t.k === 'ankle' && PASS_HINT[q] ? esc(PASS_HINT[q]).replace(/ (כן|עדיין לא): /g, '<br><b>$1:</b> ') : '');
 const SITE_TRACK = {
   groin: 'groin', adductor: 'groin', hamstring: 'hamstring', hamtop: 'hamstring', quad: 'quad', hipfront: 'quad',
   kneecap: 'patella', belowkneecap: 'patella', calf: 'calf', achilles: 'calf', heelback: 'calf',
@@ -369,6 +386,7 @@ function stageNextHtml(x) {
   const pass = s >= 5 ? LAST_PASS : t.pass[s - 1], i = x.chk && x.chk.d === today() ? x.chk.i : 0;
   return `<div class="rnext ready rq"><span class="small muted">${esc(painName(x))} · בדיקת מעבר ל${s >= 5 ? 'סיום השיקום' : `שלב ${s + 1}`} · שאלה ${i + 1} מתוך ${pass.length}</span>
     <b>${esc(pass[i])}?</b>
+    ${passHint(t, pass[i]) ? `<p class="small muted rhint">${passHint(t, pass[i])}</p>` : ''}
     <div class="row" style="gap:8px"><button class="btn small primary" onclick="rehabAns(${x.id},1)">כן</button><button class="btn small ghost" onclick="rehabAns(${x.id},0)">עדיין לא</button></div></div>${stuck}`;
 }
 function rehabAns(id, yes) {
@@ -400,7 +418,7 @@ function rehabSheet(id) {
     <button class="btn" id="rhGo">🩹 להתחיל את התרגילים</button>
     <h3 class="mt">2. איך ${goal}</h3>
     <p>לא צריך ללחוץ כלום. האפליקציה תשאל אותך בכרטיס בבית, כן או לא:</p>
-    <ul class="notes">${pass.map(c => `<li>${esc(c)}?</li>`).join('')}</ul>
+    <ul class="notes">${pass.map(c => `<li>${esc(c)}?${passHint(t, c) ? `<br><span class="small muted">${passHint(t, c)}</span>` : ''}</li>`).join('')}</ul>
     <p class="rrule">${wait ? `⏳ ${esc(stageNext(x).txt)}` : '🎯 השאלות מחכות לך עכשיו בכרטיס בבית.'} כן על הכל: עוברים לבד. "עדיין לא": ממשיכים בשלב הזה ונשאל שוב מחר.</p>
     ${(x.pains || []).length >= 2 ? `<h3 class="mt">הכאב באימוני השיקום</h3><div class="pgraph">${x.pains.slice(-14).map(e => `<i class="${e.p > painLimit(x) ? 'hi' : ''}" style="height:${8 + e.p * 9}%" title="${e.d}"><b>${e.p}</b></i>`).join('')}</div><p class="small muted">14 האימונים האחרונים. קו שיורד = מחלים.</p>` : ''}
     <h3 class="mt">3. אם החמיר</h3>

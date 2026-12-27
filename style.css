@@ -215,6 +215,8 @@ html.sheet-open .toast { bottom: auto; top: calc(16px + env(safe-area-inset-top)
 .rnext .btn { flex: none; margin: 0; }
 .rnext.rq { flex-direction: column; align-items: stretch; gap: 8px; }
 .rnext.rq b { font-size: 16px; }
+.rnext.rq .rhint { margin: 0; }
+.rnext.rq .rhint b { font-size: inherit; }
 .rnext.rq .row .btn { flex: 1; }
 .rrule { background: var(--card2); border-radius: 12px; padding: 10px 12px; margin: 6px 0; line-height: 1.45; }
 .rrule.ok { color: var(--muted); }
