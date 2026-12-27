@@ -49,6 +49,7 @@ const Fig3D = (() => {
         const all = w + sw[v * 4 + m]; si[v * 4 + m] = id[i + 1]; sw[v * 4 + m] = Math.round(all * f); sw[v * 4 + k] = all - sw[v * 4 + m]; break;
       }
     };
+    twist = share;
     // A shoe goes with the foot and bends only at the ball; the sock in it bends above the collar. As exported, both hung partly on the shin.
     const shoe = (pos, si, sw, ix, n) => {
       const g = Array.from({ length: n }, (_, i) => i), root = i => { while (g[i] !== i) i = g[i] = g[g[i]]; return i; }, seen = {}, low = {};
@@ -112,6 +113,121 @@ const Fig3D = (() => {
       return [p.name, g];
     }) };
   }
+  // ---------- the muscle figure ----------
+  // A grey body with every surface muscle drawn on it (fig-muscle.js, more than a megabyte, loaded the first time it is asked for).
+  // The muscles an exercise works are painted orange, the ones that help are painted weaker.
+  let twist = null, mesh = {}, cloth = [], mus = null, musWait = null;
+  function loadMuscles(cb) {
+    if (mus) { cb(true); return; }
+    if (musWait) { musWait.push(cb); return; }
+    musWait = [cb];
+    const end = ok => { const w = musWait; musWait = null; w.forEach(f => f(ok)); };
+    const s = document.createElement('script'); s.src = 'fig-muscle.js';
+    s.onerror = () => { s.remove(); end(false); };
+    s.onload = () => { try { buildMuscles(end); } catch (e) { console.error(e); mus = null; end(false); } };
+    document.head.appendChild(s);
+  }
+  function buildMuscles(end) {
+    const M = window.FIG_MUSCLE, p = M.parts[0], bin = atob(M.data), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const arr = (C, [o, n]) => new C(buf.buffer, o, n), q = arr(Int16Array, p.pos), pos = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i++) pos[i] = q[i] / 30000 + (i % 3 === 1 ? .9 : 0);
+    const si = arr(Uint8Array, p.si), sw = arr(Uint8Array, p.sw); twist(pos, si, sw, p.n);
+    const g = new T.BufferGeometry(), ao = arr(Uint8Array, p.ao), col = new Float32Array(p.n * 3);
+    for (let i = 0; i < p.n; i++) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = .25 + .75 * Math.min(1, ao[i] / 215);
+    const at = (n, a, k, norm) => g.setAttribute(n, new T.BufferAttribute(a, k, norm));
+    at('position', pos, 3); at('normal', arr(Int8Array, p.nor), 3, true); at('uv', arr(Uint16Array, p.uv), 2, true); at('color', col, 3); at('skinIndex', si, 4); at('skinWeight', sw, 4, true);
+    // the feet stay in the shoes
+    const all = arr(Uint16Array, p.ix), ix = []; for (let i = 0; i < all.length; i += 3) if (Math.max(pos[all[i] * 3 + 1], pos[all[i + 1] * 3 + 1], pos[all[i + 2] * 3 + 1]) > .13) ix.push(all[i], all[i + 1], all[i + 2]);
+    g.setIndex(ix);
+    let left = 3; const done = () => { if (--left) return; const hl = document.createElement('canvas'); hl.width = hl.height = 1024;
+      const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(idImg, 0, 0, 1024, 1024);
+      const d = x.getImageData(0, 0, 1024, 1024).data, id = new Uint8Array(1024 * 1024); for (let i = 0; i < id.length; i++) id[i] = d[i * 4];
+      const tex = Object.assign(new T.CanvasTexture(hl), { flipY: false, anisotropy: 4 }); U.hl.value = tex;
+      mus = { mesh: m, names: M.names, at: spread(g, id, M), id, hl, tex, key: null }; window.FIG_MUSCLE = null; end(true); };
+    const tx = n => { const t = new T.TextureLoader().load(M.tex[n], done, undefined, done); t.flipY = false; t.anisotropy = 4; return t; }, idImg = new Image();
+    idImg.onload = idImg.onerror = done; idImg.src = M.tex.id;
+    const U = { hl: { value: null } }, mat = new T.MeshStandardMaterial({ vertexColors: true, map: tx('al'), normalMap: tx('n'), normalScale: new T.Vector2(1.15, 1.15), roughness: .46, metalness: 0, envMapIntensity: .8 });
+    mat.onBeforeCompile = s => { s.uniforms.hl = U.hl; s.fragmentShader = 'uniform sampler2D hl;\n' + s.fragmentShader.replace('#include <map_fragment>', `float al = texture2D( map, vMapUv ).r, hm = texture2D( hl, vMapUv ).r;
+      al = al * al * al * 1.9; diffuseColor.rgb = mix( vec3( .33, .345, .37 ) * al, vec3( 1.85, .43, .025 ) * al, hm );`); };
+    const m = new T.SkinnedMesh(g, mat); m.bindMode = 'detached'; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; m.bind(mesh.skin.skeleton, new T.Matrix4()); scene.add(m);
+  }
+  // points all over each muscle where a name can be attached: the two centres, then the vertices farthest from the ones already taken
+  function spread(g, id, M) {
+    const P = g.attributes.position, uv = g.attributes.uv, by = {}, out = {}, used = new Set(g.index.array);
+    const idAt = (x, y) => id[clamp(y | 0, 0, 1023) * 1024 + clamp(x | 0, 0, 1023)];
+    used.forEach(i => { const x = uv.getX(i) * 1024, y = uv.getY(i) * 1024, k = idAt(x, y); if (k && [[-6, 0], [6, 0], [0, -6], [0, 6]].every(([a, b]) => idAt(x + a, y + b) === k)) (by[k] = by[k] || []).push(i); });
+    M.names.forEach((n, j) => {
+      const c = out[n] = (M.at[n] || []).filter(i => i >= 0), all = by[j + 1] || [], far = new Float32Array(all.length).fill(9);
+      const near = i => all.forEach((q, a) => { far[a] = Math.min(far[a], Math.hypot(P.getX(q) - P.getX(i), P.getY(q) - P.getY(i), P.getZ(q) - P.getZ(i))); });
+      c.forEach(near); while (c.length < 20) { let b = -1; far.forEach((v, a) => { if (v > .02 && (b < 0 || v > far[b])) b = a; }); if (b < 0) break; c.push(all[b]); near(all[b]); }
+    });
+    return out;
+  }
+  function paintMuscles(sel) {
+    const key = sel.map(a => a.join()).join('|'); if (mus.key === key) return; mus.key = key;
+    const lv = new Uint8Array(64); sel[1].forEach(n => { lv[mus.names.indexOf(n) + 1] = 95; }); sel[0].forEach(n => { lv[mus.names.indexOf(n) + 1] = 255; }); lv[0] = 0;
+    const x = mus.hl.getContext('2d'), im = x.createImageData(1024, 1024); for (let i = 0; i < mus.id.length; i++) { im.data[i * 4] = lv[mus.id[i]]; im.data[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); mus.tex.needsUpdate = true;
+  }
+  // which figure is drawn: the dressed one, or the grey one in the same shoes
+  function dress(sel) {
+    const on = !!(sel && mus); for (const n in mesh) mesh[n].visible = on ? n === 'shoes' : true;
+    if (mus) mus.mesh.visible = on; mesh.shoes.material = on ? cloth[1] : cloth[0]; if (on) paintMuscles(sel);
+  }
+  // where a muscle is now, and which way it faces
+  const musAt = (i, p, n) => {
+    const g = mus.mesh.geometry, a = g.attributes, S = mus.mesh.skeleton; p.fromBufferAttribute(a.position, i); const q = p.clone(), v = v3(), m = mA; n.fromBufferAttribute(a.normal, i); const n0 = n.clone(); p.set(0, 0, 0); n.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) { const w = a.skinWeight.getComponent(i, k); if (!w) continue; m.fromArray(S.boneMatrices, a.skinIndex.getComponent(i, k) * 16); p.addScaledVector(v.copy(q).applyMatrix4(m), w); n.addScaledVector(v.copy(n0).transformDirection(m), w); }
+    n.normalize();
+  };
+  // is another part of the body between the camera and this point? The body as a few capsules.
+  const CAPS = [['head', 'neck_01', 8, 9], ['spine_03', 'pelvis', 10.5, 12], ...['l', 'r'].flatMap(d => [['upperarm_' + d, 'lowerarm_' + d, 4.2, 6], ['lowerarm_' + d, 'hand_' + d, 3.2, 5], ['thigh_' + d, 'calf_' + d, 6.5, 10], ['calf_' + d, 'foot_' + d, 4.5, 7]])];
+  const hidden = (p, ray) => {
+    return CAPS.some(([a, b, rad, own]) => {
+      const A = sk.p[id(a)].clone(), B = sk.p[id(b)]; if (a === 'head') A.addScaledVector(A.clone().sub(B).normalize(), 9);
+      let d = 1e9, e = 1e9; for (let i = 0; i <= 6; i++) { const c = A.clone().lerp(B, i / 6).sub(p), t = c.dot(ray); d = Math.min(d, c.length()); if (t > 0) e = Math.min(e, c.addScaledVector(ray, -t).length()); }
+      return d > own + 2 && e < rad;
+    });
+  };
+  // turn the demo to the side that shows the most of the main muscles, the first one above all; the usual side wins a near tie
+  function aim(me) {
+    const pt = me.muscles[0].map(k => (mus.at[k] || []).map(i => { const p = v3(), n = v3(); musAt(i, p, n); return [p, n]; })), d = v3(); let b = -1, best = [0, 0];
+    for (const pit of [0, -8, 30]) for (let y = -180; y < 180; y += 15) {
+      const a = (me.base + y) * rad, e = (9 + pit) * rad; d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+      const v = pt.reduce((t, l, j) => t + Math.sqrt(l.reduce((q, [p, n]) => q + (n.dot(d) > .12 && !hidden(p, d) ? n.dot(d) : 0), 0) / (l.length || 1)) * (j ? 1 : 1.6), 0) - (pit ? .15 : 0) - Math.abs(y) / 1200;
+      if (v > b) { b = v; best = [y, pit]; }
+    }
+    setView(me.view, { yaw: best[0], pitch: best[1], zoom: 1, x: 0, y: 0 });
+  }
+  // names beside the figure, each with an arrow to its muscle, on the side of the body that faces the camera
+  function musLabels(ctx, w, h, dpr, me) {
+    const p = v3(), n = v3(), ray = v3(), L = [], look = !(me.tick = ((me.tick || 0) + 1) % 8), lab = me.lab = me.lab || {};
+    for (const k of me.muscles[0]) {
+      const at = mus.at[k], o = lab[k] = lab[k] || { i: -1, a: 0, x: 0, y: 0, dx: 0, dy: 0 }; if (!at || !at.length) continue;
+      const xy = () => { const q = p.clone().project(cam); return [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h]; };
+      if (look || o.i < 0) { // where to point is looked at a few times a second; the point in use is kept unless another is clearly better
+        let best = -1, f = .12; at.forEach((i, j) => { musAt(i, p, n); ray.copy(cam.position).sub(p).normalize(); const d = n.dot(ray); if (d < .12) return; const v = Math.min(d, .7) + (j < 2 ? .15 : 0) + (i === o.i ? .3 : 0); if (v > f && !hidden(p, ray)) { const [x, y] = xy(); if (x > 6 && x < w - 6 && y > 6 && y < h - 6) { f = v; best = i; } } });
+        if (best >= 0 && best !== o.i) { musAt(best, p, n); const [x, y] = xy(); if (o.i >= 0 && o.a > .1) { o.dx = o.x - x; o.dy = o.y - y; } else o.dx = o.dy = 0; o.i = best; }
+        o.on = best >= 0;
+      }
+      o.a = clamp(o.a + (o.on ? .12 : -.08), 0, 1); if (o.i < 0 || !o.a) continue;
+      musAt(o.i, p, n); const [x, y] = xy(); o.dx *= .85; o.dy *= .85; o.x = x + o.dx; o.y = y + o.dy; L.push({ k, o, x: o.x, y: o.y });
+    }
+    if (!L.length) return;
+    ctx.save(); ctx.scale(dpr, dpr); ctx.font = '700 14px Fredoka, sans-serif'; ctx.textBaseline = 'middle'; ctx.lineWidth = 1.6; ctx.direction = 'rtl';
+    const mid = L.reduce((a, l) => a + l.x, 0) / L.length, used = { l: [], r: [] };
+    L.sort((a, b) => a.y - b.y).forEach(l => {
+      const t = MUS_NAME[l.k], tw = ctx.measureText(t).width; let sd = l.o.sd; const c = L.length > 1 ? mid : w / 2;
+      if (!sd || (sd === 'l' ? l.x - c : c - l.x) > 8) sd = l.o.sd = l.x < c ? 'l' : 'r';
+      ctx.globalAlpha = l.o.a;
+      let y = clamp(l.y - (me.long ? 60 : 26), 16, h - 16); used[sd].forEach(u => { if (Math.abs(u - y) < 26) y = u + 26; }); used[sd].push(y);
+      const x0 = sd === 'l' ? 8 : w - 8 - tw, xe = sd === 'l' ? x0 + tw + 6 : x0 - 6, a = Math.atan2(l.y - y, l.x - xe);
+      ctx.strokeStyle = ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.moveTo(xe, y); ctx.lineTo(l.x, l.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x - 9 * Math.cos(a - .4), l.y - 9 * Math.sin(a - .4)); ctx.lineTo(l.x - 9 * Math.cos(a + .4), l.y - 9 * Math.sin(a + .4)); ctx.fill();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,12,8,.85)'; ctx.textAlign = 'left'; ctx.strokeText(t, x0, y); ctx.lineWidth = 1.6; ctx.fillStyle = '#fff'; ctx.fillText(t, x0, y);
+    });
+    ctx.restore();
+  }
   function buildBody() {
     const D = decode();
     let left = Object.keys(FIG_BODY.tex).length;
@@ -143,7 +259,8 @@ const Fig3D = (() => {
     const bones = D.bones.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
     const skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4()));
     D.parts.forEach(([n, g]) => { const m = new T.SkinnedMesh(g, mats[n]); m.bindMode = 'detached'; m.frustumCulled = false; m.bind(skel, new T.Matrix4());
-      m.castShadow = !/brow|lash|eyes/.test(n); m.receiveShadow = !/brow|lash/.test(n); if (n === 'brow' || n === 'lash') m.renderOrder = 2; scene.add(m); });
+      m.castShadow = !/brow|lash|eyes/.test(n); m.receiveShadow = !/brow|lash/.test(n); if (n === 'brow' || n === 'lash') m.renderOrder = 2; scene.add(m); mesh[n] = m; });
+    cloth = [mats.shoes, new T.MeshStandardMaterial({ color: 0x3a3d42, roughness: .7, vertexColors: true })];
     // rest pose, metres: +y up, +z the way the body faces, +x its left
     const ix = {}, rest = [], tail = [], par = [];
     D.bones.forEach(([n, p, h, t], i) => { ix[n] = i; par.push(p); rest.push(v3(...h)); tail.push(v3(...t)); });
@@ -724,7 +841,7 @@ const Fig3D = (() => {
         }
         for (const k in props) props[k].forEach(q => { q.visible = show.has(k); });
         for (const k in gear) gear[k].forEach(q => { q.visible = carryS.has(k); });
-        pose(s, p, o, now);
+        pose(s, p, o, now); dress(me.muscles); if (me.aim && me.muscles && mus) { me.aim = false; mus.mesh.skeleton.update(); aim(me); }
         R.setPixelRatio(dpr); R.setSize(w, h, false);
         if (thumb) {  // a small tile: frame the body itself, not the whole stage
           const q = [s.hip, s.sh, s.head, s.armN[1], s.armF[1], s.legN[0], s.legN[1], s.legF[1], s.toeN, s.toeF];
@@ -735,7 +852,16 @@ const Fig3D = (() => {
         R.render(scene, cam);
         ctx.clearRect(0, 0, cv.width, cv.height);
         ctx.drawImage(R.domElement, 0, 0, cv.width, cv.height);
+        if (me.muscles && mus) musLabels(ctx, w, h, dpr, me);
       }
+    };
+    // the muscle figure on or off; it turns so that the main muscles are seen
+    me.show = (sel, cb) => {
+      if (!sel) { me.muscles = null; if (cb) cb(true); return; }
+      loadMuscles(ok => {
+        if (!ok) { cb(false); return; }
+        me.muscles = sel; me.lab = null; me.aim = true; cb(true);
+      });
     };
     if (!thumb) turnable(cv, me.view, full, () => 2 * half * 1.04 / cv.clientHeight);
     return me;

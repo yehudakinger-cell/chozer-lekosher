@@ -887,3 +887,8 @@ html:has(.v3), html:has(.v3) body { overflow: hidden; }
 }
 /* no slide on entry: it pushed the pause button below the edge for a third of a second */
 .ov-body.live { animation: none; }
+
+/* v4.31: the muscle figure */
+.v3-seg { margin: 0; flex: none; } .v3-seg button { min-height: 44px; }
+.v3-hint { min-height: 2.9em; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 4px; }
+.v3-hint .mus1 { color: #ff8a3d; } .v3-hint .mus2 { color: #d9a27a; }

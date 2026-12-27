@@ -1,18 +1,19 @@
 {
- "v": "4.30",
- "code": 148,
+ "v": "4.31",
+ "code": 149,
  "shell": 2,
  "notes": [
-  "מסך הריצה מתאים את עצמו לגובה הטלפון: כל הנתונים נראים בלי לגלול, והכפתורים לא מסתירים כלום."
+  "חדש: מצב שרירים. בכל תרגיל יש כפתור 'אילו שרירים עובדים', עם גוף אנטומי שמבצע את התרגיל. כתום חזק: השרירים שעובדים. כתום חלש: השרירים שעוזרים."
  ],
  "files": {
   "anim.js": "b500b778c21bd56993fa2e5e7823702da4fb40ef80f55d82523231550356e24e",
-  "app.js": "57ffd65ff37e6db6579d49288124aadbe45e882dc27ac9bb4701f79110fd8604",
+  "app.js": "f0241198429293a209bcaa042efce85a396ca7e1c7daf24624ab081250f26f06",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
   "exercises.js": "875ca2bb7233d06e9435f957bf8a3040e3497f0cc5bd142306eaff19c5a68906",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
-  "fig3d.js": "92a3c42c22cf2c3cfe97c0f50a0bb84ba12fccc4d3be28c8ce81e2cdeb129dcf",
+  "fig-muscle.js": "392c631f507e0bb5241896464a707450a6391982553b2f89bb66c0f69b572004",
+  "fig3d.js": "4388abff9065165abea02d73fad121989a4463aac8e16b02bcec8be5899275a7",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
@@ -21,14 +22,15 @@
   "fonts/playpen-lat.woff2": "a3f43e8e621785ee31bd11a1f380bb14c73b4fc7ae9983e6b910f170b424f443",
   "football.js": "1d0430886d9a8ad828908fbd7e8182224ccf88c2e9826c965249c8cfc40940cc",
   "icons.js": "68f693562cb8df9c9bdfdbad59919aab9f85fedb508ee6ce84aaec467401f10d",
-  "index.html": "080cb970bb94382b82fbaa952b93d5ae37d66e5a2a4e6daa32ef54e771eaa690",
+  "index.html": "5e35c96367ec0d104a22eb929fb802cbc8ea06886b1b732be249364a6664b37a",
   "info.js": "8ac1937f8b92b5d5338ceccb4e85d77491585f2e20c804804d4eb599cf82d54b",
   "injuries.js": "b5ba89a0e9b9cbff6ff963495eac4e3892dfadc1b673793ef26cadb6aa8779e3",
   "lib/three.min.js": "785fdbfe310079dd9476e44faaca96cc05e0a8b8eba16c4913986a71ff091145",
   "map.js": "92c3d8858835e2db8f5fec28b5f28959c213e7401d1d2a67b62d5abab954859f",
+  "muscles.js": "fd3e31cc2c7ea46c0afb98821f9b15dc9745d6bf2f1d07e7c14f19bbb5d10590",
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
   "run.js": "dd5dd3f14029d1b3da22d3894e1b875dea0ed9743799662f192ad9c9a2e2f8bc",
-  "style.css": "3e38751c8dfa3a8146bf8f1a1278b896a818a252c4a15a4af61d8a225b49389d",
-  "version.js": "cf628a05836f2a2007f6674389846777068327b0ac0005b8202f11a06484ea2f"
+  "style.css": "533dbff5effb6670bca95673dfc60021ccebda29dc50c6a8a96841bd1bc70590",
+  "version.js": "dbeeac984f709903778580d1f303df2eb8f8ab879c910f45356e60afb60c9156"
  }
 }

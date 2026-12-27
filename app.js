@@ -2576,6 +2576,7 @@ function exDetail(k) {
   modal(`<div class="row sp"><span class="tag">${esc(ex.tag)}</span><button class="btn small" id="closeM" aria-label="סגירה">✕</button></div>
     <h2 class="mt">${esc(ex.name)}</h2>
     <div class="demo" id="mdemo"></div>
+    ${EX_MUS[k] && typeof Fig3D !== 'undefined' && Fig3D ? '<button class="btn mt" id="mus">💪 אילו שרירים עובדים</button>' : ''}
     <button class="btn mt" id="yt">▶ סרטון הדגמה ביוטיוב</button>
     <p class="mt" style="color:var(--text)">${esc(ex.why)}</p>
     <h3>איך עושים</h3><ul class="cues">${ex.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
@@ -2584,17 +2585,19 @@ function exDetail(k) {
     new DemoAnim($('#mdemo', m), k);
     $('#closeM', m).onclick = closeModal;
     $('#yt', m).onclick = () => openYt(k);
+    if ($('#mus', m)) $('#mus', m).onclick = () => open3d(k, true);
   });
 }
 
 // v4.29: the 3D demo on the whole screen, from any side and any distance
-function open3d(k) {
+function open3d(k, muscles) {
   close3d();
   const ex = EX[k], from = document.activeElement, v = document.createElement('div');
   v.id = 'v3'; v.className = 'v3'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', ex.name + ' בתלת ממד');
   v.innerHTML = `<div class="row sp v3-head"><h3>${esc(ex.name)}</h3><button class="btn small" id="v3x" aria-label="סגירה">✕</button></div>
+    <div class="seg v3-seg" role="tablist" aria-label="תצוגה"><button role="tab" data-m="0">הדגמה</button><button role="tab" data-m="1">שרירים</button></div>
     <div class="demo v3-stage" id="v3s"></div>
-    <p class="small center v3-hint">אצבע אחת מסובבת, שתי אצבעות מקרבות ומזיזות</p>
+    <p class="small center v3-hint" id="v3h" aria-live="polite"></p>
     <div class="v3-row" id="v3a"><button class="btn small" data-a="side">מהצד</button><button class="btn small" data-a="front">מלפנים</button><button class="btn small" data-a="back">מאחור</button><button class="btn small" data-a="top">מלמעלה</button></div>
     <div class="v3-row"><button class="btn small" id="v3out" aria-label="להרחיק">${ic('minus')}</button><button class="btn small" id="v3in" aria-label="לקרב">${ic('plus')}</button><button class="btn small" id="v3p" aria-label="עצירת ההדגמה">${ic('pause')}</button><button class="btn small" id="v3r">איפוס</button></div>`;
   document.body.appendChild(v);
@@ -2605,7 +2608,19 @@ function open3d(k) {
   $$('[data-a]', v).forEach(b => b.onclick = () => { const a = A[b.dataset.a]; set({ yaw: a.yaw - g.base, pitch: a.pitch, zoom: a.zoom || 1, x: 0, y: 0 }); });
   $('#v3in', v).onclick = () => set({ zoom: g.view.zoom * 1.4 }); $('#v3out', v).onclick = () => set({ zoom: g.view.zoom / 1.4 });
   $('#v3p', v).onclick = e => { const p = d.togglePause(), b = e.currentTarget; b.innerHTML = ic(p ? 'play' : 'pause'); b.setAttribute('aria-label', p ? 'המשך ההדגמה' : 'עצירת ההדגמה'); };
-  $('#v3r', v).onclick = () => set({ yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 });
+  $('#v3r', v).onclick = () => { set({ yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 }); g.aim = !!g.muscles; };
+  const mu = EX_MUS[k], names = a => a.map(m => MUS_NAME[m]).join(', '), hint = $('#v3h', v);
+  const mode = on => {
+    $$('.v3-seg button', v).forEach(b => { const s = (b.dataset.m === '1') === on; b.classList.toggle('on', s); b.setAttribute('aria-selected', s); });
+    if (!on) { g.show(null); hint.textContent = 'אצבע אחת מסובבת, שתי אצבעות מקרבות ומזיזות'; return; }
+    hint.textContent = 'טוען את השרירים…';
+    g.show(mu, ok => {
+      if (!v.isConnected || !$('.v3-seg [data-m="1"]', v).classList.contains('on')) { g.show(null); return; }
+      if (!ok) { mode(false); toast('השרירים לא נטענו. אפשר לנסות שוב.'); return; }
+      hint.innerHTML = `<b class="mus1">${MUS_STRETCH[k] ? 'משתחררים' : 'עובדים'}:</b> ${names(mu[0])}${mu[1].length ? ` · <b class="mus2">עוזרים:</b> ${names(mu[1])}` : ''}`;
+    });
+  };
+  if (mu) { $$('.v3-seg button', v).forEach(b => b.onclick = () => mode(b.dataset.m === '1')); mode(!!muscles); } else { $('.v3-seg', v).remove(); mode(false); }
   $('#v3x', v).onclick = close3d; $('#v3x', v).focus({ preventScroll: true });
 }
 function close3d() {
