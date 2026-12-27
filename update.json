@@ -1,19 +1,19 @@
 {
- "v": "4.32",
- "code": 150,
+ "v": "4.33",
+ "code": 151,
  "shell": 2,
  "notes": [
-  "דמות חדשה בכל ההדגמות: גוף שרירי אפור, והשרירים שעובדים צבועים בכתום. כתום חזק: השרירים שעובדים. כתום חלש: השרירים שעוזרים. במסך המלא אפשר לעבור ל'לבוש רגיל' ולראות את הדמות הקודמת. הפתיחה הראשונה של ההדגמה חלקה יותר."
+  "תוקנה ההדגמה של שכיבות סמיכה בפייק: רגליים וגב כמעט ישרים, ישבן גבוה, ידיים ישרות למעלה והראש יורד בין הידיים. במסך המלא, בחירת זווית מיד אחרי הפתיחה כבר לא מתבטלת."
  ],
  "files": {
   "anim.js": "b500b778c21bd56993fa2e5e7823702da4fb40ef80f55d82523231550356e24e",
-  "app.js": "097ea4503abffdf75e16847da979aed4a2544666fa85cc8c8990ab73e4478ad3",
+  "app.js": "6b734e80a563dd853058727a7155ee59117c9d105db1d1276144921ceb31ad39",
   "boot.js": "cb8e38e8d1e76f852a0ae41c2f54f7c9a627a58f6daf7dfb2a779e100ee60301",
   "coach.js": "70d7b469149557a5ca7301df0319383403a256e967639c2caea07306b5335c7b",
-  "exercises.js": "875ca2bb7233d06e9435f957bf8a3040e3497f0cc5bd142306eaff19c5a68906",
+  "exercises.js": "12e2724a1eba60b67c9df60bb7c85c0eee8df181254e25764038c446cbc6a521",
   "fig-body.js": "ae3861bd0dae9b350b895dd9803d17fc5e0174047e2ef43115483e38f50ad600",
   "fig-muscle.js": "219ea70480b52fad2daa8dd689b357ed88438e5a41231ada857ffb06d527a424",
-  "fig3d.js": "3536a81c211414e86a8c69ebf0262411460ce2ea7c75fcafe6318ac5ab646055",
+  "fig3d.js": "21999901e0a7b3a9a71eeb36684f905fb65b3e2320f42ed1ed1b2c699600bb98",
   "fonts/fredoka-he.woff2": "ab46fdbead875af9c6e967705a149f398554e9bb0f2f50c19d13b54ea4fa3195",
   "fonts/fredoka-lat.woff2": "99d6c78e043710d4f83ed90716779798b7b04eb690f73e0ad0e8f32d1f0e98c2",
   "fonts/karantina-he.woff2": "0d8ca903dd3c0943022777195f6c3065dd651f6649cf3eb459319cb40377b141",
@@ -31,6 +31,6 @@
   "rehab.js": "ba04b10e2626d5c8dde030a85e781d265854089bd94057fd51aa59d7a6406458",
   "run.js": "dd5dd3f14029d1b3da22d3894e1b875dea0ed9743799662f192ad9c9a2e2f8bc",
   "style.css": "533dbff5effb6670bca95673dfc60021ccebda29dc50c6a8a96841bd1bc70590",
-  "version.js": "40c8464071950b0bc6035192423254c43ff176b1ea27d107ceac5a20bccdde0e"
+  "version.js": "1ab6e128363864e4b417b59aac3049178194c41cd90a338a25d9caaad0f178e7"
  }
 }

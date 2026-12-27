@@ -23,7 +23,7 @@ const Fig3D = (() => {
   // how each exercise is really set up, where the side view cannot say: hand and foot width, elbow and knee flare, toes out
   const SET = { copenhagen: { hip: 1 }, bridge: { lie: 1 }, slbridge: { lie: 1 }, addsqueeze: { lie: 1 }, curlup: { lie: 2, under: 1 }, sideleg: { side: 4.5 },
     squat: { foot: 14, toe: 20, knee: .55 }, wallsit: { foot: 12, toe: 8, knee: .2 }, broadjump: { foot: 11, toe: 6, knee: .25 },
-    pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { tuck: .3, hand: 22, elbow: .5, foot: 7 },
+    pushup: { hand: 24, elbow: .75, foot: 6 }, pushplus: { hand: 22, elbow: .4, foot: 6 }, bearcrawl: { hand: 19, elbow: .3 }, pike: { fold: 1, hand: 22, elbow: .3, foot: 7 },
     pullup: { hand: 24, elbow: .8, foot: 5 }, wpullup: { hand: 24, elbow: .8, foot: 5 }, negative: { hand: 24, elbow: .8, foot: 5 }, hang: { hand: 22, elbow: .6, foot: 6 }, scappull: { hand: 22, elbow: .6, foot: 6 },
     dips: { hand: 25, elbow: .35, foot: 6 }, wdips: { hand: 25, elbow: .35, foot: 6 }, tablerow: { hand: 22, elbow: .5, back: 7 }, plank: { hand: 17, elbow: .1, foot: 7 },
     run: { foot: 4, curl: .7 }, fifarun: { foot: 4, curl: .7 }, fifacut: { foot: 5, curl: .7 }, walk: { foot: 6 }, carry: { foot: 6, hand: 27 }, ruck: { foot: 7 }, march: { foot: 8, curl: .5 }, extender: { thigh: 1, lie: 1 },
@@ -458,6 +458,8 @@ const Fig3D = (() => {
       const k = W(s.legN[0]), d = hipA.clone().sub(k).normalize(); k.y = FL + 6.2;
       hipW = k.clone().addScaledVector(d, sk.side.r.th * SCALE * .995); shW = hipW.clone().addScaledVector(U, (sk.shC.y - sk.hipC.y) * SCALE * 1.03);
     }
+    // folded at the hip: a real leg is longer than the pose's along the leg, not along the trunk, and a real trunk is shorter
+    if (c.fold) { hipW = hipA.clone().addScaledVector(hipA.clone().sub(W(s.legN[1])).normalize(), HIP_UP); shW.sub(hipW).setLength((sk.shC.y - sk.hipC.y) * SCALE * 1.06).add(hipW); }
     if (c.seat) { hipW.y -= c.seat; shW.y -= c.seat; } // sitting: a real seat is thicker than the pose's
     if (c.back) { shW.addScaledVector(F, -c.back); hipW.addScaledVector(F, -c.back * .4); } // under a table: a real chest is deeper than the pose's
     const sw = p.sw || 0;
@@ -466,7 +468,7 @@ const Fig3D = (() => {
       shW.addScaledVector(up, wide * Math.max(0, 15 - sw)); hipW.addScaledVector(up, wide * Math.max(0, 12 - sw * .6));
     }
     // hands that bear on the floor: a real arm is shorter than the pose's, which counts the hand in; the trunk comes down to meet it
-    if (has.has('floor') && !flat && !c.air && !c.seat && !c.kneel && !c.lie) {
+    if (has.has('floor') && !flat && !c.air && !c.seat && !c.kneel && !c.lie && !c.fold) {
       const S = sk.side.r, L = (S.ua + S.fa) * SCALE * 1.02; let drop = 0;
       for (const A of [s.armN, s.armF]) { const w = floorW(A), dx = e => W(A[1]).x - e.x, dz = (c.hand || 19) - 15; if (w) drop = Math.max(drop, w * (shW.y - FL - 2.7 - Math.sqrt(Math.max(0, L * L - dx(shW) ** 2 - dz * dz)))); }
       if (drop > 0) { shW.y -= drop; if (W(s.legN[0]).y > FL + 9 && W(s.legF[0]).y > FL + 9) hipW.y -= drop * .55 * clamp(1.3 - Math.abs(U.y) * 1.6, 0, 1); }

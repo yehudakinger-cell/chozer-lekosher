@@ -26,8 +26,8 @@ const PUSH_TOP = { h: [95.2, 113.8], t: 111.5, hn: [140, 148], hf: [140, 148], f
 const PUSH_BOT = P(PUSH_TOP, { h: [99.9, 135.2], t: 92.5 });
 
 // Pike push-up: hips high (inverted V), head goes down between the hands. Shoulder strength.
-const PIKE_TOP = { h: [67, 78], t: 45, hd: -40, hn: [138, 148], hf: [135, 148], fn: [52, 142], ff: [50, 142], fa: 50, kb: -1, eb: 1 };
-const PIKE_BOT = P(PIKE_TOP, { h: [95, 92], t: 50, hd: -10 });
+const PIKE_TOP = { h: [78.3, 86.4], t: 51, hd: -14, hn: [143, 148], hf: [143, 148], fn: [40, 142], ff: [40, 142], fa: 50, kb: -1, eb: 1 };
+const PIKE_BOT = P(PIKE_TOP, { h: [92.4, 98.6], t: 64, hd: -30, fn: [42, 140], ff: [42, 140], fa: 58 });
 // Side-lying hip abduction, seen from the front: lying on the side, top leg lifts. Glute medius.
 const SIDE_DOWN = { h: [110, 134], t: 270, hd: 0, sw: 13, hn: [84, 146], hz: [16, 0], hf: [10, 147], fn: [176.5, 126.2], ff: [176, 146], fa: 180, kb: -1, eb: -1 };
 // The straight top leg moves along an arc around the top hip (target just past leg length), so the knee never bends.

@@ -2605,7 +2605,7 @@ function open3d(k) {
   Fig3D.solo = g; v.from = from;
   const set = n => Fig3D.setView(g.view, n), face = g.flat ? 0 : 90; // where the body looks: at the camera, or to the right
   const A = { side: { yaw: face - 90, pitch: 0 }, front: { yaw: face, pitch: 0 }, back: { yaw: face + 180, pitch: 0 }, top: g.long ? { yaw: 90 * g.long, pitch: 77, zoom: Math.max(1, Math.min(1.6, g.tall * .85)) } : { yaw: g.flat ? 0 : 90, pitch: 77 } }; // a lying body runs along the screen
-  $$('[data-a]', v).forEach(b => b.onclick = () => { const a = A[b.dataset.a]; set({ yaw: a.yaw - g.base, pitch: a.pitch, zoom: a.zoom || 1, x: 0, y: 0 }); });
+  $$('[data-a]', v).forEach(b => b.onclick = () => { const a = A[b.dataset.a]; g.aim = false; set({ yaw: a.yaw - g.base, pitch: a.pitch, zoom: a.zoom || 1, x: 0, y: 0 }); });
   $('#v3in', v).onclick = () => set({ zoom: g.view.zoom * 1.4 }); $('#v3out', v).onclick = () => set({ zoom: g.view.zoom / 1.4 });
   $('#v3p', v).onclick = e => { const p = d.togglePause(), b = e.currentTarget; b.innerHTML = ic(p ? 'play' : 'pause'); b.setAttribute('aria-label', p ? 'המשך ההדגמה' : 'עצירת ההדגמה'); };
   $('#v3r', v).onclick = () => { set({ yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 }); g.aim = !!g.muscles; };
